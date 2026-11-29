@@ -26,6 +26,9 @@ public:
     ResultadoDetalle consultar(const Sesion &sesion,int id);
     ResultadoPdf exportar(const Sesion &sesion,int id,const QString &ruta);
 private:
+    friend class ServicioComparador;
+    friend class ServicioClientes;
+    ResultadoDetalle leerGuardada(int id,int clienteId);
     // Se llama con transacción abierta; todos los datos proceden de consultas bloqueantes.
     ResultadoDetalle leer(const Sesion &sesion,int id);
     QSqlDatabase bd;

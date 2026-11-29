@@ -1,3 +1,4 @@
+#include "Presentacion.h"
 #include "HistorialSimulaciones.h"
 #include "VentanaAmortizacion.h"
 #include "ConexionBD.h"
@@ -54,7 +55,7 @@ HistorialSimulaciones::HistorialSimulaciones(QWidget *parent):QFrame(parent) {
     {QPainter p(&lupa);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#ed916f"),3));p.drawEllipse(QRectF(7,7,19,19));p.drawLine(24,24,34,34);}
     buscar->addAction(QIcon(lupa),QLineEdit::LeadingPosition);barra->addWidget(buscar,1);
     contador=new QLabel;contador->setObjectName("caption");barra->addWidget(contador);
-    actualizar=new QPushButton("Actualizar");actualizar->setObjectName("actualizarHistorial");barra->addWidget(actualizar);layout->addLayout(barra);
+    actualizar=new QPushButton;usarIconoActualizar(actualizar);actualizar->setObjectName("actualizarHistorial");barra->addWidget(actualizar);layout->addLayout(barra);
     auto *indicacion=new QLabel("Pulsa un encabezado para ordenar. El icono de tabla abre la amortización y permite exportar el PDF. La X elimina después de confirmar.");
     indicacion->setObjectName("muted");indicacion->setWordWrap(true);layout->addWidget(indicacion);
     tabla=new QTableWidget(0,5);tabla->setObjectName("tablaHistorial");tabla->setAccessibleName("Historial de tus simulaciones");

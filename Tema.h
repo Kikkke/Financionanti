@@ -43,7 +43,7 @@ inline QString temaOscuro()
         QWidget#activityFilterGroup QComboBox, QWidget#activityFilterGroup QDateEdit { padding: 7px 40px 7px 10px; }
         QWidget#helpContent { background: transparent; }
         QWidget#comparisonContent { background: transparent; }
-        QLabel#comparisonNotice { background: #27201e; color: #d4afa0; border: 1px solid #49362e; border-radius: 8px; padding: 12px; }
+        QLabel#comparisonNotice, QLabel#estadoComparador { background: #27201e; color: #d4afa0; border: 1px solid #49362e; border-radius: 8px; padding: 12px; }
         QWidget#comparisonContent QComboBox QLineEdit { background: transparent; border: none; padding: 0; }
         QWidget#comparisonContent QTableWidget::item { padding: 0 10px; }
         QPushButton#topicCard { background: rgba(23,23,25,245); border: 1px solid #484248; border-radius: 16px; text-align: left; }
@@ -57,7 +57,7 @@ inline QString temaOscuro()
         QPushButton#deleteRow { background: transparent; color: #b9ada9; border: 1px solid transparent; border-radius: 6px; padding: 0; font-size: 24px; }
         QPushButton#deleteRow:hover, QPushButton#deleteRow:focus { background: #33241f; color: #ed916f; border-color: #ed916f; }
         QFrame#topbar { background: #141416; border-bottom: 1px solid #2b292a; }
-        QLabel#section { font-size: 17px; font-weight: 600; }
+        QLabel#section, QLabel#resultadoComparador0, QLabel#resultadoComparador1, QLabel#resultadoComparador2, QLabel#resultadoComparador3 { font-size: 17px; font-weight: 600; }
         QLabel#caption { font-size: 12px; color: #a89f9c; }
         QLabel#badge { font-size: 11px; color: #d4afa0; background: #27201e; border: 1px solid #49362e; border-radius: 6px; padding: 5px 8px; }
         QLabel#metricAccent { font-size: 29px; font-weight: 600; color: #ed916f; }

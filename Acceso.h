@@ -51,7 +51,7 @@ public:
     ResultadoAcceso ingresar(const QString &correo, const QString &clave,
                              const QString &folio = {});
     ResultadoAcceso actualizarPerfil(const Sesion &, const DatosRegistro &, const QString &actual);
-    ResultadoAcceso guardarFoto(const Sesion &, const QImage &);
+    ResultadoAcceso guardarFoto(const Sesion &, const QImage &, const QString &folio = {});
     bool autorizarFolio(const Sesion &sesion, const QString &folio);
 private:
     QSqlDatabase bd;

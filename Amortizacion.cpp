@@ -86,8 +86,12 @@ ResultadoDetalle ServicioAmortizacion::leer(const Sesion &s,int id) {
     q.prepare("SELECT id FROM deshabilitacion WHERE cliente_id=:id AND reactivada_en IS NULL FOR UPDATE");q.bindValue(":id",s.usuarioId);
     if(!q.exec())return fallo(errorBD);
     if(q.next())return fallo("Tu cuenta está deshabilitada. No puedes consultar ni exportar simulaciones.");q.finish();
+    return leerGuardada(id,s.usuarioId);
+}
+ResultadoDetalle ServicioAmortizacion::leerGuardada(int id,int clienteId) {
+    QSqlQuery q(bd);
     q.prepare("SELECT id,nombre,CAST(monto*100 AS SIGNED),CAST(tasa_anual*10000 AS SIGNED),meses,creada_en,actualizada_en,moneda FROM simulacion WHERE id=:sim AND cliente_id=:cliente AND eliminada_en IS NULL FOR UPDATE");
-    q.bindValue(":sim",id);q.bindValue(":cliente",s.usuarioId);
+    q.bindValue(":sim",id);q.bindValue(":cliente",clienteId);
     if(!q.exec())return fallo(errorBD);
     if(!q.next())return fallo("La simulación ya no está disponible en tu cuenta. Puede haber sido eliminada.");
     for(int c=0;c<8;++c)if(q.value(c).isNull())return fallo(inconsistente);

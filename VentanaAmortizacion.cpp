@@ -1,3 +1,4 @@
+#include "Presentacion.h"
 #include "VentanaAmortizacion.h"
 #include "FondoAcceso.h"
 #include "PantallaAyuda.h"
@@ -42,7 +43,7 @@ VentanaAmortizacion::VentanaAmortizacion(const Sesion &identidad,int id,QWidget 
     tabla->horizontalHeaderItem(3)->setToolTip("Interés guardado para ese periodo.");tabla->horizontalHeaderItem(4)->setToolTip("Parte del pago que reduce la deuda.");tabla->horizontalHeaderItem(5)->setToolTip("Deuda pendiente después del abono.");l->addWidget(tabla,1);
     nota=texto({},"caption");l->addWidget(nota);estado=texto({},"estadoAmortizacion");l->addWidget(estado);
     auto *acciones=new QHBoxLayout;l->addLayout(acciones);auto *ayuda=new QPushButton("¿Cómo interpreto esta tabla?");acciones->addWidget(ayuda);acciones->addStretch();
-    actualizar=new QPushButton("Actualizar");actualizar->setObjectName("actualizarAmortizacion");acciones->addWidget(actualizar);
+    actualizar=new QPushButton;usarIconoActualizar(actualizar);actualizar->setObjectName("actualizarAmortizacion");acciones->addWidget(actualizar);
     pdf=new QPushButton("Exportar PDF");pdf->setObjectName("primary");pdf->setEnabled(false);acciones->addWidget(pdf);
     auto *cerrar=new QPushButton("Cerrar");acciones->addWidget(cerrar);
     for(auto *b:{ayuda,actualizar,pdf,cerrar})b->setAutoDefault(false);

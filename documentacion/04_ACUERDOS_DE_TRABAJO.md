@@ -1,6 +1,6 @@
 # Acuerdos de trabajo y memoria del proyecto
 
-Actualizado: 27/11/2026. Este documento transmite decisiones y preferencias a una persona o chat que no puede ver la conversación. El punto de entrada es [00_SISTEMA_Y_REQUERIMIENTOS.md](00_SISTEMA_Y_REQUERIMIENTOS.md). No es un permiso para realizar todos los pendientes sin que el usuario pida la siguiente etapa.
+Actualizado: 29/11/2026. Este documento transmite decisiones y preferencias a una persona o chat que no puede ver la conversación. El punto de entrada es [00_SISTEMA_Y_REQUERIMIENTOS.md](00_SISTEMA_Y_REQUERIMIENTOS.md). No es un permiso para realizar todos los pendientes sin que el usuario pida la siguiente etapa.
 
 ## 1. Cómo colaborar con el propietario
 
@@ -117,11 +117,11 @@ No bloquean la entrega de documentación. Preguntar solo cuando afecten la tarea
 |---|---|
 | Contraseñas iniciales | Resuelto: hashes PBKDF2 directamente en los INSERT; administradores según claves del propietario. |
 | Apellidos | Resuelto: paterno y materno obligatorios, tanto en alta como en edición. |
-| Nombres cortos de admin | El folio exige tres letras; propuesta rechazar alta si la normalización no reúne tres, sin impedir ese nombre para un cliente. |
+| Nombres cortos de admin | Resuelto en el plan de administradores: rechazar únicamente el alta si no reúne tres letras A–Z normalizadas; clientes y ediciones mantienen sus reglas comunes. |
 | Términos en cuentas semilla | Resuelto: el propietario declaró que ya los aceptaron. INSERT con versión 1 y fecha inicial; registro público conserva aceptación manual. |
 | Foto máxima | Límite de bytes no fijado por usuario/PDF. Propuesta 10 MiB y límites de dimensiones/decodificación; conservar 512×512 final. |
-| Textos de apelación/rechazo | PDF exige contenido y motivo de rechazo, pero no longitud máxima. Propuesta 2000 caracteres con contador. |
-| Usuario sin último acceso | Propuesta Inactivo con «Sin acceso», ordenar fechas nulas al final. No fecha inventada. |
+| Textos de apelación/rechazo | Resuelto en el plan aprobado: máximo 2000 caracteres para solicitud y respuesta, con contador y sin aceptar solo espacios. |
+| Usuario sin último acceso | Aprobado con el plan del 28/11: Inactivo con «Sin acceso», fechas nulas al final. No fecha inventada. |
 | Acceso restringido por suspensión | Definir si se registra como acceso en otro lugar; propuesta no actualizar ultimo_acceso operativo hasta entrar plenamente. |
 | Casos extremos de amortización | Resuelto el 26/11: permitir pagos cero por redondeo, ajustar la última cuota para liquidar, nunca generar capital negativo e indicar ajustes visibles. |
 | Datos temporales/históricos | Cuentas SQL contienen fechas de acceso anteriores a la fecha común de alta de semilla. Corregir si se exige cronología estricta; no fabricar actividad de respaldo. |
@@ -190,3 +190,39 @@ Alcance entregado: listado real, búsqueda, orden, actualización, eliminación 
 permisos y pruebas. No se adelantó amortización/PDF: su botón queda deshabilitado y
 explicado. Próximo módulo propuesto: consulta de cuotas persistidas y exportación PDF;
 presentar su plan y recomendación de nivel, y esperar aprobación antes de implementarlo.
+
+
+## Amortización y PDF entregados — 28/11/2026
+Esta entrega sustituye las referencias anteriores a detalle deshabilitado o cálculo de muestras. ServicioAmortizacion consulta condiciones y cuotas persistidas, valida propietario, rol, suspensión, secuencia, capital y saldo final; deriva pagos y saldos sin recalcular intereses. VentanaAmortizacion abre por ID desde historial, muestra primer pago, último pago, totales y fechas reales; actualiza cada cinco segundos y permite reintentar. Si el registro deja de estar disponible limpia la tabla e impide exportar.
+El PDF A4 conserva todas las cuotas, 22 por página, encabezados repetidos, numeración y totales finales. Revalida acceso bajo transacción y bloqueos de lectura hasta terminar; QSaveFile confirma el archivo completo sin escritura parcial. Cancelar no crea archivos; reemplazar requiere confirmación. No se modificó el esquema ni la base principal; no es necesario ejecutar Financionanti.sql.
+Verificación: PruebasAmortizacion 7 passed/0 failed y PruebasHistorial 6 passed/0 failed en base aislada. Incluye 1, 22, 23, 44, 60 y 480 meses, tasa cero, permisos, cuotas inconsistentes, cancelación y eliminación mientras el detalle está abierto. Se inspeccionaron capturas Qt y PDF renderizados. Próximo módulo pendiente: comparador real; presentar plan y nivel recomendado antes de implementarlo.
+
+
+## Aprobación del comparador — 28/11/2026
+El propietario aprobó el plan del comparador real con Astra en muy alto: catálogo propio, dos IDs distintos, cuotas persistidas, siete conceptos, cuatro criterios con empates, actualización, validaciones y pruebas. Esta entrega sustituye las menciones anteriores al comparador como próximo módulo. La gestión administrativa, apelaciones y actividad siguen pendientes; presentar plan antes de la siguiente implementación.
+
+
+## Comparador con actualización manual — 28/11/2026
+Por indicación del propietario, se retira la revisión cada cinco segundos y las recargas al guardar o regresar al módulo. El catálogo se carga una vez por sesión al abrir el comparador; después solo se renueva con Actualizar. Las opciones se siguen comparando al seleccionarlas, con validación de acceso en cada consulta. Los resultados mostrados permanecen hasta una selección nueva o una actualización manual. Esta decisión sustituye las referencias anteriores a recargas automáticas del comparador.
+
+## Aprobación y alcance de clientes — 28/11/2026
+El propietario aprobó directorio, filtros, estados, ficha/edición, gestión de simulaciones, suspensión, auditoría y pruebas con Astra en muy alto. Se implementa sin eliminar cuentas, editar fotos ajenas, reactivar por inactividad ni resolver apelaciones. Se respeta la actualización manual del comparador. Próximo módulo propuesto: gestión de administradores; presentar su plan antes de codificar.
+Se resolvió el bloqueo del ejecutable de Qt Creator conservando el anterior como CalculadorPrestamos.pre-clientes-<identificador>.exe dentro de su bin y compilando nuevamente. No se cerró por fuerza ninguna aplicación ni se cambiaron permisos de Windows. Los respaldos permanecen en la carpeta de build, excluida de Git.
+
+## Aprobación y alcance de administradores — 29/11/2026
+El propietario autorizó continuar el módulo: altas, consultas, edición propia/ajena, baja lógica, folio fijo y revelación propia con tercero, foto exclusivamente propia, validaciones y auditoría. El requisito de tres letras A–Z normalizables se aplica solo al alta administrativa; la fecha del folio corresponde al nacimiento. No se alteran los cinco folios iniciales. Cambiar contraseña administrativa exige folio y doble campo; la edición del cliente mantiene comprobación de su contraseña actual.
+Esta entrega sustituye las referencias históricas a administración de terceros pendiente. No se modifica SQL ni se reinstala la base; no se amplía a apelaciones o pantalla de actividad. Se conserva la actualización exclusivamente manual del comparador después de su carga inicial y los nombres sin ID visible. Próximo módulo propuesto: apelaciones, con Astra en muy alto; presentar plan y esperar aprobación antes de codificarlo.
+
+Cierre verificado: compilación de aplicación y Qt Creator, 8 resultados aprobados de administradores, 5 de regresión seleccionada de acceso/perfil y 8 de clientes, cero fallos. Capturas revisadas y documentación actualizada; detalles de pruebas en 02. El ejecutable de Qt Creator se recompiló sin necesidad de cerrar procesos ni renombrar archivos en esta entrega.
+
+## Aprobación y alcance de apelaciones — 29/11/2026
+El propietario aprobó el plan de envío desde la cuenta suspendida, historial propio, panel administrativo real, búsqueda/filtros/contadores, aprobar/rechazar con folio, auditoría, pruebas y documentación; recomendación Astra muy alto. Queda aprobado el límite de 2000 caracteres tanto para mensaje como respuesta. No se admiten mensajes vacíos ni de solo espacios, doble pendiente ni resoluciones repetidas. Tras rechazo puede solicitar de nuevo; aprobación reactiva sin cambiar el último acceso.
+Esta entrega sustituye las referencias históricas al envío y resolución pendientes. No incluye consulta de Actividad ni cambia SQL. Próximo módulo propuesto: pantalla de Actividad administrativa, con Astra en muy alto, previa presentación del plan y autorización. Después corresponde la revisión integral final. Se conserva la actualización manual del comparador y la corrección del destello blanco.
+
+Cierre de apelaciones: ocho resultados aprobados en la suite y tres en la comprobación posterior del ajuste de scroll, cero fallos. Se revisaron capturas y se actualizaron los cinco documentos. Qt Creator inicialmente no pudo sustituir el ejecutable abierto; el propietario confirmó que lo cerró y la compilación final fue correcta, sin cerrar procesos por fuerza ni cambiar permisos.
+
+## Alcance de Actividad administrativa — 29/11/2026
+Tras proponer Actividad como siguiente módulo con Astra en muy alto, el propietario indicó «Elaboralo :)». Se implementan consulta compartida, filtros administrador/acción/fechas, búsqueda, métricas, paginación de ocho filas y detalle real. No se amplía a edición/borrado de eventos, exportación adicional ni generación de actividad histórica ficticia. Se mantienen los eventos ya escritos atómicamente por los módulos anteriores; no se decide registrar consultas de fichas sin una regla nueva.
+Queda pendiente la revisión integral final: presentar su alcance antes de realizarla. La entrega actual comprueba este módulo, sin afirmar que terminó una auditoría completa de todo el sistema. Mantener la actualización manual y los nombres sin IDs visibles del comparador.
+
+Cierre de Actividad: compilación correcta en ambos builds, siete resultados aprobados en la suite y tres en la comprobación posterior de interfaz, cero fallos. Se revisaron capturas y se actualizaron los cinco documentos. No se cambiaron esquema, datos principales ni el comportamiento manual del comparador. Próximo trabajo propuesto: revisión integral final; no darla por realizada con estas pruebas del módulo.

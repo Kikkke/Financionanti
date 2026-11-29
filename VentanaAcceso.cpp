@@ -3,6 +3,7 @@
 #include "PantallaRegistro.h"
 #include "PanelPrincipal.h"
 #include "PanelAdministrador.h"
+#include "GestionApelaciones.h"
 #include "FondoAcceso.h"
 #include "MarcaFinancionanti.h"
 
@@ -13,6 +14,7 @@
 #include <QVariant>
 #include <QFrame>
 #include <QStackedWidget>
+#include <QScrollArea>
 #include <QVBoxLayout>
 
 VentanaAcceso::VentanaAcceso(QSqlDatabase base, QWidget *parent) : QWidget(parent)
@@ -86,28 +88,13 @@ VentanaAcceso::VentanaAcceso(QSqlDatabase base, QWidget *parent) : QWidget(paren
         QWidget *destino=nullptr;
         if(sesion.restringida) {
             auto *fondo=new FondoAcceso;
-            auto *l=new QVBoxLayout(fondo);
-            l->setContentsMargins(40,40,40,40);
-            auto etiqueta=[l](const QString &t,const char *tipo) {
-                auto *label=new QLabel(t); label->setTextFormat(Qt::PlainText);
-                label->setObjectName(tipo); label->setWordWrap(true); l->addWidget(label);
-            };
-            etiqueta("Cuenta deshabilitada","title");
-            etiqueta(nombreCompleto(sesion.nombre,sesion.paterno,sesion.materno),"section");
-            etiqueta("Motivo: "+sesion.motivo+"\nFecha: "+sesion.deshabilitadaEn.toString("dd/MM/yyyy HH:mm"),"muted");
-            etiqueta("Tu acceso está restringido. Puedes consultar aquí las respuestas de tus solicitudes.","muted");
-            auto *historial=new QTextEdit; historial->setReadOnly(true); l->addWidget(historial);
-            QSqlQuery q(base);
-            q.prepare("SELECT a.creada_en,a.estado,a.mensaje,a.respuesta FROM apelacion a JOIN deshabilitacion d ON d.id=a.deshabilitacion_id WHERE d.cliente_id=:id ORDER BY a.creada_en DESC,a.id DESC");
-            q.bindValue(":id",sesion.usuarioId);
-            QStringList solicitudes;
-            if(!q.exec()) solicitudes << "No se pudieron consultar las apelaciones. Vuelve a iniciar sesión para reintentar.";
-            else while(q.next()) solicitudes << q.value(0).toDateTime().toString("dd/MM/yyyy HH:mm")+" · "+q.value(1).toString()+"\n"+q.value(2).toString()+"\n"+q.value(3).toString();
-            historial->setPlainText(solicitudes.isEmpty()?"No tienes solicitudes registradas.":solicitudes.join("\n\n"));
-            etiqueta("El envío y la resolución de apelaciones se habilitarán en la etapa de administración.","caption");
-            auto *cerrar=new QPushButton("Cerrar sesión"); l->addWidget(cerrar);
-            connect(cerrar,&QPushButton::clicked,this,salir);
-            destino=fondo;
+            auto *l=new QVBoxLayout(fondo);l->setContentsMargins(32,24,32,24);
+            auto *apelaciones=new GestionApelaciones(sesion);l->addWidget(apelaciones);
+            connect(apelaciones,&GestionApelaciones::salirSolicitado,this,salir);
+            auto *desplazamiento=new QScrollArea;
+            desplazamiento->setWidgetResizable(true);
+            desplazamiento->setWidget(fondo);
+            destino=desplazamiento;
         } else if(sesion.rol==Rol::Administrador) {
             auto *admin=new PanelAdministrador(base,sesion);
             admin->salir=salir;

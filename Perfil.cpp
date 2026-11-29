@@ -46,6 +46,7 @@ void retirarFoto(const QString &ruta) {
 }
 
 ResultadoAcceso ServicioAcceso::actualizarPerfil(const Sesion &s,const DatosRegistro &d,const QString &actual) {
+    if(s.rol!=Rol::Cliente)return errorPerfil("Edita la cuenta administrativa desde Administradores y confirma con el folio de tu sesión.");
     QString error=Validaciones::perfil(d);
     const bool cambiaClave=!d.clave.isEmpty() || !d.confirmacion.isEmpty();
     if(error.isEmpty() && cambiaClave) {
@@ -79,11 +80,12 @@ ResultadoAcceso ServicioAcceso::actualizarPerfil(const Sesion &s,const DatosRegi
     ResultadoAcceso r;r.sesion=nueva;return r;
 }
 
-ResultadoAcceso ServicioAcceso::guardarFoto(const Sesion &s,const QImage &foto) {
+ResultadoAcceso ServicioAcceso::guardarFoto(const Sesion &s,const QImage &foto,const QString &folio) {
     if(!foto.isNull() && foto.size()!=QSize(512,512))return errorPerfil("El recorte debe medir 512 × 512 píxeles.");
     OperacionPerfil tx(bd);if(!tx.abierta)return errorPerfil(errorBD);
     QSqlQuery q(bd);if(!leerPropio(bd,s,q))return errorPerfil("No se pudo autorizar tu sesión.");
     const QString anterior=q.value(6).toString();q.finish();
+    if(s.rol==Rol::Administrador && !autorizarFolio(s,folio))return errorPerfil("Ingresa el folio del administrador de tu sesión para cambiar tu foto.");
     if((foto.isNull() && anterior.isEmpty()) || (!foto.isNull() && !anterior.isEmpty() && foto.convertToFormat(QImage::Format_ARGB32)==QImage(anterior).convertToFormat(QImage::Format_ARGB32)))return errorPerfil("No hay cambios en la foto para guardar.");
     QString ruta;
     if(!foto.isNull()) {

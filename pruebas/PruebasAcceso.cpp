@@ -300,8 +300,8 @@ private slots:
         auto admin=servicio.ingresar(correo,claves[1].toString(),folio);QVERIFY(admin.correcto());
         const auto antes=escalar("SELECT COUNT(*) FROM actividad_administrativa WHERE administrador_id=2 AND accion='FOTO_PERFIL'").toInt();
         QImage foto(512,512,QImage::Format_ARGB32);foto.fill(Qt::blue);
-        auto guardada=servicio.guardarFoto(admin.sesion,foto);QVERIFY2(guardada.correcto(),qPrintable(guardada.error));
-        QVERIFY(servicio.guardarFoto(guardada.sesion,{}).correcto());
+        auto guardada=servicio.guardarFoto(admin.sesion,foto,folio);QVERIFY2(guardada.correcto(),qPrintable(guardada.error));
+        QVERIFY(servicio.guardarFoto(guardada.sesion,{},folio).correcto());
         QCOMPARE(escalar("SELECT COUNT(*) FROM actividad_administrativa WHERE administrador_id=2 AND accion='FOTO_PERFIL'").toInt(),antes+2);
     }
     void cleanupTestCase() {QThreadPool::globalInstance()->waitForDone(); bd=QSqlDatabase();}

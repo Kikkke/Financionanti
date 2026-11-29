@@ -22,7 +22,7 @@ inline QWidget *avatarEditable(AvatarCliente *avatar,QPushButton *boton){
     auto *grupo=new QWidget;grupo->setObjectName("topicIcon");grupo->setFixedSize(avatar->width()+10,avatar->height()+10);
     avatar->setParent(grupo);avatar->move(0,0);boton->setParent(grupo);boton->move(grupo->width()-34,grupo->height()-34);return grupo;
 }
-inline bool editarFoto(QWidget *padre,QPixmap &foto,const std::function<bool()> &autorizar, Sesion *sesion=nullptr){
+inline bool editarFoto(QWidget *padre,QPixmap &foto,const std::function<bool()> &autorizar, Sesion *sesion=nullptr,const std::function<QString()> &folioAdmin={}){
     DialogoGuardado d(padre);d.setWindowTitle("Foto de perfil");d.setMinimumWidth(460);
     d.setStyleSheet(R"(QSlider { background: transparent; min-height: 28px; } QSlider::groove:horizontal { height: 6px; background: #494047; border-radius: 3px; } QSlider::sub-page:horizontal { background: #ed916f; border-radius: 3px; } QSlider::handle:horizontal { background: #fff2ec; border: 2px solid #ed916f; width: 18px; margin: -8px 0; border-radius: 10px; } QSlider::handle:horizontal:hover { background: #ed916f; } QSlider::handle:horizontal:disabled { background: #777077; border-color: #777077; } QSlider::sub-page:horizontal:disabled { background: #494047; })");
     auto *raiz=new QVBoxLayout(&d);raiz->setContentsMargins(0,0,0,0);
@@ -70,9 +70,11 @@ inline bool editarFoto(QWidget *padre,QPixmap &foto,const std::function<bool()> 
     auto *acciones=new QHBoxLayout;l->addLayout(acciones);auto *cancelar=new QPushButton("Cancelar");auto *guardar=new QPushButton("Guardar foto");guardar->setObjectName("primary");guardar->setDefault(true);cancelar->setAutoDefault(false);acciones->addWidget(cancelar);acciones->addWidget(guardar);
     QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);
     QObject::connect(guardar,&QPushButton::clicked,&d,[&](){if(!autorizar())return;
+        QString codigo;
+        if(sesion && sesion->rol==Rol::Administrador){if(!folioAdmin)return;codigo=folioAdmin();if(codigo.isEmpty())return;}
         if(sesion) {
             const auto identidad=*sesion;const auto imagen=resultado.toImage();
-            ejecutarAcceso(&d,[identidad,imagen](ServicioAcceso &servicio){return servicio.guardarFoto(identidad,imagen);},[&](ResultadoAcceso r){
+            ejecutarAcceso(&d,[identidad,imagen,codigo](ServicioAcceso &servicio){return servicio.guardarFoto(identidad,imagen,codigo);},[&](ResultadoAcceso r){
                 if(!r.correcto()){QMessageBox::warning(&d,"Foto de perfil",r.error);return;}
                 *sesion=r.sesion;foto=resultado;d.accept();
             });

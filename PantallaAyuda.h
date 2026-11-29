@@ -1,3 +1,4 @@
+#include "Presentacion.h"
 #pragma once
 #include "ContenidoAyuda.h"
 #include "FondoAcceso.h"
@@ -110,7 +111,7 @@ public:
         const QStringList titulos = {"Sobre el simulador", "Cómo usar el software", "Tasa de interés", "Ejemplo de préstamo",
                                     "Monto, tasa y plazo", "Tabla de amortización", "Glosario financiero", "Fuentes y consultas"};
         const QStringList resumenes = {
-            "Conoce el objetivo, el alcance y las funciones disponibles en este prototipo.",
+            "Conoce el objetivo, el alcance y las funciones disponibles en el simulador.",
             "Recorre el inicio, el historial y el comparador paso a paso.",
             "Entiende cómo un porcentaje se convierte en intereses en pesos.",
             "Sigue un préstamo de $12,000 durante tres meses, pago por pago.",
@@ -163,12 +164,12 @@ public:
             auto *textoLayout = new QVBoxLayout(card);
             textoLayout->setContentsMargins(24,24,24,24);
             textoLayout->setSpacing(16);
-            detalle->addWidget(card);
-            if(i<guia.size()) textoLayout->addWidget(parrafo(guia[i].second));
+            card->setMaximumWidth(1000);detalle->addWidget(card);
+            if(i<guia.size()) textoLayout->addWidget(new DocumentoLectura(formatearGuia(i,guia[i].second)));
             else if(i==6) {
                 for (const auto &termino : glosarioPrestamos()) {
                     textoLayout->addWidget(label(termino.first,"section"));
-                    textoLayout->addWidget(parrafo(termino.second));
+                    textoLayout->addWidget(new DocumentoLectura("<p>"+escaparTexto(termino.second)+"</p>"));auto *linea=new QFrame;linea->setFrameShape(QFrame::HLine);linea->setStyleSheet("color: #393034;");textoLayout->addWidget(linea);
                 }
             } else {
                 textoLayout->addWidget(parrafo("Conceptos contrastados con materiales de educación financiera de Banco de México y CONDUSEF. Los ejemplos numéricos fueron calculados para esta guía; no son ofertas de una institución."));
@@ -197,6 +198,19 @@ public:
     }
 private:
     QStackedWidget *vistas;
+    static QString formatearGuia(int tema,const QString &texto) {
+        const QList<QStringList> titulos={
+            {"Para qué sirve","Lo que puedes hacer","Alcance de la simulación"},
+            {"Acceso y registro","Configura tu simulación","Límites y guardado","Organiza tu historial","Compara tus opciones","Ayuda y cierre de sesión"},
+            {"Porcentaje y dinero","De tasa anual a mensual","Primer pago","Los intereses disminuyen","La clave: el saldo pendiente"},
+            {"Condiciones del ejemplo","Mes 1","Mes 2","Mes 3","Resultado final","Caso sin intereses"},
+            {"Monto","Tasa","Plazo","Compara dos plazos","Antes de decidir"},
+            {"Cómo leer cada columna","Sigue el recorrido del dinero","Interés y capital","Fórmula del pago","Interpretación"}};
+        QString html;const auto bloques=texto.split("\n\n",Qt::SkipEmptyParts);for(int j=0;j<bloques.size();++j){QString b=bloques[j];const auto salto=b.indexOf('\n');if(salto>0 && b.left(salto)==b.left(salto).toUpper())b=b.mid(salto+1);else if(b.startsWith("MÁS ") || b.startsWith("FUNCIONES DISPONIBLES:"))b=b.mid(b.indexOf(':')+1).trimmed();
+            QString titulo=j<titulos[tema].size()?titulos[tema][j]:"Para tener en cuenta";
+            html+="<h3>"+QString::number(j+1).rightJustified(2,'0')+" · "+titulo+"</h3><p>"+escaparTexto(b)+"</p>";
+        }return html;
+    }
     static QLabel *label(const QString &t,const char *tipo="") {
         auto *l=new QLabel(t); l->setWordWrap(true); l->setObjectName(tipo); return l;
     }

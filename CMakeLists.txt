@@ -28,6 +28,24 @@ add_executable(CalculadorPrestamos WIN32
     PantallaRegistro.cpp
     PanelPrincipal.h
     PanelAdministrador.h
+    Presentacion.h
+    DetalleActividad.h
+    ServicioActividad.h
+    ServicioActividad.cpp
+    ActividadAdministrativa.h
+    ActividadAdministrativa.cpp
+    ServicioApelaciones.h
+    ServicioApelaciones.cpp
+    GestionApelaciones.h
+    GestionApelaciones.cpp
+    GestionAdministradores.h
+    GestionAdministradores.cpp
+    ServicioAdministradores.h
+    ServicioAdministradores.cpp
+    GestionClientes.h
+    GestionClientes.cpp
+    ServicioClientes.h
+    ServicioClientes.cpp
     PanelPrincipal.cpp
     Tema.h
     MarcaFinancionanti.h
@@ -45,6 +63,9 @@ add_executable(CalculadorPrestamos WIN32
     VentanaAmortizacion.h
     VentanaAmortizacion.cpp
     ComparadorSimulaciones.h
+    ComparadorSimulaciones.cpp
+    ServicioComparador.h
+    ServicioComparador.cpp
 )
 target_compile_definitions(CalculadorPrestamos PRIVATE ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 target_link_libraries(CalculadorPrestamos PRIVATE Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Sql Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
@@ -102,4 +123,64 @@ if(PROBAR_ACCESO)
         Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
     add_custom_command(TARGET PruebasAmortizacion POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasAmortizacion>")
+    add_executable(PruebasComparador pruebas/PruebasComparador.cpp ${FUENTES_APP})
+    target_include_directories(PruebasComparador PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(PruebasComparador PRIVATE
+        ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        CONFIG_LOCAL="${CMAKE_CURRENT_SOURCE_DIR}/conexion.local.ini")
+    target_link_libraries(PruebasComparador PRIVATE Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Sql
+        Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
+    add_custom_command(TARGET PruebasComparador POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasComparador>")
+    add_executable(PruebasClientes pruebas/PruebasClientes.cpp ${FUENTES_APP})
+    target_include_directories(PruebasClientes PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(PruebasClientes PRIVATE
+        ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        CONFIG_LOCAL="${CMAKE_CURRENT_SOURCE_DIR}/conexion.local.ini")
+    target_link_libraries(PruebasClientes PRIVATE Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Sql
+        Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
+    add_custom_command(TARGET PruebasClientes POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasClientes>")
+    add_executable(PruebasAdministradores pruebas/PruebasAdministradores.cpp ${FUENTES_APP})
+    target_include_directories(PruebasAdministradores PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(PruebasAdministradores PRIVATE
+        ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        CONFIG_LOCAL="${CMAKE_CURRENT_SOURCE_DIR}/conexion.local.ini")
+    target_link_libraries(PruebasAdministradores PRIVATE Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Sql
+        Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
+    add_custom_command(TARGET PruebasAdministradores POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasAdministradores>")
+    add_executable(PruebasApelaciones pruebas/PruebasApelaciones.cpp ${FUENTES_APP})
+    target_include_directories(PruebasApelaciones PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(PruebasApelaciones PRIVATE
+        ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        CONFIG_LOCAL="${CMAKE_CURRENT_SOURCE_DIR}/conexion.local.ini")
+    target_link_libraries(PruebasApelaciones PRIVATE Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Sql
+        Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
+    add_custom_command(TARGET PruebasApelaciones POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasApelaciones>")
+    add_executable(PruebasActividad pruebas/PruebasActividad.cpp ${FUENTES_APP})
+    target_include_directories(PruebasActividad PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(PruebasActividad PRIVATE
+        ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        CONFIG_LOCAL="${CMAKE_CURRENT_SOURCE_DIR}/conexion.local.ini")
+    target_link_libraries(PruebasActividad PRIVATE Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Sql
+        Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
+    add_custom_command(TARGET PruebasActividad POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasActividad>")
+    add_executable(PruebasPresentacion pruebas/PruebasPresentacion.cpp ${FUENTES_APP})
+    target_include_directories(PruebasPresentacion PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(PruebasPresentacion PRIVATE
+        ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        CONFIG_LOCAL="${CMAKE_CURRENT_SOURCE_DIR}/conexion.local.ini")
+    target_link_libraries(PruebasPresentacion PRIVATE Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Sql
+        Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
+    add_custom_command(TARGET PruebasPresentacion POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasPresentacion>")
 endif()

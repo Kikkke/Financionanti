@@ -47,15 +47,15 @@ No terminar el proceso de la aplicación del usuario sin avisar; para pruebas us
 | Interfaz | Tema, navegación, formularios, tarjetas, filtros, fotos, ayuda | Mantener diseño y corregir solo defectos necesarios durante integración |
 | Login | Autenticación MySQL/PBKDF2, folio de la cuenta, rol, suspensión y cierre de sesión por ID | Integrar autorización y persistencia de los módulos restantes |
 | Registro | Validación compartida, ambos apellidos obligatorios, términos manuales y alta transaccional usuario + cliente | Sin pendientes de este flujo en el alcance acordado |
-| Inicio | Validación, motor en centavos, tabla completa, recalcular tras cambios y guardado atómico en MySQL | Conectar historial, detalle/PDF y comparador con las simulaciones guardadas |
-| Historial | Registros del propietario desde MySQL; búsqueda, orden numérico, actualización y eliminación lógica persistente | Habilitar consulta de amortización y PDF en la siguiente etapa |
-| Amortización/PDF | Cálculo local de condiciones de la fila y PDF multipágina | Consultar cuotas guardadas coherentes y fechas reales |
-| Comparador | Seis opciones y resultados precargados independientes | Usar historial del propietario y eliminar resultados hardcodeados |
-| Mi cuenta/fotos | Perfil propio, contraseña y foto persistentes; validaciones y rechazo de cambios vacíos | Integrar las fichas de clientes de administración |
-| Administración | Sesión real y folio contra BD; directorio de administradores desde SQL; gestión todavía temporal | Persistir cambios, clientes, apelaciones y auditoría |
-| Actividad | 24 ejemplos locales y filtros/paginación | Registrar operaciones realizadas y leer SQL |
+| Inicio | Validación, motor en centavos, tabla completa, recalcular tras cambios y guardado atómico en MySQL | Sin pendientes de este flujo en el alcance acordado |
+| Historial | Registros del propietario desde MySQL; búsqueda, orden numérico, actualización y eliminación lógica persistente | Detalle y PDF conectados; conservar permisos por propietario |
+| Amortización/PDF | Cuotas persistidas, validación de integridad y PDF completo con fechas reales | Sin pendientes del módulo aprobado |
+| Comparador | Dos registros propios desde MySQL, cuotas persistidas, diferencias y empates | Sin pendientes del módulo aprobado |
+| Mi cuenta/fotos | Perfil propio persistente; edición administrativa de clientes y administradores; foto administrativa solo propia con folio | Sin pendientes del módulo aprobado |
+| Administración | Clientes, administradores y apelaciones reales; validaciones, folio y auditoría transaccional | Revisión integral final |
+| Actividad | Consulta real compartida: filtros, métricas, detalle y paginación; eventos persistidos por cada servicio | Revisión integral final |
 | Base de datos | QMYSQL verificado y script completo instalado en MySQL de pruebas | El propietario recreará su base con el script actualizado |
-| Contraseñas | Login, registro, semillas y cambios de contraseña propios usan PBKDF2-HMAC-SHA-256 | Integrar edición administrativa de terceros |
+| Contraseñas | Login, registro, semillas y edición propia/administrativa usan PBKDF2-HMAC-SHA-256 | Sin pendientes del módulo aprobado |
 
 El frontend está **aprobado visualmente**, no terminado funcionalmente. La memoria temporal, textos «demo», perfiles independientes y botones deshabilitados deben retirarse al sustituirlos por operaciones reales. No limitarse a ocultar etiquetas para declarar terminado el backend.
 
@@ -854,3 +854,20 @@ recargar. Eliminación lógica confirmada y persistente; conserva registros y cu
 HistorialSimulaciones.h/.cpp contiene la vista y ServicioHistorial.h/.cpp las consultas.
 La tabla de amortización/PDF del historial permanece deshabilitada según el alcance
 aprobado. El comparador todavía utiliza ejemplos independientes. No se modificó el SQL.
+
+
+## Comparador con actualización manual — 28/11/2026
+Por indicación del propietario, se retira la revisión cada cinco segundos y las recargas al guardar o regresar al módulo. El catálogo se carga una vez por sesión al abrir el comparador; después solo se renueva con Actualizar. Las opciones se siguen comparando al seleccionarlas, con validación de acceso en cada consulta. Los resultados mostrados permanecen hasta una selección nueva o una actualización manual. Esta decisión sustituye las referencias anteriores a recargas automáticas del comparador.
+
+## Gestión de clientes implementada — 28/11/2026
+El módulo aprobado consulta cuentas y simulaciones reales; permite editar perfil/contraseña, suspender con motivo y editar/eliminar lógicamente simulaciones. Consulta protegida y cada cambio requieren el folio de la sesión administrativa. Se conservan foto del propietario y cuenta del cliente. No hay migración SQL. El comparador mantiene su actualización manual: los cambios administrativos aparecen al consultar o pulsar Actualizar.
+
+## Gestión de administradores implementada — 29/11/2026
+El módulo consulta MySQL y permite buscar, crear, consultar, editar y dar de baja lógicamente administradores. Fichas y cambios exigen el folio del administrador en sesión. Validaciones compartidas, contraseña nueva diferente, rechazo de guardados sin cambios y detección de fichas desactualizadas. Folio fijo, único y entregado tras confirmar el alta; revelación exclusivamente propia con autorización de otro administrador vigente. Foto solo propia, sin borrar al administrador en sesión ni al último disponible.
+Se retiró la lista temporal de administradores. Pendientes funcionales: envío/resolución de apelaciones, consulta de actividad y revisión integral final. Esta entrega no modifica Financionanti.sql ni requiere reinstalar la base. Detalles en 01–03 y acuerdo de alcance en 04.
+
+## Apelaciones conectadas — 29/11/2026
+El cliente suspendido puede enviar una solicitud y consultar su historial/respuestas; solo una pendiente por cuenta. El administrador busca, filtra y resuelve con folio propio. Rechazo mantiene la suspensión; aprobación cierra el episodio sin falsear ultimo_acceso. El cliente debe cerrar sesión e ingresar nuevamente tras la aprobación. Solicitud y respuesta: 1–2000 caracteres, sin mensajes de solo espacios. No cambia el esquema SQL ni se requiere reinstalar la base. Siguiente módulo: consulta de Actividad; después revisión integral.
+
+## Actividad administrativa conectada — 29/11/2026
+Se sustituyen los 24 eventos locales ilustrativos por consultas de actividad_administrativa. Todos los administradores vigentes consultan la misma actividad, incluidos actos de administradores dados de baja. Filtros por administrador/acción/fechas, búsqueda literal, métricas del conjunto completo y ocho filas por página. Detalle de solo lectura con responsable, autorizador, objetivo, descripción e instantáneas permitidas. No cambia SQL ni se requiere reinstalar la base. Queda la revisión integral final del sistema; no se declara realizada en esta entrega.

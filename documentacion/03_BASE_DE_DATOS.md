@@ -212,9 +212,9 @@ Ana tiene suspensión ID1, motivo Inactividad, abierta desde esa fecha. Apelaci�
 
 - PanelAdministrador genera seis clientes con correos `cliente1@demo.mx`…`cliente6@demo.mx` y accesos relativos al día actual. SQL usa nombres completos/correos/fechas de la sección 7. Adoptar IDs y registros SQL, no fusionarlos por similitud de nombre.
 - Mi cuenta mantiene «Cliente de muestra», `cliente@demo.mx`, separado de Ana y Valeria; dejar de usar esa variable global al autenticar. Registro temporal tampoco establece automáticamente un usuario SQL.
-- El prototipo histórico tenía 20 objetos locales de historial; desde el 27/11 se consulta MySQL. El comparador aún tiene seis objetos independientes. Dos ya coinciden con el historial y cuatro son variantes adicionales. SQL conserva 36 simulaciones globales, no 20 ni 38.
+- El prototipo histórico tenía 20 objetos locales de historial; desde el 27/11 se consulta MySQL. Desde el 28/11 el comparador también consulta simulacion y cuota del propietario. Se retiraron los seis objetos independientes. SQL conserva 36 simulaciones globales, no 20 ni 38.
 - «Curso de idiomas» al 8 %/12 meses y la variante 0 %/10 meses son diferentes. El ID los distingue; el nombre no es PK.
-- Comparador tiene intereses precargados 794.25 para Computadora a 12 meses. Las cuotas SQL coherentes suman 794.23. Sustituir la cifra fija, no manipular cuotas para reproducirla.
+- El antiguo comparador tenía intereses precargados 794.25 para Computadora a 12 meses. La integración usa las cuotas SQL, que suman 794.23, sin modificar esos datos.
 - `ActividadAdministrativa.h` genera 24 ejemplos de interfaz. No insertarlos como sucesos reales ni crear `actividad_demo` en el esquema final. Actividad inicia vacía y se alimenta de cambios ejecutados.
 - Las fotografías/ediciones hechas en una ejecución antigua no persisten. No se puede prometer recuperarlas desde SQL sin haberlas guardado.
 - No hay versiones antiguas de cuotas ni historial de todas las versiones de términos. Solo se almacena la última aceptación.
@@ -456,3 +456,34 @@ eliminada_en y actualizada_en con NOW() en una transacción; cuota permanece int
 Solo se muestran registros propios con eliminada_en NULL. La cuenta bloqueada o con
 rol inválido no puede leer ni eliminar. Borrados ajenos, repetidos e IDs inexistentes
 no producen cambios. La base principal no se modificó durante las pruebas.
+
+
+## Amortización y PDF entregados — 28/11/2026
+Esta entrega sustituye las referencias anteriores a detalle deshabilitado o cálculo de muestras. ServicioAmortizacion consulta condiciones y cuotas persistidas, valida propietario, rol, suspensión, secuencia, capital y saldo final; deriva pagos y saldos sin recalcular intereses. VentanaAmortizacion abre por ID desde historial, muestra primer pago, último pago, totales y fechas reales; actualiza cada cinco segundos y permite reintentar. Si el registro deja de estar disponible limpia la tabla e impide exportar.
+El PDF A4 conserva todas las cuotas, 22 por página, encabezados repetidos, numeración y totales finales. Revalida acceso bajo transacción y bloqueos de lectura hasta terminar; QSaveFile confirma el archivo completo sin escritura parcial. Cancelar no crea archivos; reemplazar requiere confirmación. No se modificó el esquema ni la base principal; no es necesario ejecutar Financionanti.sql.
+Verificación: PruebasAmortizacion 7 passed/0 failed y PruebasHistorial 6 passed/0 failed en base aislada. Incluye 1, 22, 23, 44, 60 y 480 meses, tasa cero, permisos, cuotas inconsistentes, cancelación y eliminación mientras el detalle está abierto. Se inspeccionaron capturas Qt y PDF renderizados. Próximo módulo pendiente: comparador real; presentar plan y nivel recomendado antes de implementarlo.
+
+
+## Lectura del comparador — 28/11/2026
+Sin cambios al esquema, instalador ni base principal. El catálogo procede de ServicioHistorial y las dos amortizaciones se consultan juntas mediante ServicioComparador. Los bloqueos se mantienen hasta leer ambas para impedir mezclar una simulación anterior con otra modificada durante la consulta. No se guardan comparaciones, no se alteran cuotas ni timestamps. Las pruebas se ejecutan exclusivamente en financionantimex_pruebas_acceso_20261126 con cuentas sintéticas.
+
+
+## Comparador con actualización manual — 28/11/2026
+Por indicación del propietario, se retira la revisión cada cinco segundos y las recargas al guardar o regresar al módulo. El catálogo se carga una vez por sesión al abrir el comparador; después solo se renueva con Actualizar. Las opciones se siguen comparando al seleccionarlas, con validación de acceso en cada consulta. Los resultados mostrados permanecen hasta una selección nueva o una actualización manual. Esta decisión sustituye las referencias anteriores a recargas automáticas del comparador.
+
+## Gestión persistente de clientes — 28/11/2026
+No se modificó Financionanti.sql ni se reinstaló la base principal. ServicioClientes utiliza usuario, cliente, administrador, deshabilitacion, simulacion, cuota y actividad_administrativa existentes. La sustitución física de cuotas ocurre únicamente al recalcular y dentro de la transacción; la eliminación de simulaciones sigue siendo lógica.
+El directorio Clientes ya no usa las seis cuentas locales de muestra. Solo los flujos pendientes de apelaciones conservan sus objetos ilustrativos independientes. Los eventos administrativos nuevos incluyen actor, entidad/ID, descripción, antes/después JSON y fecha del servidor. Las pruebas usan exclusivamente financionantimex_pruebas_acceso_20261126; triggers temporales de fallo se retiran después de verificar rollback.
+
+## Persistencia de administradores — 29/11/2026
+No cambia el esquema ni los INSERT de Financionanti.sql. El alta inserta usuario + administrador + actividad_administrativa en una sola transacción, sin crear una especialización cliente. Edición conserva folio, foto, fechas de creación/acceso y términos; baja solo marca administrador.eliminado_en y conserva todas las referencias. Listados, login, autorizaciones y revelaciones excluyen bajas y roles ambiguos.
+GET_LOCK compartido serializa las escrituras realizadas por estos servicios; correo y folio se verifican incluso contra cuentas dadas de baja. No sustituye restricciones frente a escrituras manuales desde Workbench. Auditoría y cambio se confirman o revierten juntos; REVELAR_FOLIO conserva autorizador_id, nunca el valor revelado.
+PruebasAdministradores exige el nombre exacto financionantimex_pruebas_acceso_20261126 antes de crear cuentas sintéticas. Sus fallos de auditoría se fuerzan con un trigger temporal retirado al finalizar; la comprobación de último administrador restaura las bajas temporales de las otras cuentas mediante RAII, incluso si falla una aserción. La base principal no participa en estas pruebas.
+
+## Persistencia de apelaciones — 29/11/2026
+Se reutilizan apelacion, deshabilitacion, usuario, cliente, administrador y actividad_administrativa sin cambios a Financionanti.sql. El envío inserta PENDIENTE con fecha del servidor y deja respuesta/resuelta_en/resuelta_por NULL. Resolver asigna APROBADA/RECHAZADA, respuesta, responsable y fecha. Solo aprobar actualiza reactivada_en del episodio asociado; nunca toca ultimo_acceso ni borra solicitudes anteriores.
+GET_LOCK del servicio coordina envíos/resoluciones con las demás escrituras de la aplicación. Se bloquean filas y se vuelve a validar pendiente única, suspensión actual y huella de solicitud antes del UPDATE. Resolver y auditar forman una única transacción, incluida la reactivación. La regla de pendiente única sigue en C++, sin nuevas restricciones SQL; escrituras manuales pueden violarla, por lo que los casos ambiguos se rechazan. Pruebas únicamente en financionantimex_pruebas_acceso_20261126; no reinstalar ni alterar la base principal para probar este módulo.
+
+## Consultas de actividad — 29/11/2026
+ServicioActividad consulta actividad_administrativa con usuario/administrador para actor/autorizador y con usuario, simulacion, apelacion y deshabilitacion para identificar objetivos. No filtra eventos por la baja del actor u objetivo. El catálogo de actores usa IDs; dos nombres iguales siguen representando dos cuentas. El detalle muestra antes/después de la fila de actividad, no una fotografía actual de usuario o simulación.
+No se modifica Financionanti.sql ni se crea auditoría de respaldo para datos semilla. Una instalación sin eventos muestra ceros. Las consultas usan parámetros, orden fijo, LIMIT 8 y OFFSET controlado. Las fechas incluyen completo el último día y las métricas se calculan antes de paginar con los mismos filtros. La transacción de lectura se cierra por rollback sin mutaciones. Pruebas únicamente en la base aislada con usuarios y eventos sintéticos fechados fuera del rango predeterminado; la base principal no se modifica.

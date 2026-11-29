@@ -144,7 +144,6 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
         if (auto *b = grupo->button(i)) b->setChecked(true);
     });
     menu->addStretch();
-    menu->addWidget(texto("Comparador en desarrollo", "muted"));
     connect(boton(menu, "Cerrar sesión"), &QPushButton::clicked, this, [this, pantallas]() {
         pantallas->setCurrentIndex(0);
         emit salirSolicitado();
@@ -337,19 +336,21 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     });
     connect(this,&PanelPrincipal::simulacionGuardada,this,[this,historial]{historial->recargar(sesionActual);});
 
-    auto *comp = pagina(pantallas, "Compara tus opciones", "COMPARADOR  /  Explora dos ejemplos y descubre cómo cambian sus pagos y plazos.", "comparador.png");
-    comp->addWidget(new ComparadorSimulaciones);
+    auto *comp = pagina(pantallas, "Compara tus opciones", "COMPARADOR  /  Compara pagos, intereses y plazos de tus simulaciones guardadas.", "comparador.png");
+    auto *comparador=new ComparadorSimulaciones;comp->addWidget(comparador);
+    connect(pantallas,&QStackedWidget::currentChanged,this,[this,comparador](int pagina){if(pagina==2)comparador->iniciar(sesionActual);});
+
     comp->addStretch();
     auto *ayuda = new PantallaAyuda;
     pantallas->addWidget(ayuda);
     auto *cuenta=pagina(pantallas,"Mi cuenta","PERFIL  /  Consulta y edita tus datos.");
-    auto *marco=new QFrame;marco->setObjectName("card");cuenta->addWidget(marco);
+    auto *marco=new QFrame;marco->setObjectName("card");marco->setMaximumWidth(1080);cuenta->addWidget(marco);
     auto *perfil=new QVBoxLayout(marco);perfil->setContentsMargins(24,24,24,24);perfil->setSpacing(24);
     auto *cabecera=new QHBoxLayout;cabecera->setSpacing(20);perfil->addLayout(cabecera);
     auto *avatar=new AvatarCliente;avatar->setFixedSize(80,80);auto *camara=botonFoto();cabecera->addWidget(avatarEditable(avatar,camara));
     auto *identidad=new QVBoxLayout;cabecera->addLayout(identidad,1);
     identidad->addWidget(texto("MI PERFIL","eyebrow"));
-    auto *nombrePerfil=texto("","title");identidad->addWidget(nombrePerfil);
+    auto *nombrePerfil=texto("","title");nombrePerfil->setStyleSheet("font-size:24px;font-weight:600;");identidad->addWidget(nombrePerfil);
     identidad->addWidget(texto("Cuenta de cliente","muted"));
     auto *editar=new QPushButton;editar->setFixedSize(44,44);editar->setObjectName("primary");
     editar->setToolTip("Editar mis datos");editar->setAccessibleName("Editar mis datos");editar->setCursor(Qt::PointingHandCursor);
@@ -357,13 +358,12 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     {QPainter p(&lapiz);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#17100e"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.setBrush(Qt::NoBrush);
      QPolygonF contorno;contorno<<QPointF(4,16)<<QPointF(16,4)<<QPointF(20,8)<<QPointF(8,20)<<QPointF(3,21)<<QPointF(4,16);p.drawPolyline(contorno);p.drawLine(QPointF(13,7),QPointF(17,11));}
     editar->setIcon(QIcon(lapiz));editar->setIconSize(QSize(24,24));cabecera->addWidget(editar);
-    auto *campos=new QGridLayout;campos->setHorizontalSpacing(32);campos->setVerticalSpacing(10);perfil->addLayout(campos);
-    campos->addWidget(texto("CORREO ELECTRÓNICO","caption"),0,0);
-    campos->addWidget(texto("FECHA DE NACIMIENTO","caption"),0,1);
-    auto *correoPerfil=texto("","section");auto *fechaPerfil=texto("","section");
-    campos->addWidget(correoPerfil,1,0);campos->addWidget(fechaPerfil,1,1);
-    campos->addWidget(texto("CONTRASEÑA","caption"),2,0);campos->addWidget(texto("••••••••","section"),3,0);
-    campos->addWidget(texto("Puedes cambiarla desde el botón de edición.","muted"),3,1);
+    auto *separador=new QFrame;separador->setFrameShape(QFrame::HLine);separador->setStyleSheet("color:#45373a;");perfil->addWidget(separador);
+    perfil->addWidget(texto("Datos personales","section"));
+    auto *campos=new QVBoxLayout;campos->setSpacing(16);perfil->addLayout(campos);
+    campos->addWidget(texto("Correo electrónico","caption"));auto *correoPerfil=texto("","section");correoPerfil->setTextInteractionFlags(Qt::TextSelectableByMouse);campos->addWidget(correoPerfil);
+    campos->addWidget(texto("Fecha de nacimiento","caption"));auto *fechaPerfil=texto("","section");campos->addWidget(fechaPerfil);
+    auto *seguridad=new QFrame;seguridad->setStyleSheet("QFrame{background:#211c1c;border:1px solid #49372f;border-radius:10px;}QLabel{border:none;background:transparent;}");auto *seg=new QVBoxLayout(seguridad);seg->setContentsMargins(18,16,18,16);seg->setSpacing(8);seg->addWidget(texto("Seguridad de la cuenta","section"));seg->addWidget(texto("Contraseña protegida","muted"));seg->addWidget(texto("Para cambiarla, abre Editar mis datos e introduce tu contraseña actual.","caption"));perfil->addWidget(seguridad);
     struct PerfilCuenta {QString nombre="Cliente de muestra",correo="cliente@demo.mx",paterno,materno;QDate nacimiento{2000,1,1};QByteArray clave;QPixmap foto;};
     auto modelo=std::make_shared<PerfilCuenta>();
     connect(camara,&QPushButton::clicked,this,[this,modelo,avatar,avatarLateral](){if(editarFoto(this,modelo->foto,[](){return true;},&sesionActual)){avatar->setFoto(modelo->foto);avatarLateral->setFoto(modelo->foto);}});

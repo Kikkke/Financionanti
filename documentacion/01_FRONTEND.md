@@ -61,10 +61,11 @@ Carga de imágenes: assets junto al ejecutable, después carpeta fuente definida
 | PantallaRegistro.cpp/.h | Datos separados, scroll, aceptación y CasillaTerminos |
 | TerminosRegistro.h | Documento completo v1 de 17/11/2026 y diálogo de lectura |
 | PanelPrincipal.cpp/.h | Barra lateral cliente, Inicio y Mi cuenta, integración de módulos |
-| PanelAdministrador.h | Clientes, fichas, administradores, folio, apelaciones |
+| PanelAdministrador.h | Navegación y sesión administrativa; integra GestionClientes y GestionAdministradores; apelaciones aún provisionales |
+| GestionAdministradores.h/.cpp | Directorio, ficha, alta, edición, baja y revelación propia; foto propia y actualización del saludo |
 | HistorialSimulaciones.h | Tabla buscable, acciones por fila |
 | VentanaAmortizacion.h | Tabla de detalle, resumen, cálculo local actual, PDF |
-| ComparadorSimulaciones.h | Dos opciones, métricas y tabla |
+| ComparadorSimulaciones.h/.cpp | Dos opciones persistidas, diferencias, empates y tabla |
 | PantallaAyuda.h / ContenidoAyuda.h | Tarjetas de temas, glosario y explicaciones |
 | ActividadAdministrativa.h | Filtros, métricas, lista y detalle de auditoría |
 | FiltrosClientes.h | Filtros adaptables y alturas uniformes |
@@ -218,3 +219,51 @@ limpia los datos y deshabilita acciones. Búsqueda y orden se conservan al actua
 La consulta de amortización está deshabilitada y explicada; doble clic/Enter no abren
 el antiguo ejemplo. Se retiraron muestras del historial y se actualizaron ayuda y textos.
 Revisión nativa a 1180×820 y 920×700: tabla, filtros y botones legibles.
+
+
+## Amortización y PDF entregados — 28/11/2026
+Esta entrega sustituye las referencias anteriores a detalle deshabilitado o cálculo de muestras. ServicioAmortizacion consulta condiciones y cuotas persistidas, valida propietario, rol, suspensión, secuencia, capital y saldo final; deriva pagos y saldos sin recalcular intereses. VentanaAmortizacion abre por ID desde historial, muestra primer pago, último pago, totales y fechas reales; actualiza cada cinco segundos y permite reintentar. Si el registro deja de estar disponible limpia la tabla e impide exportar.
+El PDF A4 conserva todas las cuotas, 22 por página, encabezados repetidos, numeración y totales finales. Revalida acceso bajo transacción y bloqueos de lectura hasta terminar; QSaveFile confirma el archivo completo sin escritura parcial. Cancelar no crea archivos; reemplazar requiere confirmación. No se modificó el esquema ni la base principal; no es necesario ejecutar Financionanti.sql.
+Verificación: PruebasAmortizacion 7 passed/0 failed y PruebasHistorial 6 passed/0 failed en base aislada. Incluye 1, 22, 23, 44, 60 y 480 meses, tasa cero, permisos, cuotas inconsistentes, cancelación y eliminación mientras el detalle está abierto. Se inspeccionaron capturas Qt y PDF renderizados. Próximo módulo pendiente: comparador real; presentar plan y nivel recomendado antes de implementarlo.
+
+
+## Comparador conectado — 28/11/2026
+Se conservan fondo, tarjetas y selectores buscables. Ahora usan IDs del historial; nombres iguales llevan su número para distinguirlos. Las cuatro tarjetas resumen primer pago, intereses, total y plazo. El detalle tiene siete filas, incluido el último pago y aviso cuando difiere del primero. Se avisa si los montos difieren y se explican empates completos. Las tarjetas se distribuyen en cuatro, dos o una columna según el ancho, con scroll de página y tabla.
+Al entrar, guardar o pulsar Actualizar se recarga el catálogo. La revisión periódica cada cinco segundos actúa cuando hay dos selecciones completas y ningún desplegable abierto. Cambios de texto limpian resultados; errores, registros retirados y cuentas con cero/una simulación tienen mensajes propios. Se retiran los ejemplos y leyendas temporales de este flujo.
+
+Revisión visual nativa: 1180×820 y 920×700, incluido nombre de 50 caracteres; tarjetas, advertencias y tabla legibles mediante scroll. Capturas comparador-normal.png, comparador-tabla.png y comparador-reducido.png en build-codex.
+
+
+## Comparador con actualización manual — 28/11/2026
+Por indicación del propietario, se retira la revisión cada cinco segundos y las recargas al guardar o regresar al módulo. El catálogo se carga una vez por sesión al abrir el comparador; después solo se renueva con Actualizar. Las opciones se siguen comparando al seleccionarlas, con validación de acceso en cada consulta. Los resultados mostrados permanecen hasta una selección nueva o una actualización manual. Esta decisión sustituye las referencias anteriores a recargas automáticas del comparador.
+
+
+Ajuste solicitado: los selectores del comparador muestran únicamente el nombre, sin ID visible. El ID se conserva en los datos internos de cada opción. El tooltip muestra monto, plazo y tasa para distinguir nombres repetidos; los cambios de índice también disparan la comparación aunque el texto coincida.
+
+## Directorio y ficha de clientes conectados — 28/11/2026
+GestionClientes.h/.cpp sustituye la rama temporal de Clientes de PanelAdministrador. Se conservan tarjetas, fondo, filtros y composición; se usa una columna en ancho reducido y dos en ancho amplio. Búsqueda por nombre/correo ignora acentos y mayúsculas. Fecha nula muestra Sin acceso; contador y filtros usan simulaciones no eliminadas. Actualizar conserva búsqueda/filtros y un fallo limpia las tarjetas obsoletas.
+Ficha: consulta por ID con folio, foto del propietario, nombres separados en edición, nacimiento, último acceso, estado/motivo y simulaciones persistidas. Cada acción pide una nueva autorización; cancelar no cambia datos. El editor de perfil comparte validaciones (nombres/apellidos hasta 40, ambos obligatorios, correo, mayoría de edad y contraseña); vacío en ambas contraseñas conserva la existente. Edición de simulación usa el motor y sus límites, muestra totales antes de confirmar y reemplaza cuotas al guardar. Guardado correcto cierra la ficha y recarga el directorio para evitar datos viejos. Formularios largos tienen scroll; durante escrituras no se permite cerrar el diálogo.
+
+Revisión visual de clientes: capturas nativas a 1180×820 y 920×700, ficha, editor de perfil y editor de simulación. Controles accesibles mediante scroll. Artefactos e informes de prueba en build-codex (no versionados).
+
+## Directorio de administradores conectado — 29/11/2026
+GestionAdministradores.h/.cpp sustituye el listado y formularios temporales de PanelAdministrador. Conserva fondo, tarjetas y navegación aprobados. Búsqueda por nombre/correo ignora acentos y mayúsculas; Actualizar conserva la búsqueda; fallar la carga retira tarjetas viejas y permite reintentar. Rejilla de dos columnas o una según ancho, formularios con scroll y controles bloqueados durante operaciones asíncronas.
+La ficha requiere folio de la sesión, muestra contraseña protegida y folio reservado. Alta y edición tienen nombres y apellidos separados (40 caracteres cada uno), nacimiento, correo y doble contraseña. En edición, ambas contraseñas vacías conservan la actual. Guardar vuelve a pedir folio; cancelar no registra actividad. No se muestra la cámara en fichas ajenas. Foto propia pide folio nuevamente al guardar; nombre y avatar de la barra lateral se actualizan al confirmar MySQL.
+El folio creado se entrega en un diálogo seleccionable después del alta, sin copiar automáticamente al portapapeles. Revelar mi folio solo aparece en la tarjeta propia y exige otro administrador. No hay revelación para terceros; con un único administrador se explica por qué no está disponible. Eliminar está deshabilitado para la sesión propia y el último administrador; el servicio revalida estas condiciones.
+
+Revisión visual nativa del 29/11/2026: directorio a 1180×820 y 920×700, ficha y editor con desplazamiento vertical. Capturas admins-normal.png, admins-reducido.png, admin-editor.png y admin-ficha.png en build-codex. Se comprobó actualización del saludo tras editar datos propios, ausencia de cámara ajena y recorrido completo de alta/edición/revelación/baja mediante QtTest.
+
+Corrección del destello de ventana blanca — 29/11/2026: las tarjetas de GestionClientes y GestionAdministradores se crean con su widget de gestión como padre. El filtro puede llamar setVisible antes de añadirlas a la rejilla sin que Qt las convierta temporalmente en ventanas independientes. Se conserva el diseño y el filtrado existentes.
+
+## Interfaz de apelaciones persistente — 29/11/2026
+GestionApelaciones.h/.cpp integra los dos roles manteniendo tema, tarjetas y controles existentes. VentanaAcceso sustituye el historial limitado de la cuenta suspendida por motivo/fecha actuales, solicitudes/respuestas, campo con contador 0/2000, Enviar, Actualizar y Cerrar sesión. Pendiente única deshabilita el envío; aprobación muestra la indicación de volver a ingresar. Error de conexión limpia resultados viejos y permite reintentar; el borrador se conserva si falla enviar.
+PanelAdministrador retira objetos de clientes/apelaciones de muestra. Apelaciones muestra tarjetas ordenadas por fecha/ID descendente, búsqueda sin distinción de acentos o mayúsculas, filtro de estado y Actualizar. Contadores por estado corresponden a la búsqueda; Mostrando refleja además el filtro de estado. Cada tarjeta incluye mensaje, motivo/fecha de suspensión y resolución/responsable cuando existe. Los textos de usuarios se presentan como texto plano y con desplazamiento para mensajes largos.
+Resolver abre un diálogo con respuesta (obligatoria en ambos resultados), folio de sesión y confirmación/cancelación. Aprobación propone un texto editable; rechazo empieza vacío. Campos limitan el texto a 2000 caracteres. Durante el guardado no se permite cerrar el diálogo. Error conserva el formulario; éxito lo cierra y recarga la consulta. Las tarjetas se crean con padre desde el principio para evitar ventanas blancas transitorias. La vista de Actividad es el único módulo administrativo que aún presenta datos temporales.
+
+Revisión visual de apelaciones: capturas nativas de panel administrativo a 1180×820 y 920×700, diálogo de resolución y cuenta restringida desde el login. La pantalla restringida dispone además de scroll exterior para mantener accesibles los controles al reducir altura; las tarjetas y textos largos tienen su propio desplazamiento. Capturas apelaciones-admin.png, apelaciones-admin-reducido.png, apelacion-resolver.png, apelaciones-cliente-login.png y apelaciones-cliente-reducido.png en build-codex. La prueba detecta tarjetas mostradas como ventanas independientes y confirma que no reaparece el destello blanco.
+
+## Actividad administrativa persistente — 29/11/2026
+ActividadAdministrativa se divide en .h/.cpp y recibe la sesión real. Se conservan tres tarjetas métricas, filtros adaptables, tabla, paginador y detalle; se añade Actualizar. Administradores y acciones provienen de los eventos guardados, con IDs/códigos internos; actores con baja se identifican sin perder su historial. Cada fila abre un detalle de solo lectura por clic o activación de teclado, también cuando las columnas auxiliares se ocultan por ancho. El detalle incluye al autorizador cuando existe, referencia de objetivo, descripción e instantáneas legibles.
+Se retiraron eventos ficticios y leyendas ilustrativas de Actividad y del panel. Los errores se muestran en el contador, tabla/métricas viejas se vacían y se permite Actualizar. No hay controles de modificación/borrado ni exportación nueva. Se mantiene la paleta, fondo y distribución del frontend aprobado; no se añade una pantalla distinta.
+
+Revisión visual de Actividad: capturas nativas a 1180×820 y 920×700, más diálogo de detalle. Métricas conservan acento cobre y tamaño de 29 px; tabla y página tienen desplazamiento, columnas auxiliares se ocultan según ancho y se explica que cualquier fila abre el detalle. Capturas actividad-normal.png, actividad-reducida.png y actividad-detalle.png en build-codex, excluido de Git.

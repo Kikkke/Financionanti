@@ -1,3 +1,4 @@
+#include "FondoAcceso.h"
 #pragma once
 #include "CampoNacimiento.h"
 #include "Acceso.h"
@@ -20,10 +21,10 @@ inline bool editarPerfil(QWidget *padre,QString &nombre,QString &paterno,QString
     auto *raiz=new QVBoxLayout(&d);raiz->setContentsMargins(0,0,0,0);
     auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    auto *contenido=new QWidget;scroll->setWidget(contenido);raiz->addWidget(scroll);
-    d.resize(500,qMin(780,d.screen()->availableGeometry().height()-80));
+    auto *contenido=new FondoAcceso;scroll->setWidget(contenido);raiz->addWidget(scroll);
+    d.resize(600,qMin(780,d.screen()->availableGeometry().height()-80));
     auto *l=new QVBoxLayout(contenido);l->setContentsMargins(24,24,24,24);l->setSpacing(14);
-    auto *titulo=new QLabel("Datos de la cuenta");titulo->setObjectName("title");l->addWidget(titulo);
+    auto *titulo=new QLabel("Editar mi cuenta");titulo->setObjectName("title");l->addWidget(titulo);auto *explicacion=new QLabel("Actualiza tus datos personales. Los cambios se aplican al confirmar el guardado.");explicacion->setWordWrap(true);explicacion->setObjectName("muted");l->addWidget(explicacion);
     auto *f=new QFormLayout;f->setRowWrapPolicy(QFormLayout::WrapAllRows);f->setSpacing(10);l->addLayout(f);
     auto *n=new QLineEdit(nombre);auto *ap=new QLineEdit(paterno);auto *am=new QLineEdit(materno);auto *c=new QLineEdit(correo);auto *fecha=crearCampoNacimiento();fecha->setDate(nacimiento);
     n->setObjectName("nombrePerfil");ap->setObjectName("paternoPerfil");am->setObjectName("maternoPerfil");c->setObjectName("correoPerfil");
@@ -38,6 +39,7 @@ inline bool editarPerfil(QWidget *padre,QString &nombre,QString &paterno,QString
     clave->setPlaceholderText("Deja vacío si deseas conservarla");
     repetir->setPlaceholderText("Deja vacío si deseas conservarla");
     f->addRow("Nombre(s)",n);agregarApellidos(f,ap,am);f->addRow("Correo",c);f->addRow("Fecha de nacimiento",fecha);
+    auto *seguridad=new QLabel("Seguridad · Cambiar contraseña");seguridad->setObjectName("section");f->addRow(seguridad);
     if(sesion) f->addRow("Contraseña actual",actual);
     else actual->setParent(&d),actual->hide();
     f->addRow("Nueva contraseña",clave);f->addRow("Confirmar nueva contraseña",repetir);
