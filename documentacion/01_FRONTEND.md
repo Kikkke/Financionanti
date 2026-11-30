@@ -1,6 +1,6 @@
 # Frontend Qt — diseño aprobado y contrato de las pantallas
 
-Fecha: 25/11/2026. Leer [00](00_SISTEMA_Y_REQUERIMIENTOS.md) para alcance y estado, [02](02_BACKEND_CPP.md) para comportamiento definitivo. Este documento preserva el frontend, no solicita un rediseño.
+Consolidación: 25/11/2026. Actualizado: 30/11/2026. Leer [00](00_SISTEMA_Y_REQUERIMIENTOS.md) para alcance y estado, [02](02_BACKEND_CPP.md) para comportamiento y pruebas. El propietario autorizó mejorar el formato de Actividad, Acerca de, apelaciones y Mi cuenta, además de los ajustes visuales relacionados que fueran necesarios. Se conserva la identidad aprobada. Las entregas fechadas son historial; la sección final describe el último ajuste.
 
 ## 1. Identidad y dirección visual
 
@@ -61,13 +61,16 @@ Carga de imágenes: assets junto al ejecutable, después carpeta fuente definida
 | PantallaRegistro.cpp/.h | Datos separados, scroll, aceptación y CasillaTerminos |
 | TerminosRegistro.h | Documento completo v1 de 17/11/2026 y diálogo de lectura |
 | PanelPrincipal.cpp/.h | Barra lateral cliente, Inicio y Mi cuenta, integración de módulos |
-| PanelAdministrador.h | Navegación y sesión administrativa; integra GestionClientes y GestionAdministradores; apelaciones aún provisionales |
+| PanelAdministrador.h | Navegación y sesión administrativa; integra clientes, administradores, apelaciones y actividad persistentes |
 | GestionAdministradores.h/.cpp | Directorio, ficha, alta, edición, baja y revelación propia; foto propia y actualización del saludo |
-| HistorialSimulaciones.h | Tabla buscable, acciones por fila |
-| VentanaAmortizacion.h | Tabla de detalle, resumen, cálculo local actual, PDF |
+| GestionClientes.h/.cpp | Directorio, fichas, edición de clientes/simulaciones y suspensión con folio |
+| GestionApelaciones.h/.cpp | Solicitudes de cuenta restringida y revisión administrativa con respuesta y folio |
+| HistorialSimulaciones.h/.cpp | Tabla buscable de registros persistidos y acciones por fila |
+| VentanaAmortizacion.h/.cpp | Cuotas persistidas, resumen, actualización y exportación PDF |
 | ComparadorSimulaciones.h/.cpp | Dos opciones persistidas, diferencias, empates y tabla |
 | PantallaAyuda.h / ContenidoAyuda.h | Tarjetas de temas, glosario y explicaciones |
-| ActividadAdministrativa.h | Filtros, métricas, lista y detalle de auditoría |
+| ActividadAdministrativa.h/.cpp / DetalleActividad.h | Filtros, métricas, lista y detalle de auditoría; presentación de cambios Antes/Después |
+| Presentacion.h | Icono común de actualizar, confirmación con Enter y documentos de lectura con formato |
 | FiltrosClientes.h | Filtros adaptables y alturas uniformes |
 | EditarPerfil.h / CamposNombre.h | Formulario común, nombre y apellidos |
 | CampoNacimiento.h | Calendario español con día resaltado al pasar mouse |
@@ -83,7 +86,8 @@ Carga de imágenes: assets junto al ejecutable, después carpeta fuente definida
 - Filtros: etiquetas transparentes, altura común (40 px en grupos administrativos), lista con barra lateral visible; seis opciones visibles como referencia, sin cortar las restantes. Popup limitado al espacio de la pantalla.
 - FiltrosClientes reacomoda 4/2/1 columnas en torno a 950/500 px. Actividad también se adapta. No reintroducir bloques negros detrás de las etiquetas.
 - Importe MXN con separadores de miles y dos decimales, alineado a la derecha; fechas localizadas. Ordenar números por valor y no por su cadena formateada.
-- Iconos con tooltip y nombre accesible: foto, editar, tabla, eliminar. No añadir iconos decorativos en cada palabra.
+- Iconos con tooltip y nombre accesible: foto, editar, tabla, eliminar y actualizar. Actualizar se representa con flecha circular, sin palabra visible; conservar «Actualizar» como tooltip y nombre accesible. No añadir iconos decorativos en cada palabra.
+- Enter/Intro en el campo de folio de confirmación ejecuta la misma acción que Confirmar. Mantener validaciones, bloqueo durante la operación y rechazo de envíos duplicados. Enter en mensajes multilinea sigue insertando un salto de línea.
 - Mensajes de error claros junto al campo cuando sea posible. Diálogos para confirmación/errores de operación; cancelar nunca modifica datos.
 - Texto de usuarios se muestra como texto plano (no interpretar HTML). Los términos educativos son contenido controlado.
 
@@ -116,16 +120,16 @@ Exportación blanca para impresión, texto oscuro, cobre, logo, nombre, condicio
 
 ### Comparador
 
-Opciones A/B con selectores buscables. Resúmenes de menor mensualidad, menor total y menor plazo; empates explícitos. Tres columnas Concepto/A/B. Actualización automática al seleccionar registros distintos válidos; no botón extra. Avisar cuando montos son diferentes, sin presentar una opción universalmente mejor. Vacío/menos de dos registros y búsquedas sin resultados deben ser comprensibles.
+Opciones A/B con selectores buscables y nombres sin sufijos de ID; los IDs siguen en los datos internos. Resúmenes y empates explícitos; tabla Concepto/A/B. Seleccionar dos registros distintos realiza la comparación. El catálogo se carga una vez y después solo se recarga al pulsar el icono Actualizar: sin temporizador ni recarga al guardar o volver. Avisar cuando montos son diferentes, sin presentar una opción universalmente mejor. Vacío/menos de dos registros y búsquedas sin resultados deben ser comprensibles.
 
 ### Acerca de
 
-Ocho tarjetas completas pulsables con icono, título y breve descripción: alcance, recorrido, tasas, amortización, condiciones, lectura de tablas, glosario de 32 conceptos y fuentes. No adoptar fondo blanco de la referencia. Vistas de lectura con regresar a temas y scroll. Lenguaje sencillo y ejemplos; diferenciar nominal anual, efectiva, CAT, tasa cero y cuota fija. El contenido actual menciona ejemplos independientes: actualizarlo al integrar el historial real.
+Ocho tarjetas completas pulsables con icono, título y breve descripción: alcance, recorrido, tasas, amortización, condiciones, lectura de tablas, glosario de 32 conceptos y fuentes. No adoptar fondo blanco de la referencia. Vistas de lectura con regresar a temas y scroll; apartados con encabezados y párrafos, glosario separado por términos y enlaces de consulta. Lenguaje sencillo y ejemplos; diferenciar nominal anual, efectiva, CAT, tasa cero y cuota fija. La descripción de funciones ya incluye los módulos integrados y no debe volver a decir que administración, apelaciones o actividad siguen en integración.
 
 ### Clientes y ficha
 
 Tarjetas siguiendo Administradores: avatar circular de persona, no inicial suelta; nombre completo, correo, último acceso, estado y simulaciones. Buscador nombre/correo; estado; A–Z/Z–A, accesos recientes/antiguos, más/menos simulaciones; con/sin simulaciones; limpiar y contador. Tarjetas con márgenes uniformes.
-Ficha con identidad, fecha de nacimiento, último acceso, estado y número de simulaciones; bloques de condiciones con acciones compactas. Suspender no elimina al cliente. Confirmación por folio para cambios. Cargar foto real del cliente, que hoy no se comparte con la ficha temporal.
+Ficha con identidad, fecha de nacimiento, último acceso, estado y número de simulaciones; bloques de condiciones con acciones compactas. Suspender no elimina al cliente. Confirmación por folio para cambios. Mostrar la foto persistida del propietario; no crear perfiles independientes por ventana.
 
 ### Administradores y ficha
 
@@ -267,3 +271,31 @@ ActividadAdministrativa se divide en .h/.cpp y recibe la sesión real. Se conser
 Se retiraron eventos ficticios y leyendas ilustrativas de Actividad y del panel. Los errores se muestran en el contador, tabla/métricas viejas se vacían y se permite Actualizar. No hay controles de modificación/borrado ni exportación nueva. Se mantiene la paleta, fondo y distribución del frontend aprobado; no se añade una pantalla distinta.
 
 Revisión visual de Actividad: capturas nativas a 1180×820 y 920×700, más diálogo de detalle. Métricas conservan acento cobre y tamaño de 29 px; tabla y página tienen desplazamiento, columnas auxiliares se ocultan según ancho y se explica que cualquier fila abre el detalle. Capturas actividad-normal.png, actividad-reducida.png y actividad-detalle.png en build-codex, excluido de Git.
+
+## Mejora visual implementada — documentación del 30/11/2026
+
+El propietario pidió dar formato profesional al contenido de Actividad, Acerca de, apelaciones y Mi cuenta. Autorizó también mejoras visuales relacionadas y sustituyó el texto del botón Actualizar por un icono. Se mantiene negro/cobre, Segoe UI, fondo compartido, navegación y reglas de cada módulo.
+
+| Apartado | Cambio implementado |
+|---|---|
+| Detalle de actividad | Diálogo más amplio y lectura con fecha, responsable/autorizador, elemento afectado y descripción. Tabla Dato / Antes / Después con etiquetas comprensibles, fechas, porcentajes e importes MXN; comparación de cuotas cuando están registradas. Sin JSON crudo visible. |
+| Acerca de | Guías divididas en secciones numeradas con títulos cobre, párrafos espaciados y ancho de lectura limitado. Glosario organizado por término con separadores; se conservan las fuentes enlazadas. El texto de funciones refleja los módulos integrados. |
+| Apelaciones del cliente | Suspensión destacada, encabezado de solicitudes, actualización compacta, historial oculto cuando está vacío y mensaje orientativo. Formulario en tarjeta propia, contador, campo de altura limitada, envío proporcionado y salida separada. |
+| Apelaciones administrativas | Solicitud legible dentro de la tarjeta y respuesta diferenciada, con fecha y responsable. Se conservan filtros, estados y acciones de resolver con folio. |
+| Mi cuenta | Identidad y foto como cabecera, separador, sección de datos personales y bloque de seguridad. Se conserva lápiz de edición y cámara; el editor propio agrupa datos y cambio de contraseña, con fondo y desplazamiento. |
+| Actualizar | Icono de flecha circular cobre, botón de 42×42 px e icono de 22 px, tooltip y nombre accesible «Actualizar». Aplicado a historial, amortización, comparador, clientes, administradores, apelaciones y actividad. |
+| Confirmación administrativa | Enter/Intro desde el campo de folio activa Confirmar en clientes, administradores y resolución de apelaciones, mediante una misma función. Los diálogos nativos de entrada de folio conservan su comportamiento propio. |
+
+Los mensajes de solicitudes/respuestas se muestran como texto plano. El detalle de actividad escapa los datos antes de incorporarlos a su documento de lectura. El icono de actualización conserva la conexión y política de recarga de cada pantalla; no añade actualizaciones automáticas al comparador.
+
+### Referencias y decisiones visuales
+
+La referencia principal fueron las capturas del propietario y los componentes existentes. Se consultó la guía Refero de diseño y su material local de tipografía, controles e iconos; la búsqueda en el servicio devolvió `NO_SUBSCRIPTION`, por lo que no se obtuvieron referencias externas de ese servicio. No atribuir el resultado a pantallas de Refero que no se consultaron.
+
+Decisiones: mantener la paleta y los iconos de trazo fino existentes; diferenciar títulos, datos y ayuda; limitar el ancho de lectura; agrupar información relacionada y evitar grandes espacios reservados cuando no hay contenido. Los cambios se aplican a las vistas aprobadas y controles compartidos, sin sustituir la marca ni introducir un sistema visual diferente.
+
+### Verificación y continuación
+
+Antes del aplazamiento se inspeccionaron capturas nativas de la guía, Mi cuenta a 1180×820 y 920×700 y la presentación del detalle de actividad. Artefactos locales: `build-codex/pulido-ayuda.png`, `pulido-glosario.png`, `pulido-cuenta.png`, `pulido-cuenta-reducida.png` y `pulido-actividad.png`; la captura del glosario se generó, pero su inspección final sigue pendiente. No son assets de la aplicación.
+
+El usuario reportó sus pruebas manuales y pidió documentar antes de continuar con las comprobaciones del asistente. Quedan la inspección de apelaciones con el nuevo formato, el editor de perfil y la regresión restante indicada en 02. No declarar verificados todos los tamaños, textos máximos o escalados con estas capturas parciales.

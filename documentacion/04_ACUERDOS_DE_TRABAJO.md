@@ -1,6 +1,6 @@
 # Acuerdos de trabajo y memoria del proyecto
 
-Actualizado: 29/11/2026. Este documento transmite decisiones y preferencias a una persona o chat que no puede ver la conversación. El punto de entrada es [00_SISTEMA_Y_REQUERIMIENTOS.md](00_SISTEMA_Y_REQUERIMIENTOS.md). No es un permiso para realizar todos los pendientes sin que el usuario pida la siguiente etapa.
+Actualizado: 30/11/2026. Este documento transmite decisiones y preferencias a una persona o chat que no puede ver la conversación. El punto de entrada es [00_SISTEMA_Y_REQUERIMIENTOS.md](00_SISTEMA_Y_REQUERIMIENTOS.md). No es un permiso para realizar todos los pendientes sin que el usuario pida la siguiente etapa. Las entregas fechadas conservan el historial; sus «próximos módulos» quedan sustituidos por el estado actual de 00 y la última indicación del propietario.
 
 ## 1. Cómo colaborar con el propietario
 
@@ -15,6 +15,16 @@ El proyecto es académico de POO y el usuario quiere poder explicar el código a
 - Informar brevemente avances durante trabajos largos y al terminar decir qué cambió, qué se comprobó y qué sigue pendiente. No afirmar «100 % terminado» solo porque se ve bien o compila.
 - Ahorro de uso: comenzar por 00 y la sección del área afectada; búsquedas acotadas, lecturas por bloques y verificaciones pertinentes. No releer repetidamente toda la historia o el PDF. Usar búsquedas locales antes de preguntar.
 - No crear otros chats ni delegar en agentes sin petición o instrucción aplicable. No enviar correos ni mensajes a las personas de los datos iniciales.
+
+### Plan, nivel de Astra y autorización
+
+1. Trabajar por módulos o etapas delimitadas, como lo vaya indicando el propietario. «Qué sigue» o «dame el plan» pide una propuesta; no autoriza codificar el siguiente módulo.
+2. Antes de una nueva implementación, confirmar lo comprendido y presentar un plan concreto: objetivo, cambios visibles, comportamiento, validaciones, impacto en datos, comprobaciones y criterio de terminación. Preguntar solo si falta una decisión que afecte realmente al trabajo.
+3. Indicar expresamente el nivel de pensamiento de **Astra** recomendado y una razón breve. Los nombres que el usuario tiene disponibles son **mínimo, medio, alto, muy alto, máximo y ultra**. No usar «extra alto». Es una recomendación para que el usuario lo seleccione, no afirmar que el asistente lo cambió.
+4. Orientación del asistente: medio para documentación o ajustes acotados; alto para cambios funcionales localizados; muy alto para módulos con interfaz, validaciones, permisos, persistencia o varias pantallas. Máximo/ultra solo si la complejidad lo justifica y explicar por qué. En este chat se recomendó **muy alto** para los módulos integrados y la mejora visual reciente; no es necesario exigir el nivel máximo para todo.
+5. Esperar la aprobación cuando el usuario pida revisar el plan primero. «Apruebo», «luz verde», «codifícalo», «realízalo» o «continúa» dentro de un alcance ya aprobado permiten ejecutarlo sin otra ronda de permiso. Respetar exactamente ese plan; las correcciones posteriores del usuario lo ajustan.
+6. Después de la autorización, completar el trabajo acordado y los ajustes necesarios para hacerlo funcionar. No volver a responder únicamente con otro plan ni adelantar un módulo distinto. Un módulo puede requerir varias respuestas; no confundir la división del trabajo con una obligación de terminarlo en un solo mensaje.
+7. Al terminar, resumir cambios, comprobaciones ejecutadas y pendientes reales. Si el usuario pide posponer pruebas o limitarse a documentación, hacerlo y dejar el punto de continuación por escrito; no presentar las pruebas pospuestas como realizadas.
 
 ## 2. Organización documental final: exactamente cinco archivos
 
@@ -55,7 +65,7 @@ Eliminar esos textos no significa borrar assets, el cascarón, código, SQL, PDF
 - Fondo negro con cinta/halo cobre del login en todos los módulos; letras claras y acentos cobre. La paleta es prioritaria sobre imágenes externas y el antiguo DESIGN.md.
 - Logo de moneda/bolsa con cuernos, común a acceso, laterales, ventanas y PDF. Avatar de persona es otra cosa: imagen por defecto cuando no hay foto personal.
 - Login/registro conservan el detalle `:)` donde encaje. No restaurar leyendas retiradas del registro para hacer espacio a términos.
-- Diseño del frontend aprobado. No rediseñar por iniciativa al conectar datos; corregir únicamente lo necesario para comportamiento, accesibilidad y adaptabilidad.
+- Diseño del frontend aprobado. Al conectar datos se conserva; la autorización posterior para mejorar Actividad, Acerca de, apelaciones, Mi cuenta y aspectos relacionados permite pulir ese alcance manteniendo identidad, reglas y permisos.
 - Referencia dashboard inspiró composición; referencia Samsung, tarjetas de ayuda totalmente clicables. No copiar sus marcas ni colores blancos.
 - Fotos elegidas por cliente/admin deben verse en sidebar. Saludo usa todos los nombres y omite apellidos; menú de salida dice Cerrar sesión.
 
@@ -75,6 +85,8 @@ Eliminar esos textos no significa borrar assets, el cascarón, código, SQL, PDF
 - Todos los administradores ven toda Actividad, como consulta; no borran/editan eventos desde la aplicación.
 - **Eliminación lógica de simulaciones** es la última decisión expresa, después de considerar borrado físico. Conservar cuotas/relaciones, ocultar de consultas normales. No agregar papelera/restauración sin nueva solicitud.
 - Historial es fuente de simulaciones propias del comparador; detalle y PDF usan la misma amortización. No catálogos independientes por ventana en backend final.
+- Comparador: carga inicial una vez por sesión; después actualización manual mediante el botón. Sin temporizador ni recarga al guardar o regresar. Nombres sin «#34», «#39» u otros IDs visibles; IDs internos conservados.
+- Actualizar se muestra mediante icono, con tooltip y nombre accesible. Enter en el campo de folio equivale a Confirmar y conserva su validación; no convierte Enter de un mensaje multilinea en envío.
 - Guardar condiciones + todas las cuotas; al editar, recalcular juntas. No tabla de versión de método ni historial completo de cuotas: actividad guarda resumen del cambio administrativo.
 
 ### Datos, validaciones y contraseñas
@@ -86,6 +98,8 @@ Eliminar esos textos no significa borrar assets, el cascarón, código, SQL, PDF
 - Actualización 26/11/2026: el propietario proporcionó las cinco claves administrativas y aceptó las siete propuestas para clientes. Se incluyen solo sus hashes en el SQL; nunca usar el folio como contraseña.
 - Conservar datos iniciales/asignaciones SQL y aclarar lo que era muestra de interfaz. Al conectar, eliminar accesos y leyendas demo; no presentar como real actividad administrativa inventada.
 - Términos: lectura hasta abajo habilita posibilidad de aceptar, clic prematuro avisa, nunca aceptación automática. Guardar última versión/fecha. Excepción acordada: las 12 cuentas iniciales se consideran ya aceptadas por declaración del propietario.
+- Nombre(s), apellido paterno y apellido materno obligatorios, con letras/acentos/espacios y máximo 40 caracteres cada uno, tanto en registro como en edición. Validar también correo, nacimiento y contraseña; rechazar guardar sin cambios y reutilizar la contraseña actual.
+- El instalador existente debe quedar listo para abrir y ejecutar completo. Las actualizaciones de semillas se incorporan directamente a sus INSERT, no como UPDATE correctivos al final. Que el propietario haya aceptado recrear su base para aquella instalación no autoriza borrarla automáticamente en tareas posteriores.
 
 ## 4. Lecciones de errores visuales anteriores
 
@@ -101,11 +115,14 @@ Eliminar esos textos no significa borrar assets, el cascarón, código, SQL, PDF
 10. PDF no se limita a una o dos páginas. Repetir encabezados, paginar, mostrar totales correctos; no reducir meses para ocultar un problema de renderizado.
 11. Cambiar una foto/perfil debe refrescar todas sus vistas. Un pixmap nuevo en un diálogo no asegura que sidebar o lista representen al mismo usuario.
 12. Compilar o medir widgets offscreen no demuestra que se vean bien. A veces offscreen produjo cuadrados por fuentes: validar ventana real y escalado Windows.
+13. Las tarjetas de clientes/administradores deben tener padre desde su creación. Llamar setVisible antes de incorporarlas al layout sin padre produjo una mini ventana blanca transitoria; conservar esa corrección.
+14. Un detalle técnico en JSON y párrafos extensos sin jerarquía no ofrecen una lectura cómoda. Usar etiquetas comprensibles, secciones, comparación Antes/Después y fechas/importes formateados, sin interpretar como HTML textos del usuario.
+15. Apelaciones no debe reservar grandes zonas negras vacías ni estirar todas las acciones a todo el ancho. Separar suspensión, historial, respuesta y formulario, con controles proporcionados y desplazamiento cuando haga falta.
 
 ## 5. Qué se conoce y qué no se debe afirmar
 
-Se revisaron archivos fuente, SQL, Markdown anteriores y PDF suministrado para esta consolidación. El frontend existe y ha pasado revisiones visuales previas con el usuario. La amortización de muestras y exportación multipágina tienen implementación real local. Aun así, sus listas, autorizaciones y perfiles siguen siendo temporales en muchos módulos.
-Actualización 26/11/2026: conexión MySQL, autenticación, registro y aceptación persistida ya cuentan con pruebas reales en una base aislada. La auditoría y los módulos de gestión siguen pendientes. El plan completo de pruebas de 02 no equivale a que todas esas funciones estén implementadas.
+Se revisaron fuentes, SQL, documentación y requisitos suministrados; los módulos acordados ya están integrados con MySQL. Hay evidencia de pruebas por módulo y revisiones visuales, detallada en 02. Las notas antiguas sobre perfiles, apelaciones o actividad temporales describen etapas superadas.
+Estado del 30/11/2026: el usuario informó que realizó sus pruebas y considera que aparentemente está terminado. Solicitó documentar ahora y posponer las comprobaciones restantes del asistente. La mejora visual tiene verificación parcial previa; todavía no se ha cerrado una revisión integral del sistema. No atribuir al usuario casos específicos que no describió ni presentar su comprobación como sustituto de toda la matriz de 02.
 No afirmar acceso a conversaciones externas ni al último diagrama completo que no se haya abierto. El diagrama puede necesitar actualización al implementar roles/servicios: el modelo de 02 es una propuesta de organización coherente, no una certificación del PDF .drawio histórico.
 El original de requisitos está en Descargas; su texto completo queda en 00. Texto extraído conserva requisitos, pero no toda la maquetación del PDF. Reglas corregidas se indican antes del anexo para no implementar contradicciones accidentalmente.
 
@@ -119,13 +136,13 @@ No bloquean la entrega de documentación. Preguntar solo cuando afecten la tarea
 | Apellidos | Resuelto: paterno y materno obligatorios, tanto en alta como en edición. |
 | Nombres cortos de admin | Resuelto en el plan de administradores: rechazar únicamente el alta si no reúne tres letras A–Z normalizadas; clientes y ediciones mantienen sus reglas comunes. |
 | Términos en cuentas semilla | Resuelto: el propietario declaró que ya los aceptaron. INSERT con versión 1 y fecha inicial; registro público conserva aceptación manual. |
-| Foto máxima | Límite de bytes no fijado por usuario/PDF. Propuesta 10 MiB y límites de dimensiones/decodificación; conservar 512×512 final. |
+| Foto máxima | Implementado en el módulo aprobado: hasta 10 MiB, máximo 12000 px por lado y PNG final 512×512. No presentarlo otra vez como decisión pendiente. |
 | Textos de apelación/rechazo | Resuelto en el plan aprobado: máximo 2000 caracteres para solicitud y respuesta, con contador y sin aceptar solo espacios. |
 | Usuario sin último acceso | Aprobado con el plan del 28/11: Inactivo con «Sin acceso», fechas nulas al final. No fecha inventada. |
-| Acceso restringido por suspensión | Definir si se registra como acceso en otro lugar; propuesta no actualizar ultimo_acceso operativo hasta entrar plenamente. |
+| Acceso restringido por suspensión | Flujo integrado: la reactivación no falsea ultimo_acceso; se requiere cerrar sesión y volver a entrar. No añadir otro registro de acceso sin nuevo alcance. |
 | Casos extremos de amortización | Resuelto el 26/11: permitir pagos cero por redondeo, ajustar la última cuota para liquidar, nunca generar capital negativo e indicar ajustes visibles. |
 | Datos temporales/históricos | Cuentas SQL contienen fechas de acceso anteriores a la fecha común de alta de semilla. Corregir si se exige cronología estricta; no fabricar actividad de respaldo. |
-| Auditoría de consultas | Registrar cambios siempre. Consultas protegidas de fichas pueden dejar evento sin datos sensibles; definir granularidad para evitar ruido. |
+| Auditoría de consultas | La entrega de Actividad es de solo lectura y no genera un evento por consulta. No añadir auditoría de consultas de fichas sin una regla nueva; los cambios administrativos sí se auditan. |
 
 No volver a preguntar si el entorno será local, si todos los administradores ven actividad, si el folio se puede editar, si la foto administrativa puede ser ajena o si borrar simulaciones es físico: ya está resuelto.
 
@@ -133,10 +150,10 @@ No volver a preguntar si el entorno será local, si todos los administradores ve
 
 1. Leer índice/estado de 00 y sección relevante. Comprobar archivos actuales, ya que pueden cambiar después de 25/11/2026.
 2. Delimitar lo pedido: frontend, documentación, SQL o backend. Si solo se pide opinión, no editar.
-3. Revisar componentes compartidos antes de crear otro widget o replicar lógica. La sesión por ID, validaciones y motor serán comunes.
+3. Para una nueva etapa, presentar plan y nivel recomendado según la sección 1. Revisar componentes compartidos antes de crear otro widget o replicar lógica; ya existen sesión por ID, validaciones y motor comunes.
 4. Para cada acción anotar entradas, permisos, validación, cambio de datos, auditoría, errores y refresco visual. Mantener transacciones de operaciones relacionadas.
 5. Implementar por fases pequeñas comprobables; no reemplazar todo el proyecto ni desarrollar un sitio web paralelo.
-6. Probar casos normales, límites, cancelación, permisos y fallo real pertinentes. Para persistencia, cerrar/reabrir y revisar BD; para diseño, ventana real a varios tamaños.
+6. Probar casos normales, límites, cancelación, permisos y fallo real pertinentes. Para persistencia, cerrar/reabrir y revisar BD; para diseño, ventana real a varios tamaños. Si el propietario pospone las pruebas, registrar qué queda y respetar esa indicación.
 7. Actualizar estado y requisitos en estos cinco documentos; quitar «pendiente» solo con evidencia. Escribir cambios en el lugar correcto, no nuevas notas dispersas.
 8. Entregar resumen breve, rutas modificadas, comprobaciones y límites reales. Si falta algo externo, decir exactamente qué falta y qué se pudo terminar.
 
@@ -226,3 +243,13 @@ Tras proponer Actividad como siguiente módulo con Astra en muy alto, el propiet
 Queda pendiente la revisión integral final: presentar su alcance antes de realizarla. La entrega actual comprueba este módulo, sin afirmar que terminó una auditoría completa de todo el sistema. Mantener la actualización manual y los nombres sin IDs visibles del comparador.
 
 Cierre de Actividad: compilación correcta en ambos builds, siete resultados aprobados en la suite y tres en la comprobación posterior de interfaz, cero fallos. Se revisaron capturas y se actualizaron los cinco documentos. No se cambiaron esquema, datos principales ni el comportamiento manual del comparador. Próximo trabajo propuesto: revisión integral final; no darla por realizada con estas pruebas del módulo.
+
+## Mejora visual autorizada y punto de continuación — 30/11/2026
+
+El propietario pidió formato más profesional dentro de los detalles de actividad, las tarjetas de Acerca de, apelaciones y Mi cuenta; también pidió que Enter en el campo de folio confirmara la operación. Se recomendó Astra en **muy alto**. Después autorizó codificar, mejorar otros aspectos visuales relacionados que hicieran falta y representar Actualizar con un icono.
+
+El código contiene esa mejora, descrita en 01. La suite de presentación tuvo seis resultados aprobados y cero fallos, con los avisos de teclado documentados en 02. Se compilaron aplicación y pruebas en `build-codex` y se inspeccionaron algunas capturas; faltaba completar la regresión y comprobar el build habitual de Qt Creator con esta última versión. No presentar como repetidas las suites anteriores de apelaciones/actividad.
+
+**Última instrucción del propietario:** informó que ya hizo sus pruebas, pidió dejar para una futura respuesta las comprobaciones restantes del asistente y solicitó actualizar los `.md` con el avance y las indicaciones aprendidas. Esta respuesta se limita a los cinco documentos; no añade código, no compila y no ejecuta pruebas ni SQL. La lista para retomar está al final de 02. Su comprobación manual se registra como reporte del usuario, sin inventar casos o certificar una revisión integral.
+
+Para continuar en otro chat: leer el estado de 00, esta sección y las comprobaciones pendientes de 02; no empezar de nuevo los módulos concluidos. Conservar plan previo, nivel recomendado con los nombres correctos, autorización persistente, trabajo por etapas y actualización documental. Mantener el trato cercano y las explicaciones claras que han acompañado el proyecto.

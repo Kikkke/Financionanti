@@ -1,6 +1,6 @@
 # Backend C++ — contrato de implementación y validación
 
-Fecha: 25/11/2026. Alcance local, no API web. Referencias: [00](00_SISTEMA_Y_REQUERIMIENTOS.md), [frontend](01_FRONTEND.md), [SQL](03_BASE_DE_DATOS.md), [acuerdos](04_ACUERDOS_DE_TRABAJO.md).
+Consolidación: 25/11/2026. Actualizado: 30/11/2026. Alcance local, no API web. Referencias: [00](00_SISTEMA_Y_REQUERIMIENTOS.md), [frontend](01_FRONTEND.md), [SQL](03_BASE_DE_DATOS.md), [acuerdos](04_ACUERDOS_DE_TRABAJO.md).
 Este archivo distingue el contrato futuro de las entregas documentadas al final. Acceso, perfil propio, simulador, historial, amortización/PDF, comparador y gestión de clientes/administradores ya tienen servicios persistentes. Envío y resolución de apelaciones también están integrados. La lectura de actividad también está integrada; queda la revisión integral final. Las correcciones aprobadas en 00 prevalecen sobre el texto original del PDF.
 
 ## 1. Organización de código propuesta
@@ -199,6 +199,8 @@ El usuario pidió esquema sin UNIQUE/CHECK/DEFAULT/índices auxiliares. Por tant
 
 ## 14. Plan de entrega y pruebas
 
+Las fases siguientes describen el orden de implementación seguido; no son módulos todavía por iniciar. Los servicios están integrados. La revisión integral y las comprobaciones restantes de la última mejora visual se aplazan por petición del propietario del 30/11/2026; consultar la sección final. La matriz es un contrato de aceptación, no un registro de ejecuciones.
+
 Fase 1: conectar QMYSQL en base nueva de pruebas; validar esquema, FK e inserts; ninguna cuenta accede con hash NULL.
 Fase 2: PBKDF2, validadores, bootstrap de contraseñas, registro/login/rol/folio/estado/salir; aceptar términos sin falsear datos iniciales.
 Fase 3: perfiles y fotos persistentes; nombres compuestos y actualizaciones parciales.
@@ -232,7 +234,7 @@ Fase 6: retirar constantes de prototipo, leyendas, catálogos paralelos y acceso
 | Inyección en búsquedas y textos SQL | Tratada como dato; sin ejecutar instrucciones |
 | MySQL caído y reabrir aplicación | Error claro; no pérdida silenciosa ni retorno a muestras |
 
-Los límites de archivos/textos propuestos necesitan confirmación cuando se implementen. Las cuentas semilla ya tienen términos aceptados por decisión del propietario. No afirmar que estas pruebas ya se ejecutaron: son criterios de aceptación del backend futuro.
+Los límites ya implementados de foto y mensajes se describen en sus entregas; no volver a presentarlos como decisiones abiertas. Las cuentas semilla ya tienen términos aceptados por decisión del propietario. Atribuir cada resultado a la suite y versión verificadas; la matriz por sí sola no acredita una ejecución.
 
 ## Acuerdo adicional: limpieza completa del prototipo
 
@@ -411,3 +413,38 @@ La interfaz usa conexión por trabajador, espera breve de 200 ms al editar filtr
 
 Verificación de Actividad — 29/11/2026: PruebasActividad 7 passed / 0 failed (incluye inicio/cierre). Cobertura: roles y bajas, consulta sin escrituras, fechas desde medianoche hasta 23:59:59, exclusión del día posterior, orden estable, tres páginas, ajuste de página fuera de rango, métricas globales, actores con nombre idéntico, búsqueda literal con %/_ e intento de inyección, objetivos eliminados lógicamente, campos sensibles anidados omitidos, JSON inválido y acciones desconocidas. Interfaz cubre filtros rápidos, detalle real, vacíos, fechas invertidas, limpiar y error/reintento.
 Tras el ajuste final de estilo y ayuda se repitió interfazFiltrosDetalleYError: 3 passed / 0 failed. Aplicación compilada en build-codex y en el build habitual de Qt Creator. Informes resultado-actividad.txt y resultado-actividad-interfaz.txt en build-codex. Pruebas sobre base aislada; no se ejecutó SQL contra la base principal ni se reinstaló el esquema.
+
+## Presentación y teclado — estado documentado el 30/11/2026
+
+El último cambio es de presentación y manejo de teclado; mantiene los servicios, permisos y transacciones existentes.
+
+- `Presentacion.h`: `usarIconoActualizar` conserva el botón y su señal, sustituye el texto visible por un icono y añade tooltip/nombre accesible. `confirmarConEnter` instala un filtro en el campo de folio: consume Return/Enter, ignora la repetición automática y solo activa un botón habilitado. Los campos multilinea no reciben ese filtro.
+- `DocumentoLectura`: contenido de ayuda con estilo común y altura ajustada al documento; el desplazamiento pertenece a la página exterior. No se usa para interpretar mensajes de clientes.
+- `DetalleActividad.h`: transforma las instantáneas permitidas del servicio en campos comprensibles y una comparación Antes/Después; omite filas iguales, formatea valores y conserva las cuotas registradas. Si no hay campos comparables muestra una explicación. Escapa descripción, valores y nombres antes de generar HTML.
+- `ServicioActividad` conserva su lista de campos permitidos y el filtrado recursivo de datos sensibles. El JSON sigue siendo el formato interno de las instantáneas; la interfaz ya no lo presenta directamente con sangría. No añadir claves, hashes o folios al detalle para enriquecer su formato.
+- Se agregó el ejecutable de prueba `PruebasPresentacion` bajo la opción existente `PROBAR_ACCESO`. La prueba de resolución de apelaciones también se adaptó para confirmar desde el campo de folio con Enter; esa versión aún requiere ejecución.
+
+### Evidencia disponible antes de posponer las pruebas
+
+| Comprobación | Resultado y límite |
+|---|---|
+| Compilación en `build-codex` | Se compilaron la aplicación, `PruebasPresentacion` y `PruebasApelaciones` con los cambios recientes. Compilar una prueba no equivale a ejecutarla. |
+| `PruebasPresentacion` | **6 passed / 0 failed**, incluidos inicio y cierre: icono/accesibilidad, Enter sin doble activación, mensajes multilinea, formato/escape de actividad, navegación por ayuda/perfil y confirmación de folio en clientes/administradores. |
+| Avisos de QtTest | Cuatro avisos `Keyboard event not accepted by receiving widget` en `folioEnModulos`, sin aserciones fallidas. Revisar al retomar; no describir la ejecución como libre de advertencias. |
+| Capturas nativas | Inspección parcial descrita en 01; no acredita todavía el nuevo diseño de todos los diálogos ni todos los escalados. |
+| Pruebas del propietario | El 30/11/2026 informó que ya probó y que aparentemente está terminado. No especificó casos ni resultados individuales. |
+
+Informe existente: `build-codex/resultado-presentacion.txt`. La suite exige `financionantimex_pruebas_acceso_20261126` y consulta cuentas de prueba para las fichas; no modifica la base principal. Los resultados anteriores de Apelaciones y Actividad siguen siendo evidencia de aquellas entregas, no de todos los cambios visuales posteriores.
+
+### Comprobaciones pendientes para una futura respuesta
+
+Por instrucción del propietario, el 30/11/2026 se detuvo la continuación de pruebas para documentar. No se ejecutaron nuevas pruebas ni compilaciones durante esta actualización de los Markdown.
+
+1. Ejecutar la versión actual de `PruebasApelaciones`, incluida confirmación mediante Enter, rechazo/reenvío/aprobación y acceso restringido desde login. Inspeccionar ambos roles, respuesta, vacío y mensaje largo con el diseño nuevo.
+2. Recompilar y ejecutar la comprobación pertinente de interfaz de `PruebasActividad`: apertura del diálogo real, permisos, vacíos y errores. Revisar textos largos y todas las cuotas sin truncamiento; la prueba aislada del formateador no sustituye ese recorrido.
+3. Completar la revisión de Acerca de y del editor de Mi cuenta, y la regresión pertinente de edición/foto/validaciones. Mantener nombres y apellidos obligatorios hasta 40 caracteres, correo, nacimiento, contraseña distinta y rechazo de guardado sin cambios.
+4. Verificar los iconos de actualización en las siete vistas y las entradas de folio afectadas, con foco, tooltip, bloqueo durante operación y Enter. Confirmar que la política manual del comparador se conserva.
+5. Comprobar el ejecutable del build habitual de Qt Creator con los últimos cambios. No se ha acreditado aquí una nueva compilación de ese build para esta mejora; no confundirla con la compilación correcta de la entrega anterior. Si el usuario lo tiene abierto, solicitar que lo cierre antes de sustituirlo, sin finalizar su proceso por fuerza.
+6. Informar resultados y corregir los defectos comprobados dentro del alcance autorizado. Para una revisión integral más amplia, delimitar el plan y el nivel recomendado con el usuario; no declarar todo el sistema certificado a partir de una sola suite.
+
+Ejecutar pruebas de persistencia únicamente en la base aislada y comprobar su identidad antes de escribir. La base de pruebas reutilizada contiene registros de suites anteriores: las aserciones de conteos de instalación requieren una instalación aislada apropiada, no borrar la base principal para hacerlas pasar.

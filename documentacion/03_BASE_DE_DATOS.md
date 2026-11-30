@@ -1,6 +1,6 @@
 # Base de datos — esquema vigente, datos iniciales y conexión
 
-Consolidación: 25/11/2026. Leer junto a [02_BACKEND_CPP.md](02_BACKEND_CPP.md). Esta documentación no ejecuta SQL, no conecta MySQL y no cambia las tablas.
+Consolidación: 25/11/2026. Actualizado: 30/11/2026. Leer junto a [02_BACKEND_CPP.md](02_BACKEND_CPP.md). Esta entrega documental no ejecuta SQL, no conecta MySQL y no cambia las tablas.
 
 ## 1. Fuente de verdad y alcance
 
@@ -222,9 +222,9 @@ Ana tiene suspensión ID1, motivo Inactividad, abierta desde esa fecha. Apelaci�
 
 ## 9. Verificación y pendientes de BD
 
-Se hizo lectura del SQL y comprobación mediante una adaptación sintáctica a SQLite en memoria con FK habilitadas: conteos, referencias, secuencias de cuotas, capital y saldos. Eso **no valida compatibilidad ni ejecución en MySQL**. No se ha acreditado aquí que la conexión real esté operativa.
+La revisión inicial del 25/11 utilizó una adaptación a SQLite; no era prueba de MySQL. Posteriormente se comprobó QMYSQL, se instaló el script completo en una base MySQL aislada y se probaron los servicios persistentes por módulos, según las entregas fechadas de este archivo y los resultados de 02. No confundir aquella limitación histórica con el estado actual.
 
-Antes de declarar integración terminada:
+Al retomar la revisión integral pendiente, contrastar la evidencia existente y comprobar únicamente lo que falte o haya cambiado:
 
 - Verificar instalación MySQL, codificación, motor transaccional y QMYSQL.
 - Ejecutar instalación en entorno de pruebas y contrastar conteos/secuencias/sumas sin añadir consultas extra al instalador que el usuario pidió sencillo.
@@ -234,7 +234,7 @@ Antes de declarar integración terminada:
 - Corregir nombre incompatible de semilla y límites funcionales del código; retirar texto de demostración solo al sustituir sus datos/operaciones.
 - No modificar estructura para incluir reglas que pueden expresarse con las ocho tablas actuales sin una razón nueva.
 
-Los siguientes anexos son una fotografía del archivo vigente para facilitar revisión. Si el SQL cambia después, actualizar estos anexos; el ejecutable no debe leer documentación para trabajar.
+Los anexos A/B conservan la fotografía del SQL revisado en la consolidación del 25/11, anterior a la actualización de hashes, aceptación y nombre de semilla del 26/11. No son un instalador alternativo ni sustituyen `bd/Financionanti.sql`. Para instalar o consultar los INSERT actuales, usar ese archivo; el ejecutable no lee la documentación para trabajar.
 ## Anexo A. Inventario exacto de simulaciones
 
 ID de propietario corresponde a usuario/cliente en sección 7. Importes MXN; tasas nominales anuales. Primer/último pago e intereses se derivaron de las cuotas INSERT existentes, no de constantes del comparador.
@@ -278,7 +278,7 @@ ID de propietario corresponde a usuario/cliente en sección 7. Importes MXN; tas
 | 35 | 12 | Muebles a 24 meses | 24,000.00 | 0 | 24 | 1,000.00 | 1,000.00 | 0.00 | 24,000.00 |
 | 36 | 12 | Curso de idiomas (10 meses sin interés) | 15,000.00 | 0 | 10 | 1,500.00 | 1,500.00 | 0.00 | 15,000.00 |
 
-## Anexo B. DDL actual de referencia
+## Anexo B. DDL histórico de referencia — 25/11/2026
 
 Huella SHA-256 del archivo SQL completo revisado: `be85d2eab45ce40480e7018e054c719384d5ec9060b2557859103c1d0bba697c`. Incluye el esquema y los INSERT; no significa que haya sido ejecutado en MySQL.
 
@@ -487,3 +487,13 @@ GET_LOCK del servicio coordina envíos/resoluciones con las demás escrituras de
 ## Consultas de actividad — 29/11/2026
 ServicioActividad consulta actividad_administrativa con usuario/administrador para actor/autorizador y con usuario, simulacion, apelacion y deshabilitacion para identificar objetivos. No filtra eventos por la baja del actor u objetivo. El catálogo de actores usa IDs; dos nombres iguales siguen representando dos cuentas. El detalle muestra antes/después de la fila de actividad, no una fotografía actual de usuario o simulación.
 No se modifica Financionanti.sql ni se crea auditoría de respaldo para datos semilla. Una instalación sin eventos muestra ceros. Las consultas usan parámetros, orden fijo, LIMIT 8 y OFFSET controlado. Las fechas incluyen completo el último día y las métricas se calculan antes de paginar con los mismos filtros. La transacción de lectura se cierra por rollback sin mutaciones. Pruebas únicamente en la base aislada con usuarios y eventos sintéticos fechados fuera del rango predeterminado; la base principal no se modifica.
+
+## Impacto de la mejora visual — 30/11/2026
+
+El formato de Actividad, Acerca de, apelaciones y Mi cuenta, los iconos de actualizar y la confirmación con Enter no modifican tablas, columnas ni INSERT de `bd/Financionanti.sql`. No hace falta borrar datos, reinstalar ni ejecutar un script adicional para estos cambios.
+
+Actividad continúa leyendo `antes` y `despues` almacenados en el evento; la nueva tabla visual no cambia su JSON ni consulta el estado actual para inventar valores anteriores. Folio y permisos siguen validados por los mismos servicios; Enter utiliza la acción existente de confirmación. El cambio de botón a icono tampoco cambia las consultas de actualización.
+
+En esta entrega se actualizaron únicamente los cinco Markdown. No se conectó a MySQL ni se ejecutaron escrituras, pruebas de persistencia o reinstalaciones. La evidencia previa y la lista de comprobaciones aplazadas están en 02.
+
+Se conserva el acuerdo de instalación: si posteriormente se autorizan cambios a datos iniciales, modificar directamente los INSERT del script existente y dejarlo ejecutable completo. La autorización histórica para que el propietario recreara su base no es una orden para borrarla en cada módulo. No reproducir contraseñas de administradores ni de conexión en documentación; conservar configuración privada y hashes donde corresponde.

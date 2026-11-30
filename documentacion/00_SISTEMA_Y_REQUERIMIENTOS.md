@@ -1,6 +1,6 @@
 # FinancionantiMex — guía del sistema y requisitos
 
-Fecha de consolidación: 25/11/2026. Destinatarios: programador nuevo y asistente sin acceso al chat.
+Fecha de consolidación: 25/11/2026. Estado actualizado: 30/11/2026. Destinatarios: programador nuevo y asistente sin acceso al chat.
 Este archivo es el punto de entrada. No es necesario releer todos los documentos para una tarea puntual.
 
 ## 1. Índice y autoridad
@@ -13,6 +13,8 @@ Este archivo es el punto de entrada. No es necesario releer todos los documentos
 
 Precedencia: nuevas instrucciones explícitas del propietario > decisiones definitivas de esta consolidación > requisitos del PDF no corregidos > implementación actual. El código demuestra lo existente, no define por sí solo lo deseado. Las propuestas no confirmadas están identificadas; no atribuirlas al usuario.
 Estos cinco documentos sustituyen toda la documentación Markdown anterior del proyecto. No sustituyen el código ni convierten funcionalidades temporales en backend real.
+
+Las entregas fechadas al final conservan el historial de cada etapa: sus menciones a «siguiente módulo» o «pendiente» describen aquel momento. Para continuar, usar el estado actual de las secciones 4 y 8 y los acuerdos vigentes de 04. El apéndice del PDF conserva sus requisitos originales, incluidas las reglas posteriormente corregidas.
 
 ## 2. Producto, entorno y alcance
 
@@ -40,12 +42,12 @@ Qt conocido: 6.12.0 MinGW 64-bit, compilador MinGW 15.1. CMake requiere C++17, A
 Abrir `aplicacion-cpp/CMakeLists.txt` en Qt Creator, elegir kit compatible, configurar y ejecutar Ctrl+R. No mezclar MinGW de otra versión ni DLL de otra instalación de Qt. Para compilar en terminal, anteponer MinGW y Ninja al PATH y ejecutar `cmake --build aplicacion-cpp/build-codex` si ese build ya está configurado. Un equipo nuevo debe configurar su propia carpeta de build.
 No terminar el proceso de la aplicación del usuario sin avisar; para pruebas usar build separado. La compilación no equivale a validación visual ni a prueba de persistencia.
 
-## 4. Estado real al entregar esta guía
+## 4. Estado actual — 30/11/2026
 
 | Área | Existe ahora | Pendiente para funcionamiento definitivo |
 |---|---|---|
-| Interfaz | Tema, navegación, formularios, tarjetas, filtros, fotos, ayuda | Mantener diseño y corregir solo defectos necesarios durante integración |
-| Login | Autenticación MySQL/PBKDF2, folio de la cuenta, rol, suspensión y cierre de sesión por ID | Integrar autorización y persistencia de los módulos restantes |
+| Interfaz | Tema, navegación, formularios, tarjetas, filtros, fotos y ayuda; mejora de Actividad, Acerca de, apelaciones y Mi cuenta; Actualizar mediante icono | Completar la verificación del último ajuste visual en una futura respuesta |
+| Login | Autenticación MySQL/PBKDF2, folio de la cuenta, rol, suspensión y cierre de sesión por ID | Sin pendientes de implementación del flujo aprobado; revisión integral pendiente |
 | Registro | Validación compartida, ambos apellidos obligatorios, términos manuales y alta transaccional usuario + cliente | Sin pendientes de este flujo en el alcance acordado |
 | Inicio | Validación, motor en centavos, tabla completa, recalcular tras cambios y guardado atómico en MySQL | Sin pendientes de este flujo en el alcance acordado |
 | Historial | Registros del propietario desde MySQL; búsqueda, orden numérico, actualización y eliminación lógica persistente | Detalle y PDF conectados; conservar permisos por propietario |
@@ -54,10 +56,10 @@ No terminar el proceso de la aplicación del usuario sin avisar; para pruebas us
 | Mi cuenta/fotos | Perfil propio persistente; edición administrativa de clientes y administradores; foto administrativa solo propia con folio | Sin pendientes del módulo aprobado |
 | Administración | Clientes, administradores y apelaciones reales; validaciones, folio y auditoría transaccional | Revisión integral final |
 | Actividad | Consulta real compartida: filtros, métricas, detalle y paginación; eventos persistidos por cada servicio | Revisión integral final |
-| Base de datos | QMYSQL verificado y script completo instalado en MySQL de pruebas | El propietario recreará su base con el script actualizado |
+| Base de datos | QMYSQL y servicios persistentes; instalador completo con ocho tablas, hashes e INSERT actualizados | El último ajuste visual no requiere migración ni reinstalación |
 | Contraseñas | Login, registro, semillas y edición propia/administrativa usan PBKDF2-HMAC-SHA-256 | Sin pendientes del módulo aprobado |
 
-El frontend está **aprobado visualmente**, no terminado funcionalmente. La memoria temporal, textos «demo», perfiles independientes y botones deshabilitados deben retirarse al sustituirlos por operaciones reales. No limitarse a ocultar etiquetas para declarar terminado el backend.
+Los módulos funcionales del alcance acordado ya están implementados. El 30/11/2026 el propietario informó que hizo sus pruebas y que aparentemente está terminado; pidió documentar ahora y dejar las pruebas restantes del asistente para una futura respuesta. Esto no equivale a certificar una revisión integral terminada. La última mejora visual tiene comprobaciones parciales registradas en 02; no se ejecutan pruebas adicionales en esta entrega documental.
 
 ## 5. Recorridos finales
 
@@ -89,7 +91,7 @@ La política de eliminación lógica de administradores también se conserva; im
 
 ## 7. Cobertura por módulo
 
-| Sección | Requisitos PDF | Implementación futura principal |
+| Sección | Requisitos PDF | Responsabilidad principal |
 |---|---|---|
 | Login y sesión | RF-01–12; RN-01–06 | Autenticación, rol, estado, folio, último acceso |
 | Registro | RF-13–24; RN-07–11 | Validación, aceptación y alta Cliente |
@@ -106,15 +108,14 @@ La política de eliminación lógica de administradores también se conserva; im
 
 El PDF tiene un único RNF. Los criterios adicionales de pruebas, legibilidad, errores, imágenes y almacenamiento descritos en 01/02 son especificaciones de implementación propuestas o derivadas de decisiones del usuario; no inventar números RNF del PDF.
 
-## 8. Cómo empezar el backend
+## 8. Punto de continuación
 
-1. Leer 03, verificar MySQL local y QMYSQL; hacer conexión y consulta mínima en base de pruebas.
-2. Validadores, sesiones, PBKDF2 y credenciales iniciales ya implementados (26/11/2026); ver 02/03.
-3. Registro/login conectados; continuar con perfil y fotos persistentes.
-4. Extraer motor de amortización, probarlo, conectar guardar/historial/PDF/comparador.
-5. Conectar administración, apelaciones y actividad en transacciones.
-6. Retirar flujos temporales, actualizar ayuda y leyendas, probar reinicio y todas las rutas por rol.
-7. Marcar requisitos completados solo con evidencia, mantener esta guía sincronizada.
+1. No reiniciar la integración: acceso, registro, perfil/foto, simulador, historial, amortización/PDF, comparador, clientes, administradores, apelaciones y actividad ya cuentan con implementación real.
+2. Último avance: formato de detalles de actividad, contenido de Acerca de, apelaciones y Mi cuenta; Enter confirma el folio y los botones de actualización muestran un icono. Consultar 01 para presentación y 02 para comportamiento/evidencia.
+3. La tarea del 30/11/2026 es documental. Conservar el código actual; no iniciar pruebas, recompilar ni operar MySQL en esta entrega.
+4. En una futura respuesta, retomar las comprobaciones pendientes descritas al final de 02. Presentar el alcance y el nivel de Astra recomendado antes de ampliar a una revisión integral o a otro módulo; no pedir de nuevo autorización para el trabajo ya aprobado.
+5. Mantener la actualización manual del comparador tras su primera carga y sus nombres sin IDs visibles. El icono cambia la presentación del botón, no la política de recarga.
+6. Registrar qué se ejecutó, resultados, incidencias y límites. Los resultados históricos no certifican automáticamente cada cambio posterior.
 
 ## 9. Fuente original y trazabilidad
 
