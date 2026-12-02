@@ -9,6 +9,7 @@ Esta carpeta explica el código propio del proyecto, revisado durante el **30 de
 | Guía | Qué aprenderás |
 |---|---|
 | [Exposición de POO](expo-poo.md) | Modelo de préstamos en consola: abstracción, encapsulamiento, herencia, polimorfismo y amistad, con .h/.cpp, guion y preguntas. |
+| [Explicación detallada del ejemplo](ejemplo-poo/README.md) | Conceptos paso a paso, fragmentos del código, permisos de acceso, recorrido de ejecución y respuestas para defender la exposición. |
 | [01 · Arranque, conexión y compilación](01-arranque-conexion-compilacion.md) | Cómo se construye y comienza el programa; conexión por hilo. |
 | [02 · Acceso y registro](02-acceso-registro.md) | Sesión, validaciones, contraseñas y términos. |
 | [03 · Navegación y paneles](03-navegacion-paneles.md) | Cómo se decide qué pantalla mostrar y cómo se cierra sesión. |

@@ -6,6 +6,7 @@ La exposición principal utiliza un **programa de consola independiente**, cread
 
 ## Archivos para abrir durante la exposición
 
+- [Guía detallada del ejemplo de POO](ejemplo-poo/README.md): explicación paso a paso de encapsulamiento, herencia, abstracción, polimorfismo y amistad, con accesos permitidos/prohibidos y preguntas para estudiar.
 - [FinancionantiPOO.h](ejemplo-poo/FinancionantiPOO.h): clases, atributos, constructores, cálculos y relaciones. No contiene cin ni cout.
 - [FinancionantiPOO.cpp](ejemplo-poo/FinancionantiPOO.cpp): main, captura, creación de objetos, llamadas e impresión.
 
