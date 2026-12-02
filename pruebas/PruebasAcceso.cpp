@@ -192,8 +192,9 @@ private slots:
         boton(*login,"Iniciar sesión")->click();
         QTRY_VERIFY_WITH_TIMEOUT(boton(w,"Cerrar sesión")!=nullptr,30000);
         bool identidad=false;for(auto *l:w.findChildren<QLabel*>())if(l->text()=="Bienvenido, José Luis")identidad=true;QVERIFY(identidad);
-        boton(w,"Cerrar sesión")->click();QTest::qWait(100);
-        QVERIFY(login->isVisible());QVERIFY(!boton(w,"Cerrar sesión"));
+        QTRY_VERIFY_WITH_TIMEOUT(boton(w,"Cerrar sesión")->isEnabled(),15000);
+        boton(w,"Cerrar sesión")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(login->isVisible(),15000);QTRY_VERIFY_WITH_TIMEOUT(!boton(w,"Cerrar sesión"),15000);
         QVERIFY(login->findChild<QLineEdit*>("claveLogin")->text().isEmpty());
         login->findChild<QLineEdit*>("correoLogin")->setText("ana.lopez@example.com");
         login->findChild<QLineEdit*>("claveLogin")->setText(claves[5].toString());
@@ -201,8 +202,9 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(boton(w,"Cerrar sesión")!=nullptr,30000);
         QVERIFY(!boton(w,"Inicio · Simulador"));
         w.grab().save(QCoreApplication::applicationDirPath()+"/restringida-verificada.png");
-        boton(w,"Cerrar sesión")->click();QTest::qWait(100);
-        QVERIFY(login->isVisible());
+        QTRY_VERIFY_WITH_TIMEOUT(boton(w,"Cerrar sesión")->isEnabled(),15000);
+        boton(w,"Cerrar sesión")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(login->isVisible(),15000);
     }
     void folioCancelacionYAccesoAdmin() {
         VentanaAcceso w(bd);w.show();
@@ -223,20 +225,21 @@ private slots:
         };
         enviar();
         QTRY_VERIFY_WITH_TIMEOUT(!respuesta.isActive(),30000);
-        QVERIFY(login->isVisible());QVERIFY(!boton(w,"Cerrar sesión"));
+        QTRY_VERIFY_WITH_TIMEOUT(login->isVisible(),15000);QTRY_VERIFY_WITH_TIMEOUT(!boton(w,"Cerrar sesión"),15000);
         QCOMPARE(escalar("SELECT ultimo_acceso FROM usuario WHERE id=2"),antes);
         cancelar=false;enviar();
         QTRY_VERIFY_WITH_TIMEOUT(!respuesta.isActive(),30000);
         QTRY_VERIFY_WITH_TIMEOUT(login->isEnabled(),30000);
-        QVERIFY(login->isVisible());QVERIFY(!boton(w,"Cerrar sesión"));
+        QTRY_VERIFY_WITH_TIMEOUT(login->isVisible(),15000);QTRY_VERIFY_WITH_TIMEOUT(!boton(w,"Cerrar sesión"),15000);
         QCOMPARE(escalar("SELECT ultimo_acceso FROM usuario WHERE id=2"),antes);
         folio=escalar("SELECT folio FROM administrador WHERE usuario_id=2").toString();enviar();
         QTRY_VERIFY_WITH_TIMEOUT(boton(w,"Cerrar sesión")!=nullptr,30000);
         bool pedro=false;for(auto *l:w.findChildren<QLabel*>())if(l->text()=="Bienvenido, Pedro")pedro=true;QVERIFY(pedro);
         QVERIFY(!boton(w,"Inicio · Simulador"));
         w.grab().save(QCoreApplication::applicationDirPath()+"/admin-verificado.png");
-        boton(w,"Cerrar sesión")->click();QTest::qWait(100);
-        QVERIFY(login->isVisible());QVERIFY(!boton(w,"Cerrar sesión"));
+        QTRY_VERIFY_WITH_TIMEOUT(boton(w,"Cerrar sesión")->isEnabled(),15000);
+        boton(w,"Cerrar sesión")->click();
+        QTRY_VERIFY_WITH_TIMEOUT(login->isVisible(),15000);QTRY_VERIFY_WITH_TIMEOUT(!boton(w,"Cerrar sesión"),15000);
         boton(*login,"Crear cuenta")->click();QTest::qWait(100);
         w.grab().save(QCoreApplication::applicationDirPath()+"/registro-verificado.png");
     }
@@ -308,4 +311,3 @@ private slots:
 };
 QTEST_MAIN(PruebasAcceso)
 #include "PruebasAcceso.moc"
-

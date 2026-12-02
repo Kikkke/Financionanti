@@ -29,6 +29,19 @@ private slots:
             int paso=0;bool completo=false;QTimer timer,limite;limite.setSingleShot(true);connect(&limite,&QTimer::timeout,this,[]{if(auto *d=qobject_cast<QDialog*>(QApplication::activeModalWidget()))d->reject();});limite.start(12000);
             connect(&timer,&QTimer::timeout,this,[&]{auto *d=qobject_cast<QDialog*>(QApplication::activeModalWidget());if(!d || !d->isEnabled())return;auto *f=d->findChild<QLineEdit*>(admins?"folioGestionAdmin":"folioGestionCliente");if(f && paso==0){paso=1;f->setText("INCORRECTO");QTimer::singleShot(0,f,[f]{QTest::keyClick(f,Qt::Key_Return);});}else if(f && paso==1){auto *e=d->findChild<QLabel*>(admins?"errorAutorizacionAdmin":"errorAutorizacionCliente");if(e && e->text().contains("folio",Qt::CaseInsensitive)){paso=2;f->setText(folio);QTimer::singleShot(0,f,[f]{QTest::keyClick(f,Qt::Key_Enter);});}}else if(!f && paso==2){completo=true;d->reject();}});timer.start(60);abrir->click();timer.stop();limite.stop();QVERIFY(completo);}
     }
+    void importesYCuotasCompletas(){
+        QVERIFY(valorActividad("monto",QJsonValue(12000.34)).contains("12,000.34"));
+        QCOMPARE(valorActividad("interes",QJsonValue(0.01)),valorActividad("interes",QJsonValue(QString("0.01"))));
+        QCOMPARE(valorActividad("tasa_diezmilesimas",QJsonValue(QString("150000"))),QString("15.00 % anual"));
+        EventoAdministrativo e;QJsonArray cuotas;
+        for(int n=1;n<=480;++n)cuotas.append(QJsonObject{{"numero",n},{"interes",QString("0.01")},{"capital",n==480?QString("9876.54"):QString("1.00")}});
+        e.despues=QString::fromUtf8(QJsonDocument(QJsonObject{{"cuotas",cuotas}}).toJson());
+        QTextBrowser lectura;lectura.resize(760,670);lectura.setHtml(contenidoDetalleActividad(e));lectura.show();
+        const auto texto=lectura.toPlainText();QVERIFY(texto.contains("480"));QVERIFY(texto.contains("9,876.54"));
+        QCOMPARE(texto.count("$0.01 MXN"),480);QVERIFY(lectura.verticalScrollBar()->maximum()>0);
+        e.antes="La instantánea no tiene un formato reconocido.";e.despues.clear();
+        lectura.setHtml(contenidoDetalleActividad(e));QVERIFY(lectura.toPlainText().contains("no incluye cambios"));
+    }
     void cleanupTestCase(){QThreadPool::globalInstance()->waitForDone();bd=QSqlDatabase();}
 };
 QTEST_MAIN(PruebasPresentacion)

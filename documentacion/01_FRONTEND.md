@@ -299,3 +299,13 @@ Decisiones: mantener la paleta y los iconos de trazo fino existentes; diferencia
 Antes del aplazamiento se inspeccionaron capturas nativas de la guía, Mi cuenta a 1180×820 y 920×700 y la presentación del detalle de actividad. Artefactos locales: `build-codex/pulido-ayuda.png`, `pulido-glosario.png`, `pulido-cuenta.png`, `pulido-cuenta-reducida.png` y `pulido-actividad.png`; la captura del glosario se generó, pero su inspección final sigue pendiente. No son assets de la aplicación.
 
 El usuario reportó sus pruebas manuales y pidió documentar antes de continuar con las comprobaciones del asistente. Quedan la inspección de apelaciones con el nuevo formato, el editor de perfil y la regresión restante indicada en 02. No declarar verificados todos los tamaños, textos máximos o escalados con estas capturas parciales.
+
+## Cierre visual de la revisión final — 30/11/2026
+
+Esta revisión, autorizada después de la entrega documental, sustituye los pendientes del apartado anterior. Se inspeccionaron capturas nativas de edición de perfil, glosario, comparador reducido, apelaciones del cliente y administrador, detalle real de actividad y mensajes de longitud máxima. Las suites recorren ayuda/perfil, formularios administrativos y navegación; se conservan el fondo y el ajuste por desplazamiento en ventanas pequeñas.
+
+Se detectó que una solicitud de 2000 caracteres sin espacios forzaba una barra horizontal extensa. Solicitud y respuesta ahora usan el documento de lectura con ajuste de palabra o por carácter y altura según contenido; el desplazamiento largo queda en el historial. Los textos se escapan antes de generar el documento: una cadena como `<b>literal</b>` se ve literalmente, no se interpreta como marcado, y no abre enlaces externos. Se verificaron la solicitud máxima, la respuesta larga, ausencia de desplazamiento horizontal y conservación del texto completo. Capturas `apelacion-texto-maximo.png` y `apelacion-respuesta-maxima.png` en `build-codex`.
+
+El detalle de actividad conserva centavos cuando un importe llega como número JSON, además del formato de cadena decimal que usan los servicios actuales. La comparación de hasta 480 cuotas no se trunca. Los iconos de actualización y Enter conservan las acciones existentes; el comparador sigue siendo manual.
+
+La revisión se hizo en Windows local y su escalado actual, con capturas de referencia a 1180×820 y 920×700 y diálogos con scroll. No se acredita una matriz completa de escalados 100/125/150 % ni otros equipos. Resultados y advertencias de QtTest en 02.

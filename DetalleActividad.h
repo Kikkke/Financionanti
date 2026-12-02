@@ -10,9 +10,11 @@
 inline QString valorActividad(const QString &clave,const QJsonValue &v){
     if(v.isUndefined() || v.isNull())return "—";
     if(v.isBool())return v.toBool()?"Sí":"No";
-    QString s=v.isString()?v.toString():QString::number(v.toDouble(),'f',0);
+    // Las instantáneas pueden contener importes como texto o como número JSON.
+    // No redondear a enteros antes de aplicar el formato monetario.
+    QString s=v.isString()?v.toString():QString::number(v.toDouble(),'g',17);
     if(clave=="nacimiento"){const auto d=QDate::fromString(s,Qt::ISODate);if(d.isValid())return d.toString("dd/MM/yyyy");}
-    if(clave=="tasa_diezmilesimas")return QLocale(QLocale::Spanish,QLocale::Mexico).toString(v.toDouble()/10000.0,'f',2)+" % anual";
+    if(clave=="tasa_diezmilesimas")return QLocale(QLocale::Spanish,QLocale::Mexico).toString(s.toDouble()/10000.0,'f',2)+" % anual";
     if(QStringList{"monto","intereses","total","capital","interes"}.contains(clave)){bool ok;double n=s.toDouble(&ok);if(ok)return QLocale(QLocale::Spanish,QLocale::Mexico).toCurrencyString(n,"$")+" MXN";}
     if(s=="PENDIENTE")return "Pendiente";if(s=="APROBADA")return "Aprobada";if(s=="RECHAZADA")return "Rechazada";
     if(clave=="meses")s+=" meses";return s;

@@ -122,7 +122,7 @@ Eliminar esos textos no significa borrar assets, el cascarón, código, SQL, PDF
 ## 5. Qué se conoce y qué no se debe afirmar
 
 Se revisaron fuentes, SQL, documentación y requisitos suministrados; los módulos acordados ya están integrados con MySQL. Hay evidencia de pruebas por módulo y revisiones visuales, detallada en 02. Las notas antiguas sobre perfiles, apelaciones o actividad temporales describen etapas superadas.
-Estado del 30/11/2026: el usuario informó que realizó sus pruebas y considera que aparentemente está terminado. Solicitó documentar ahora y posponer las comprobaciones restantes del asistente. La mejora visual tiene verificación parcial previa; todavía no se ha cerrado una revisión integral del sistema. No atribuir al usuario casos específicos que no describió ni presentar su comprobación como sustituto de toda la matriz de 02.
+Estado vigente del 30/11/2026: después de reportar sus pruebas manuales y solicitar una entrega documental, el usuario autorizó la revisión final del asistente. Esa revisión ya se completó con la evidencia y límites de 02 y de la última sección de este documento. No atribuir al usuario casos específicos que no describió ni presentar su comprobación como sustituto de las pruebas ejecutadas por el asistente.
 No afirmar acceso a conversaciones externas ni al último diagrama completo que no se haya abierto. El diagrama puede necesitar actualización al implementar roles/servicios: el modelo de 02 es una propuesta de organización coherente, no una certificación del PDF .drawio histórico.
 El original de requisitos está en Descargas; su texto completo queda en 00. Texto extraído conserva requisitos, pero no toda la maquetación del PDF. Reglas corregidas se indican antes del anexo para no implementar contradicciones accidentalmente.
 
@@ -250,6 +250,16 @@ El propietario pidió formato más profesional dentro de los detalles de activid
 
 El código contiene esa mejora, descrita en 01. La suite de presentación tuvo seis resultados aprobados y cero fallos, con los avisos de teclado documentados en 02. Se compilaron aplicación y pruebas en `build-codex` y se inspeccionaron algunas capturas; faltaba completar la regresión y comprobar el build habitual de Qt Creator con esta última versión. No presentar como repetidas las suites anteriores de apelaciones/actividad.
 
-**Última instrucción del propietario:** informó que ya hizo sus pruebas, pidió dejar para una futura respuesta las comprobaciones restantes del asistente y solicitó actualizar los `.md` con el avance y las indicaciones aprendidas. Esta respuesta se limita a los cinco documentos; no añade código, no compila y no ejecuta pruebas ni SQL. La lista para retomar está al final de 02. Su comprobación manual se registra como reporte del usuario, sin inventar casos o certificar una revisión integral.
+**Instrucción de aquella entrega documental, posteriormente sustituida:** informó que ya hizo sus pruebas, pidió dejar para una futura respuesta las comprobaciones restantes del asistente y solicitó actualizar los `.md` con el avance y las indicaciones aprendidas. Aquella respuesta se limitó a los cinco documentos, sin código, compilación, pruebas ni SQL. Su comprobación manual se registra como reporte del usuario, sin inventar casos.
 
 Para continuar en otro chat: leer el estado de 00, esta sección y las comprobaciones pendientes de 02; no empezar de nuevo los módulos concluidos. Conservar plan previo, nivel recomendado con los nombres correctos, autorización persistente, trabajo por etapas y actualización documental. Mantener el trato cercano y las explicaciones claras que han acompañado el proyecto.
+
+## Autorización y cierre de revisión final — 30/11/2026
+
+El propietario preguntó «Ahora si puedes realizar la revisión final de nuestro proyecto?» y después indicó continuar. Esto autorizó la revisión y las correcciones dentro del alcance existente; se recomendó Astra muy alto y se retomó sin pedir nuevamente permiso por cada comprobación. La pausa documental anterior quedó superada.
+
+Resultado: diez suites, 57 casos de prueba y 77 resultados QtTest contando inicio/cierre, cero fallos finales. Se corrigieron la pérdida visual de centavos para números JSON y el desbordamiento de palabras largas de apelación; también se estabilizaron pruebas asíncronas y se aisló una búsqueda de los datos de ejecuciones anteriores. Se revisaron capturas, se compilaron ambos ejecutables y se comprobó QMYSQL desde Qt Creator en la base aislada. Detalle, advertencias y límites en 02.
+
+Lecciones: esperar condiciones reales en pruebas asíncronas en vez de pausas fijas; identificar los datos de cada ejecución sin asumir una base vacía; probar mensajes máximos también sin espacios; no redondear importes antes de aplicar el formato final. Conservar las validaciones y datos originales al corregir presentación.
+
+Estado de continuación: revisión del alcance actual terminada. No iniciar otro módulo ni repetir automáticamente toda la matriz; atender cambios o incidencias nuevas con su plan y nivel recomendado. Mantener estos cinco documentos como memoria y conservar el proyecto anterior como referencia de consulta si el propietario inicia otro en una carpeta distinta.

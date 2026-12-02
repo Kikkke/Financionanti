@@ -1,0 +1,90 @@
+# 02 · Login, registro, sesión y validaciones
+
+Fuentes: [Acceso.h](../../Acceso.h), [Acceso.cpp](../../Acceso.cpp), [PantallaLogin.h](../../PantallaLogin.h), [PantallaLogin.cpp](../../PantallaLogin.cpp), [PantallaRegistro.h](../../PantallaRegistro.h), [PantallaRegistro.cpp](../../PantallaRegistro.cpp), [TerminosRegistro.h](../../TerminosRegistro.h).
+
+## Tipos que conectan pantalla y servicio
+
+| Tipo o miembro | Significado |
+|---|---|
+| `VERSION_TERMINOS` | Versión del documento que el registro guarda como aceptada. Actualmente es `"1"`. |
+| `DatosRegistro` | Nombre, paterno, materno, correo, clave, confirmación, nacimiento y dos indicadores independientes: lectura completa y aceptación. |
+| `Rol` | `Ninguno`, `Cliente` o `Administrador`. Se comprueba contra la base, no solo contra el valor de memoria. |
+| `Sesion` | ID, rol, datos de perfil, ruta de foto, nacimiento y, si procede, restricción, motivo y fecha de suspensión. No conserva la contraseña. |
+| `Sesion::valida()` | Comprueba ID positivo y rol distinto de ninguno. Por sí sola no demuestra que la cuenta siga habilitada en MySQL. |
+| `Q_DECLARE_METATYPE(Sesion)` | Declara el tipo al sistema de metatipos de Qt. |
+| `ResultadoAcceso` | Sesión, mensaje de error y bandera `requiereFolio`. `correcto()` exige ausencia de error y sesión válida. |
+| `ServicioAcceso` | Expone registro, ingreso, edición propia, foto y validación de folio; conserva `bd` privada. Perfil y foto se implementan en `Perfil.cpp`. |
+
+## Validaciones, función por función
+
+**`Validaciones::correo`:** recorta extremos y comprueba estructura de correo con expresión regular, longitud total máxima 254, parte local máxima 64 y etiquetas del dominio de hasta 63. Rechaza espacios y formatos que no corresponden al patrón. Es validación de formato; no envía un correo ni demuestra que el buzón exista.
+
+**`Validaciones::perfil`:** exige nombre y ambos apellidos, cada uno de hasta 40 según la medición del código. Permite letras Unicode, marcas de acento y espacios, con al menos una letra. Comprueba correo, fecha válida, que no sea futura y edad mínima de 18 años. No admite que falte uno de los apellidos.
+
+**`Validaciones::clave`:** recorre puntos de código Unicode; exige 8–15, al menos una mayúscula, una minúscula, un dígito y un símbolo aceptado. Rechaza espacios y caracteres de control. Las marcas de acento no se consideran por sí solas un símbolo especial.
+
+**`Validaciones::registro`:** reúne límites del texto original, perfil, contraseña, coincidencia y ambas banderas de términos. Recortar un texto no sirve para ocultar que se envió un campo excesivo cuando se comprueba su longitud original.
+
+Los controles de interfaz ayudan a capturar, pero el servicio vuelve a validar porque también puede ser llamado desde pruebas u otra parte del programa.
+
+## Contraseñas: Claves
+
+`Claves::proteger` genera una sal aleatoria de 16 bytes con el generador del sistema y deriva 32 bytes mediante PBKDF2-HMAC-SHA-256 con 600000 iteraciones. Guarda identificador de algoritmo, iteraciones, sal Base64 y derivación Base64 separados por `$`. No guarda la clave original ni ofrece una función para recuperarla.
+
+`Claves::verificar` separa las cuatro partes, exige el algoritmo e iteraciones admitidos, comprueba tamaños y Base64 canónico y deriva de nuevo usando la contraseña recibida. Recorre los bytes acumulando diferencias mediante XOR/OR antes de decidir igualdad. Eso evita salir en el primer byte distinto; no equivale a afirmar que toda la función tenga tiempo constante independientemente de todas sus entradas.
+
+La sal hace que dos contraseñas iguales puedan producir representaciones distintas. Para impedir reutilizar la contraseña actual se verifica la nueva contra el hash existente; comparar únicamente cadenas de hashes recién generados sería incorrecto.
+
+## Auxiliares de Acceso.cpp
+
+`errorSql` centraliza el mensaje de fallo; `fallo` crea un resultado con error. `correoNormal` recorta y pasa a minúsculas. `fechaAhora` prepara una fecha textual para SQL. La clase `Transaccion` inicia la operación, informa si está disponible, confirma mediante `confirmar` y revierte desde el destructor si quedó pendiente.
+
+El guardián local `Liberar` libera el bloqueo nombrado de registro al salir de su ámbito. Ese bloqueo y los `FOR UPDATE` coordinan operaciones concurrentes de la aplicación.
+
+## ServicioAcceso::registrar
+
+Valida y prepara el hash; inicia transacción; obtiene `GET_LOCK` para serializar los cambios que podrían duplicar correos; busca el correo normalizado entre todas las cuentas; y rechaza coincidencias.
+
+Normaliza nombres a forma Unicode C y espacios simplificados, inserta `usuario` con aceptación de términos y fechas, obtiene el ID e inserta `cliente`. Solo devuelve una sesión utilizable después de confirmar. Si falla cualquier inserción, el destructor revierte el conjunto.
+
+El registro normal siempre crea un cliente. No utiliza un selector para permitir al visitante convertirse en administrador.
+
+## ServicioAcceso::ingresar
+
+Abre una transacción y consulta usuario junto con sus posibles roles, con bloqueo. Comprueba que el resultado sea inequívoco, verifica el hash y rechaza estados de rol inconsistentes o una cuenta administrativa eliminada.
+
+Para un administrador, si falta el folio devuelve `requiereFolio`; con un folio compara su versión recortada y en mayúsculas con el de esa cuenta. Para un cliente consulta una deshabilitación abierta y, si existe, construye una sesión restringida con sus datos.
+
+Actualiza `ultimo_acceso` en el acceso operativo habilitado. Un ingreso restringido para apelar no se usa para simular actividad normal. Confirma antes de entregar la sesión.
+
+**`autorizarFolio`** revalida sesión administrativa habilitada, existencia del administrador vigente, exclusión del rol cliente y coincidencia del código. La autorización de operaciones administrativas no se basa únicamente en un botón visible.
+
+## PantallaLogin
+
+La cabecera declara las señales `crearCuentaSolicitada` y `accesoCompletado`, el constructor y `limpiar()`. La función de restablecimiento queda almacenada para poder limpiar controles construidos dentro del constructor.
+
+El constructor crea título, explicación, campos de correo/contraseña, formulario, mensajes y botones. Los nombres internos permiten encontrar controles en pruebas. El correo se limita a 254; el campo de contraseña incorpora la acción de visibilidad.
+
+La lambda de envío comprueba campos vacíos y llama a `ejecutarAcceso`. Si se requiere folio, abre un diálogo protegido; cancelar evita continuar. El segundo intento usa correo, contraseña y folio. El resultado termina en error visible o en `accesoCompletado`. Enter en los campos está conectado al mismo envío. El enlace de registro emite otra señal, sin crear directamente el panel.
+
+`restablecer` borra entradas y mensajes y restablece el modo oculto de la contraseña; `limpiar` la invoca.
+
+## PantallaRegistro
+
+Construye el formulario dentro de un desplazamiento vertical, con nombres y apellidos de hasta 40, correo hasta 254, nacimiento y dos contraseñas. `agregarApellidos` crea filas independientes. Los validadores visuales de nombres permiten la edición parcial; la obligatoriedad final la comprueba el servicio.
+
+Los bloques conectados a `editingFinished` y `textEdited` muestran o corrigen el aviso de correo. La lambda `revisar` muestra coincidencia de las contraseñas.
+
+`CasillaTerminos : QCheckBox` redefine `nextCheckState()`: antes de permitir marcarla exige que se haya completado el recorrido del documento. La lectura no marca la aceptación automáticamente. El botón de creación se habilita cuando la casilla está marcada.
+
+Al pulsar crear, se construye `DatosRegistro`, se valida y se envía al servicio en segundo plano. Solo un resultado correcto limpia el formulario y emite la sesión. El restablecimiento también borra las banderas de lectura/aceptación, devuelve nacimiento al valor inicial y lleva el desplazamiento al comienzo. Volver emite `volverSolicitado`.
+
+## TerminosRegistro.h: mostrarTerminos
+
+Prepara un diálogo con título, explicación y `QTextBrowser`; introduce un documento HTML con la versión. Sus trece apartados explican finalidad, cuenta, uso permitido, acceso administrativo, simulaciones, deshabilitación, inactividad, apelaciones, datos personales, documentos, actividad, actualización y aceptación.
+
+Los términos son texto informativo; no constituyen un filtro automático de palabras o imágenes. El código no debe explicarse como un moderador de contenido.
+
+El botón de regreso empieza deshabilitado. La lambda `revisar` lo habilita cuando la barra llega al final; se llama al desplazar y mediante `singleShot(0)` tras establecer el diseño. Devuelve verdadero solo cuando se acepta ese regreso. Después el usuario decide marcar la casilla del registro. Alcanzar el final permite continuar, pero no demuestra comprensión del texto.
+
+Las cuentas de la semilla se consideran previamente aceptadas por acuerdo del proyecto. Es distinto del procedimiento de un registro nuevo.

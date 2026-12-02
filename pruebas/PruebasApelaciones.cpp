@@ -12,7 +12,10 @@
 #include <QSqlError>
 #include <QThreadPool>
 #include <QTextEdit>
+#include <QTextBrowser>
 #include <QTimer>
+#include <QScrollArea>
+#include <QScrollBar>
 #include <QtConcurrentRun>
 
 class PruebasApelaciones:public QObject {
@@ -68,6 +71,21 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(w.findChild<GestionApelaciones*>(),15000);auto *vista=w.findChild<GestionApelaciones*>();auto *enviarBoton=vista->findChild<QPushButton*>("enviarApelacion");QTRY_VERIFY_WITH_TIMEOUT(enviarBoton->isEnabled(),10000);
         for(auto *b:w.findChildren<QPushButton*>())QVERIFY(b->text()!="Inicio · Simulador");vista->findChild<QTextEdit*>("mensajeApelacion")->setPlainText("Solicito reactivar mi cuenta.");enviarBoton->click();QTRY_VERIFY_WITH_TIMEOUT(vista->isEnabled() && !enviarBoton->isEnabled(),10000);w.grab().save(QCoreApplication::applicationDirPath()+"/apelaciones-cliente-login.png");w.resize(920,700);QTest::qWait(100);w.grab().save(QCoreApplication::applicationDirPath()+"/apelaciones-cliente-reducido.png");
         const auto p=pendiente(cliente);QVERIFY(ServicioApelaciones(bd).resolver(admin,folio,p.id,p.revision,true,"Aprobada").correcto());vista->recargar();QTRY_VERIFY_WITH_TIMEOUT(vista->isEnabled(),10000);QVERIFY(vista->findChild<QLabel*>("suspensionApelaciones")->text().contains("reactivada"));vista->findChild<QPushButton*>("salirApelaciones")->click();QTRY_VERIFY(login->isVisible());QVERIFY(login->findChild<QLineEdit*>("claveLogin")->text().isEmpty());entrar();QTRY_VERIFY_WITH_TIMEOUT(w.findChild<PanelPrincipal*>(),15000);
+    }
+    void mensajesLargos(){
+        auto cliente=suspendida();QVERIFY(cliente.valida());QVERIFY(enviar(cliente,QString(2000,'W')).correcto());
+        GestionApelaciones vista(cliente);vista.resize(920,700);vista.show();
+        QTRY_VERIFY_WITH_TIMEOUT(vista.isEnabled() && vista.findChild<QLabel*>("resumenApelaciones")->text().endsWith("Mostrando: 1"),10000);
+        QTest::qWait(100);auto *historial=vista.findChild<QScrollArea*>("historialApelaciones");
+        QVERIFY(historial);QCOMPARE(historial->horizontalScrollBar()->maximum(),0);QVERIFY(vista.width()<=920);
+        vista.grab().save(QCoreApplication::applicationDirPath()+"/apelacion-texto-maximo.png");
+        const QString respuesta="<b>literal</b>"+QString(1986,'R');const auto p=pendiente(cliente);
+        QVERIFY(ServicioApelaciones(bd).resolver(admin,folio,p.id,p.revision,false,respuesta).correcto());
+        vista.recargar();QTRY_VERIFY_WITH_TIMEOUT(vista.isEnabled(),10000);QTest::qWait(100);
+        QCOMPARE(historial->horizontalScrollBar()->maximum(),0);bool literal=false;
+        for(auto *texto:vista.findChildren<QTextBrowser*>())literal|=texto->toPlainText().contains(respuesta);
+        QVERIFY(literal);historial->verticalScrollBar()->setValue(historial->verticalScrollBar()->maximum());
+        vista.grab().save(QCoreApplication::applicationDirPath()+"/apelacion-respuesta-maxima.png");
     }
     void cleanupTestCase(){QThreadPool::globalInstance()->waitForDone();bd=QSqlDatabase();}
 };

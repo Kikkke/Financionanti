@@ -44,22 +44,22 @@ No terminar el proceso de la aplicación del usuario sin avisar; para pruebas us
 
 ## 4. Estado actual — 30/11/2026
 
-| Área | Existe ahora | Pendiente para funcionamiento definitivo |
+| Área | Existe ahora | Estado / conservación |
 |---|---|---|
-| Interfaz | Tema, navegación, formularios, tarjetas, filtros, fotos y ayuda; mejora de Actividad, Acerca de, apelaciones y Mi cuenta; Actualizar mediante icono | Completar la verificación del último ajuste visual en una futura respuesta |
-| Login | Autenticación MySQL/PBKDF2, folio de la cuenta, rol, suspensión y cierre de sesión por ID | Sin pendientes de implementación del flujo aprobado; revisión integral pendiente |
+| Interfaz | Tema, navegación, formularios, tarjetas, filtros, fotos y ayuda; mejora de Actividad, Acerca de, apelaciones y Mi cuenta; Actualizar mediante icono | Revisión final realizada; corregido ajuste de mensajes largos |
+| Login | Autenticación MySQL/PBKDF2, folio de la cuenta, rol, suspensión y cierre de sesión por ID | Validaciones y recorridos de sesión comprobados |
 | Registro | Validación compartida, ambos apellidos obligatorios, términos manuales y alta transaccional usuario + cliente | Sin pendientes de este flujo en el alcance acordado |
 | Inicio | Validación, motor en centavos, tabla completa, recalcular tras cambios y guardado atómico en MySQL | Sin pendientes de este flujo en el alcance acordado |
 | Historial | Registros del propietario desde MySQL; búsqueda, orden numérico, actualización y eliminación lógica persistente | Detalle y PDF conectados; conservar permisos por propietario |
 | Amortización/PDF | Cuotas persistidas, validación de integridad y PDF completo con fechas reales | Sin pendientes del módulo aprobado |
 | Comparador | Dos registros propios desde MySQL, cuotas persistidas, diferencias y empates | Sin pendientes del módulo aprobado |
 | Mi cuenta/fotos | Perfil propio persistente; edición administrativa de clientes y administradores; foto administrativa solo propia con folio | Sin pendientes del módulo aprobado |
-| Administración | Clientes, administradores y apelaciones reales; validaciones, folio y auditoría transaccional | Revisión integral final |
-| Actividad | Consulta real compartida: filtros, métricas, detalle y paginación; eventos persistidos por cada servicio | Revisión integral final |
+| Administración | Clientes, administradores y apelaciones reales; validaciones, folio y auditoría transaccional | Suites y recorridos comprobados en base aislada |
+| Actividad | Consulta real compartida: filtros, métricas, detalle y paginación; eventos persistidos por cada servicio | Suite aprobada; corregida presentación de centavos de números JSON |
 | Base de datos | QMYSQL y servicios persistentes; instalador completo con ocho tablas, hashes e INSERT actualizados | El último ajuste visual no requiere migración ni reinstalación |
 | Contraseñas | Login, registro, semillas y edición propia/administrativa usan PBKDF2-HMAC-SHA-256 | Sin pendientes del módulo aprobado |
 
-Los módulos funcionales del alcance acordado ya están implementados. El 30/11/2026 el propietario informó que hizo sus pruebas y que aparentemente está terminado; pidió documentar ahora y dejar las pruebas restantes del asistente para una futura respuesta. Esto no equivale a certificar una revisión integral terminada. La última mejora visual tiene comprobaciones parciales registradas en 02; no se ejecutan pruebas adicionales en esta entrega documental.
+Los módulos funcionales del alcance acordado están implementados. Después del aplazamiento documental, el propietario autorizó la revisión final el 30/11/2026. Se completó con 57 casos de prueba en diez suites, cero fallos en sus ejecuciones finales, revisión de capturas y compilación de la aplicación en ambos builds. Se corrigieron centavos en el detalle de actividad y el desbordamiento horizontal de mensajes largos de apelación. La evidencia y los límites están en la sección final de 02; esto no es una garantía de ausencia de defectos en entornos no probados.
 
 ## 5. Recorridos finales
 
@@ -112,8 +112,8 @@ El PDF tiene un único RNF. Los criterios adicionales de pruebas, legibilidad, e
 
 1. No reiniciar la integración: acceso, registro, perfil/foto, simulador, historial, amortización/PDF, comparador, clientes, administradores, apelaciones y actividad ya cuentan con implementación real.
 2. Último avance: formato de detalles de actividad, contenido de Acerca de, apelaciones y Mi cuenta; Enter confirma el folio y los botones de actualización muestran un icono. Consultar 01 para presentación y 02 para comportamiento/evidencia.
-3. La tarea del 30/11/2026 es documental. Conservar el código actual; no iniciar pruebas, recompilar ni operar MySQL en esta entrega.
-4. En una futura respuesta, retomar las comprobaciones pendientes descritas al final de 02. Presentar el alcance y el nivel de Astra recomendado antes de ampliar a una revisión integral o a otro módulo; no pedir de nuevo autorización para el trabajo ya aprobado.
+3. La revisión final solicitada posteriormente ya se realizó. No repetir automáticamente las pruebas aplazadas de la entrega documental: consultar primero el cierre y resultados de 02.
+4. No queda un módulo de implementación pendiente dentro del alcance aprobado. Para cambios nuevos, defectos que reporte el propietario o preparación adicional de entrega, delimitar el trabajo y recomendar el nivel de Astra pertinente; no ampliar funcionalidades por iniciativa.
 5. Mantener la actualización manual del comparador tras su primera carga y sus nombres sin IDs visibles. El icono cambia la presentación del botón, no la política de recarga.
 6. Registrar qué se ejecutó, resultados, incidencias y límites. Los resultados históricos no certifican automáticamente cada cambio posterior.
 

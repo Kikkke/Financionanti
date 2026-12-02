@@ -1,7 +1,7 @@
 # Backend C++ — contrato de implementación y validación
 
 Consolidación: 25/11/2026. Actualizado: 30/11/2026. Alcance local, no API web. Referencias: [00](00_SISTEMA_Y_REQUERIMIENTOS.md), [frontend](01_FRONTEND.md), [SQL](03_BASE_DE_DATOS.md), [acuerdos](04_ACUERDOS_DE_TRABAJO.md).
-Este archivo distingue el contrato futuro de las entregas documentadas al final. Acceso, perfil propio, simulador, historial, amortización/PDF, comparador y gestión de clientes/administradores ya tienen servicios persistentes. Envío y resolución de apelaciones también están integrados. La lectura de actividad también está integrada; queda la revisión integral final. Las correcciones aprobadas en 00 prevalecen sobre el texto original del PDF.
+Este archivo distingue el contrato de las entregas documentadas al final. Acceso, perfil propio, simulador, historial, amortización/PDF, comparador, gestión de clientes/administradores, apelaciones y actividad están integrados. La revisión final autorizada el 30/11/2026 está completada con la evidencia y límites de la última sección. Las correcciones aprobadas en 00 prevalecen sobre el texto original del PDF.
 
 ## 1. Organización de código propuesta
 
@@ -199,7 +199,7 @@ El usuario pidió esquema sin UNIQUE/CHECK/DEFAULT/índices auxiliares. Por tant
 
 ## 14. Plan de entrega y pruebas
 
-Las fases siguientes describen el orden de implementación seguido; no son módulos todavía por iniciar. Los servicios están integrados. La revisión integral y las comprobaciones restantes de la última mejora visual se aplazan por petición del propietario del 30/11/2026; consultar la sección final. La matriz es un contrato de aceptación, no un registro de ejecuciones.
+Las fases siguientes describen el orden de implementación seguido; no son módulos todavía por iniciar. Los servicios están integrados. La revisión final, aplazada durante la entrega documental, se completó tras la autorización posterior del propietario; consultar la última sección. La matriz es un contrato de aceptación, no un registro de ejecuciones.
 
 Fase 1: conectar QMYSQL en base nueva de pruebas; validar esquema, FK e inserts; ninguna cuenta accede con hash NULL.
 Fase 2: PBKDF2, validadores, bootstrap de contraseñas, registro/login/rol/folio/estado/salir; aceptar términos sin falsear datos iniciales.
@@ -448,3 +448,42 @@ Por instrucción del propietario, el 30/11/2026 se detuvo la continuación de pr
 6. Informar resultados y corregir los defectos comprobados dentro del alcance autorizado. Para una revisión integral más amplia, delimitar el plan y el nivel recomendado con el usuario; no declarar todo el sistema certificado a partir de una sola suite.
 
 Ejecutar pruebas de persistencia únicamente en la base aislada y comprobar su identidad antes de escribir. La base de pruebas reutilizada contiene registros de suites anteriores: las aserciones de conteos de instalación requieren una instalación aislada apropiada, no borrar la base principal para hacerlas pasar.
+
+## Revisión final completada — 30/11/2026
+
+El propietario autorizó retomar la revisión final; se recomendó Astra muy alto. Se revisaron las comprobaciones aplazadas, se compilaron las suites actuales y se ejecutaron secuencialmente sobre `financionantimex_pruebas_acceso_20261126`. Se corrigieron los defectos encontrados y se repitieron las comprobaciones afectadas.
+
+### Resultados finales
+
+| Suite | Casos de prueba | Resultados QtTest, incluyendo inicio/cierre | Fallos finales |
+|---|---:|---:|---:|
+| Acceso, registro y perfil | 10 | 12 | 0 |
+| Simulador | 4 | 6 | 0 |
+| Historial | 4 | 6 | 0 |
+| Amortización y PDF | 5 | 7 | 0 |
+| Comparador | 5 | 7 | 0 |
+| Clientes | 6 | 8 | 0 |
+| Administradores | 6 | 8 | 0 |
+| Apelaciones | 7 | 9 | 0 |
+| Actividad | 5 | 7 | 0 |
+| Presentación | 5 | 7 | 0 |
+| **Total** | **57** | **77** | **0** |
+
+Informes locales en `build-codex/final-acceso.txt` y `build-codex/final-Pruebas*.txt`. No se ejecutó `esquemaYSemillas` sobre la base reutilizada porque exige exactamente los conteos de instalación; las doce cuentas iniciales sí se autenticaron mediante `accesoSemillas`. La instalación del script mantiene su evidencia previa; no se reinstaló para esta revisión.
+
+Cobertura: validaciones, hashes y términos, registro y persistencia, roles y folios, cancelación/cierre/reingreso, edición y foto, límites del motor y rollback, propiedad y eliminación lógica, cuotas y PDF de hasta 480 meses, comparador manual y empates, administración y auditoría, concurrencia de apelaciones, filtros/paginación/seguridad del detalle y teclado. Se consultaron capturas nativas de las áreas afectadas, descritas en 01.
+
+### Correcciones realizadas
+
+1. `DetalleActividad.h`: un valor numérico JSON se convertía a texto con cero decimales antes de formatearse como dinero. Se conserva su precisión hasta aplicar el formato monetario; tasas admiten representación numérica o textual. La regresión comprueba centavos, 480 cuotas completas y ausencia de instantáneas comparables.
+2. `GestionApelaciones.cpp`: las etiquetas de solicitud/respuesta no ajustaban palabras de longitud extrema. Se utiliza `DocumentoLectura` con escape HTML, ajuste por carácter cuando hace falta y enlaces externos deshabilitados. La prueba nueva comprueba solicitud de 2000 caracteres sin espacios, respuesta larga con marcado literal y ausencia de barra horizontal.
+3. Las pruebas antiguas de acceso usaban esperas fijas de 100 ms y asumían que una pantalla y sus hijos ya estaban habilitados/eliminados. Se esperan las condiciones reales de carga y eliminación diferida; no se modificó el cierre de sesión de la aplicación para adaptar la prueba.
+4. La prueba de búsqueda de actividad contaba un nombre de simulación reutilizado por ejecuciones anteriores. Ahora delimita el actor sintético de la ejecución y comprueba el ID del evento encontrado. No se borraron datos para forzar el resultado ni se debilitó la búsqueda del servicio.
+
+Se conservan seis avisos de QtTest de evento de teclado no aceptado: cuatro en confirmaciones de fichas y dos en resolución de apelaciones. Corresponden al envío sintético de liberación de Enter cuando la pulsación ya deshabilitó el diálogo para la operación asíncrona. Las aserciones verifican la autorización, resultado y ausencia de doble activación; no hubo fallos asociados. No afirmar «cero advertencias».
+
+### Compilación, entorno y límites
+
+Aplicación compilada correctamente en `build-codex` con MinGW 15.1 y en `build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug` con el kit MinGW 13.1 configurado en Qt Creator. Después de la última corrección se recompilaron la aplicación y las pruebas afectadas. El ejecutable final de Qt Creator pasó `--comprobar-bd`, con código 0 y mensaje de conexión/lectura correctas, usando exclusivamente la configuración de pruebas. Informe `final-conexion-creator.txt` y log `compilacion-final-creator.txt` en `build-codex`.
+
+No se alteró la base principal, el instalador ni sus INSERT. No se cerraron procesos del usuario por fuerza. La revisión cubre el alcance académico local y los casos descritos; no es una certificación de seguridad para despliegue público, una prueba de carga masiva ni una validación de otros sistemas operativos/equipos. No quedan fallos reproducidos sin corregir en las comprobaciones ejecutadas; nuevas incidencias o funciones requieren su alcance correspondiente.

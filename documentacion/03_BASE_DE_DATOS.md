@@ -497,3 +497,11 @@ Actividad continúa leyendo `antes` y `despues` almacenados en el evento; la nue
 En esta entrega se actualizaron únicamente los cinco Markdown. No se conectó a MySQL ni se ejecutaron escrituras, pruebas de persistencia o reinstalaciones. La evidencia previa y la lista de comprobaciones aplazadas están en 02.
 
 Se conserva el acuerdo de instalación: si posteriormente se autorizan cambios a datos iniciales, modificar directamente los INSERT del script existente y dejarlo ejecutable completo. La autorización histórica para que el propietario recreara su base no es una orden para borrarla en cada módulo. No reproducir contraseñas de administradores ni de conexión en documentación; conservar configuración privada y hashes donde corresponde.
+
+## Revisión final en base aislada — 30/11/2026
+
+Tras la nueva autorización, se ejecutaron las suites de integración y persistencia únicamente en `financionantimex_pruebas_acceso_20261126`, validada por las suites antes de escribir. Las cuentas, simulaciones, suspensiones y eventos sintéticos permanecen en esa base de pruebas; los triggers de fallo se retiran en sus recorridos de prueba. No se borró, reinstaló ni modificó la base principal y no cambió `Financionanti.sql`.
+
+Se comprobaron operaciones transaccionales, rollback, permisos, concurrencia de apelaciones, acceso de las cuentas iniciales y consulta QMYSQL desde el ejecutable final de Qt Creator. La aserción de conteos exactos de instalación se excluyó de esta base reutilizada; no se presenta como una instalación nueva. Resultados completos en 02.
+
+Las dos correcciones finales son de presentación: conservar centavos de números JSON al mostrar actividad y ajustar textos largos en apelaciones. No requieren migración ni volver a ejecutar el script.

@@ -1,0 +1,111 @@
+# 17 · Mapa de cobertura de archivos
+
+Este inventario enlaza **80 archivos propios de código, pruebas, SQL, construcción y recursos de controles** de la aplicación con su explicación. No incluye binarios, archivos generados por Qt, configuraciones privadas ni imágenes PNG como si fueran código.
+
+Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y bloques de trabajo. Las instrucciones repetidas de maquetación y los valores de semilla se explican por su patrón; no se duplica todo el código fuente dentro de los Markdown.
+
+| Archivo de la aplicación | Guía principal | Contenido cubierto |
+|---|---|---|
+| [Acceso.cpp](../../Acceso.cpp) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
+| [Acceso.h](../../Acceso.h) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
+| [ActividadAdministrativa.cpp](../../ActividadAdministrativa.cpp) | [12-actividad-administrativa](12-actividad-administrativa.md) | Consulta, paginación, filtrado de JSON y presentación |
+| [ActividadAdministrativa.h](../../ActividadAdministrativa.h) | [12-actividad-administrativa](12-actividad-administrativa.md) | Consulta, paginación, filtrado de JSON y presentación |
+| [Amortizacion.cpp](../../Amortizacion.cpp) | [07-amortizacion-pdf](07-amortizacion-pdf.md) | Integridad de lectura, detalle y documento PDF |
+| [Amortizacion.h](../../Amortizacion.h) | [07-amortizacion-pdf](07-amortizacion-pdf.md) | Integridad de lectura, detalle y documento PDF |
+| [assets/controles/abajo.xpm](../../assets/controles/abajo.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/aceptado.xpm](../../assets/controles/aceptado.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/arriba.xpm](../../assets/controles/arriba.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/derecha.xpm](../../assets/controles/derecha.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/izquierda.xpm](../../assets/controles/izquierda.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [AvatarUsuario.h](../../AvatarUsuario.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
+| [bd/Financionanti.sql](../../bd/Financionanti.sql) | [15-base-de-datos](15-base-de-datos.md) | Cada tabla, columna, relación y grupo de INSERT |
+| [CampoContrasena.h](../../CampoContrasena.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [CampoNacimiento.h](../../CampoNacimiento.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [CamposNombre.h](../../CamposNombre.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [CMakeLists.txt](../../CMakeLists.txt) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
+| [ComparadorSimulaciones.cpp](../../ComparadorSimulaciones.cpp) | [08-comparador](08-comparador.md) | Lectura conjunta, selección, estados y criterios |
+| [ComparadorSimulaciones.h](../../ComparadorSimulaciones.h) | [08-comparador](08-comparador.md) | Lectura conjunta, selección, estados y criterios |
+| [ConexionBD.cpp](../../ConexionBD.cpp) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
+| [ConexionBD.h](../../ConexionBD.h) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
+| [ContenidoAyuda.h](../../ContenidoAyuda.h) | [13-ayuda](13-ayuda.md) | Textos, temas, glosario, iconos y navegación interna |
+| [controles.qrc](../../controles.qrc) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [DetalleActividad.h](../../DetalleActividad.h) | [12-actividad-administrativa](12-actividad-administrativa.md) | Consulta, paginación, filtrado de JSON y presentación |
+| [EditarPerfil.h](../../EditarPerfil.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
+| [FiltrosClientes.h](../../FiltrosClientes.h) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros |
+| [FondoAcceso.h](../../FondoAcceso.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [FotoPerfil.h](../../FotoPerfil.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
+| [GestionAdministradores.cpp](../../GestionAdministradores.cpp) | [10-gestion-administradores](10-gestion-administradores.md) | Altas, bajas, revisiones, folios y diálogos |
+| [GestionAdministradores.h](../../GestionAdministradores.h) | [10-gestion-administradores](10-gestion-administradores.md) | Altas, bajas, revisiones, folios y diálogos |
+| [GestionApelaciones.cpp](../../GestionApelaciones.cpp) | [11-apelaciones](11-apelaciones.md) | Episodios, solicitud, resolución e interfaz |
+| [GestionApelaciones.h](../../GestionApelaciones.h) | [11-apelaciones](11-apelaciones.md) | Episodios, solicitud, resolución e interfaz |
+| [GestionClientes.cpp](../../GestionClientes.cpp) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros |
+| [GestionClientes.h](../../GestionClientes.h) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros |
+| [HistorialSimulaciones.cpp](../../HistorialSimulaciones.cpp) | [06-historial](06-historial.md) | Listado, propiedad, ordenación y baja lógica |
+| [HistorialSimulaciones.h](../../HistorialSimulaciones.h) | [06-historial](06-historial.md) | Listado, propiedad, ordenación y baja lógica |
+| [main.cpp](../../main.cpp) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
+| [MarcaFinancionanti.h](../../MarcaFinancionanti.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [PanelAdministrador.h](../../PanelAdministrador.h) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |
+| [PanelPrincipal.cpp](../../PanelPrincipal.cpp) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |
+| [PanelPrincipal.h](../../PanelPrincipal.h) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |
+| [PantallaAyuda.h](../../PantallaAyuda.h) | [13-ayuda](13-ayuda.md) | Textos, temas, glosario, iconos y navegación interna |
+| [PantallaLogin.cpp](../../PantallaLogin.cpp) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
+| [PantallaLogin.h](../../PantallaLogin.h) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
+| [PantallaRegistro.cpp](../../PantallaRegistro.cpp) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
+| [PantallaRegistro.h](../../PantallaRegistro.h) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
+| [Perfil.cpp](../../Perfil.cpp) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
+| [Presentacion.h](../../Presentacion.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [pruebas/PruebasAcceso.cpp](../../pruebas/PruebasAcceso.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasActividad.cpp](../../pruebas/PruebasActividad.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasAdministradores.cpp](../../pruebas/PruebasAdministradores.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasAmortizacion.cpp](../../pruebas/PruebasAmortizacion.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasApelaciones.cpp](../../pruebas/PruebasApelaciones.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasClientes.cpp](../../pruebas/PruebasClientes.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasComparador.cpp](../../pruebas/PruebasComparador.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasHistorial.cpp](../../pruebas/PruebasHistorial.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasPresentacion.cpp](../../pruebas/PruebasPresentacion.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [pruebas/PruebasSimulador.cpp](../../pruebas/PruebasSimulador.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
+| [SelectorDesplegable.h](../../SelectorDesplegable.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [ServicioActividad.cpp](../../ServicioActividad.cpp) | [12-actividad-administrativa](12-actividad-administrativa.md) | Consulta, paginación, filtrado de JSON y presentación |
+| [ServicioActividad.h](../../ServicioActividad.h) | [12-actividad-administrativa](12-actividad-administrativa.md) | Consulta, paginación, filtrado de JSON y presentación |
+| [ServicioAdministradores.cpp](../../ServicioAdministradores.cpp) | [10-gestion-administradores](10-gestion-administradores.md) | Altas, bajas, revisiones, folios y diálogos |
+| [ServicioAdministradores.h](../../ServicioAdministradores.h) | [10-gestion-administradores](10-gestion-administradores.md) | Altas, bajas, revisiones, folios y diálogos |
+| [ServicioApelaciones.cpp](../../ServicioApelaciones.cpp) | [11-apelaciones](11-apelaciones.md) | Episodios, solicitud, resolución e interfaz |
+| [ServicioApelaciones.h](../../ServicioApelaciones.h) | [11-apelaciones](11-apelaciones.md) | Episodios, solicitud, resolución e interfaz |
+| [ServicioClientes.cpp](../../ServicioClientes.cpp) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros |
+| [ServicioClientes.h](../../ServicioClientes.h) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros |
+| [ServicioComparador.cpp](../../ServicioComparador.cpp) | [08-comparador](08-comparador.md) | Lectura conjunta, selección, estados y criterios |
+| [ServicioComparador.h](../../ServicioComparador.h) | [08-comparador](08-comparador.md) | Lectura conjunta, selección, estados y criterios |
+| [ServicioHistorial.cpp](../../ServicioHistorial.cpp) | [06-historial](06-historial.md) | Listado, propiedad, ordenación y baja lógica |
+| [ServicioHistorial.h](../../ServicioHistorial.h) | [06-historial](06-historial.md) | Listado, propiedad, ordenación y baja lógica |
+| [Simulador.cpp](../../Simulador.cpp) | [05-simulador](05-simulador.md) | Tipos, validación, fórmula y persistencia de cuotas |
+| [Simulador.h](../../Simulador.h) | [05-simulador](05-simulador.md) | Tipos, validación, fórmula y persistencia de cuotas |
+| [TareaAcceso.h](../../TareaAcceso.h) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
+| [Tema.h](../../Tema.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [TerminosRegistro.h](../../TerminosRegistro.h) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
+| [VentanaAcceso.cpp](../../VentanaAcceso.cpp) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |
+| [VentanaAcceso.h](../../VentanaAcceso.h) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |
+| [VentanaAmortizacion.cpp](../../VentanaAmortizacion.cpp) | [07-amortizacion-pdf](07-amortizacion-pdf.md) | Integridad de lectura, detalle y documento PDF |
+| [VentanaAmortizacion.h](../../VentanaAmortizacion.h) | [07-amortizacion-pdf](07-amortizacion-pdf.md) | Integridad de lectura, detalle y documento PDF |
+
+## Bloques compartidos entre guías
+
+- **PanelPrincipal.cpp:** navegación/auxiliares en 03; formulario, lambdas y EstadoCalculo en 05; PerfilCuenta y actualización de identidad en 03/04.
+- **Acceso.h:** tipos comunes y servicio en 02; implementación de actualizarPerfil/guardarFoto en 04.
+- **Amortizacion.h:** contrato y lectores en 07; razones y usos de friend en 18.
+- **PantallaAyuda.h:** IconoTema, RejillaTemas y PantallaAyuda completos en 13.
+- **Presentacion.h:** icono, teclado, escape, HTML y lectura en 14; uso del formato de auditoría en 12.
+- **CMakeLists.txt:** todos los objetivos y configuración repetida de pruebas en 01; significado de cada suite en 16.
+- **Assets PNG y referencias:** función de cada grupo en 14. No contienen métodos C++.
+- **Documentos generales anteriores:** sistema/requisitos, frontend, backend, base de datos y acuerdos siguen siendo la documentación de proyecto; no son ejecutables.
+
+## Material nuevo de exposición, fuera de la aplicación
+
+| Archivo | Explicación |
+|---|---|
+| [ejemplo-poo/FinancionantiPOO.h](ejemplo-poo/FinancionantiPOO.h) | Cinco clases, validaciones, cálculos, funciones virtuales y amistad: recorrido completo en expo-poo. |
+| [ejemplo-poo/FinancionantiPOO.cpp](ejemplo-poo/FinancionantiPOO.cpp) | Captura, main, apuntadores, comparación y salida: recorrido completo en expo-poo. |
+| [expo-poo.md](expo-poo.md) | Exposición principal independiente de Qt, diagrama, guion y preguntas. |
+| [18-poo-en-la-aplicacion.md](18-poo-en-la-aplicacion.md) | Evidencias de POO en las fuentes originales; distingue lo implementado del ejemplo didáctico. |
+
+Estos dos nuevos fuentes de consola no se añaden a CMake, no incluyen archivos funcionales del programa y no acceden a MySQL.
+
