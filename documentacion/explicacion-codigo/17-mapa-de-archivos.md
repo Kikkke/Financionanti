@@ -102,10 +102,19 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 
 | Archivo | Explicación |
 |---|---|
-| [ejemplo-poo/FinancionantiPOO.h](ejemplo-poo/FinancionantiPOO.h) | Cinco clases, validaciones, cálculos, funciones virtuales y amistad: recorrido completo en expo-poo. |
-| [ejemplo-poo/FinancionantiPOO.cpp](ejemplo-poo/FinancionantiPOO.cpp) | Captura, main, apuntadores, comparación y salida: recorrido completo en expo-poo. |
+| [ejemplo-poo/FinancionantiPOO.h](ejemplo-poo/FinancionantiPOO.h) | Cabecera de entrada que incluye el modelo del diagrama. |
+| [ejemplo-poo/Usuario.h](ejemplo-poo/Usuario.h) | Base abstracta, identidad, perfil y contrato de rol/permisos. |
+| [ejemplo-poo/Cliente.h](ejemplo-poo/Cliente.h) | Especialización de usuario, historial y creación de simulaciones. |
+| [ejemplo-poo/Administrador.h](ejemplo-poo/Administrador.h) | Especialización de usuario, folio ficticio y gestión de objetos. |
+| [ejemplo-poo/Prestamo.h](ejemplo-poo/Prestamo.h) | Condiciones financieras privadas y validación. |
+| [ejemplo-poo/Cuota.h](ejemplo-poo/Cuota.h) | Datos privados de cada pago y consultas públicas. |
+| [ejemplo-poo/CalculadoraPrestamos.h](ejemplo-poo/CalculadoraPrestamos.h) | Amistad con Prestamo y Cuota, mensualidad, amortización y sumas. |
+| [ejemplo-poo/Simulacion.h](ejemplo-poo/Simulacion.h) | Composición de condiciones/cuotas y estado de los resultados. |
+| [ejemplo-poo/Historial.h](ejemplo-poo/Historial.h) | Arreglo de referencias, consultas, búsqueda y eliminación lógica. |
+| [ejemplo-poo/Comparador.h](ejemplo-poo/Comparador.h) | Selección de simulaciones y comparación por criterios. |
+| [ejemplo-poo/README.md](ejemplo-poo/README.md) | Explicación de cada atributo y método de las diez cabeceras. |
 | [expo-poo.md](expo-poo.md) | Exposición principal independiente de Qt, diagrama, guion y preguntas. |
 | [18-poo-en-la-aplicacion.md](18-poo-en-la-aplicacion.md) | Evidencias de POO en las fuentes originales; distingue lo implementado del ejemplo didáctico. |
 
-Estos dos nuevos fuentes de consola no se añaden a CMake, no incluyen archivos funcionales del programa y no acceden a MySQL.
+Estas diez cabeceras no se añaden a CMake, no incluyen archivos funcionales del programa y no acceden a MySQL. El ejemplo anterior se sustituyó; no hay archivo `.cpp` ni `main` en el material actual de exposición.
 

@@ -1,281 +1,236 @@
-# Exposición de POO · Modelo de préstamos sin Qt
+# Exposición de POO: clases principales del diagrama
 
-La exposición principal utiliza un **programa de consola independiente**, creado como complemento didáctico de FinancionantiMex. Demuestra abstracción, encapsulamiento, herencia, polimorfismo y amistad mediante lógica de préstamos, sin depender de QWidget ni de MySQL.
+Actualizado el **2 de diciembre de 2026**. Este material sustituye el ejemplo anterior de `PrestamoSinIntereses` y `PrestamoTasaFija`. Ahora utiliza la estructura del diagrama proporcionado: **Usuario es la base abstracta de Cliente y Administrador; Prestamo es una clase concreta de condiciones financieras**.
 
-**La aplicación original conserva sus archivos y comportamiento.** Este modelo nuevo no forma parte de su compilación y no es una jerarquía que ya existiera en ella. Las evidencias de POO de la aplicación real se conservan en [18 · POO en la aplicación](18-poo-en-la-aplicacion.md).
+Fuente de las clases y relaciones: [diagrama PDF proporcionado](C:/Users/kikkk/Downloads/FinancienantiMex_Diagrama_de_clases.drawio-1.pdf), página única. Las simplificaciones y amistades añadidas para la exposición se detallan más adelante.
 
-## Archivos para abrir durante la exposición
+Se entregan **solo cabeceras `.h` como código**, con los métodos completos dentro de cada clase. No hay `.cpp`, `main`, entrada por teclado, interfaz Qt ni conexión MySQL. Un futuro `.cpp` solo tendría que crear objetos, llamar a sus métodos y mostrar resultados. La lógica ya está en las cabeceras.
 
-- [Guía detallada del ejemplo de POO](ejemplo-poo/README.md): explicación paso a paso de encapsulamiento, herencia, abstracción, polimorfismo y amistad, con accesos permitidos/prohibidos y preguntas para estudiar.
-- [FinancionantiPOO.h](ejemplo-poo/FinancionantiPOO.h): clases, atributos, constructores, cálculos y relaciones. No contiene cin ni cout.
-- [FinancionantiPOO.cpp](ejemplo-poo/FinancionantiPOO.cpp): main, captura, creación de objetos, llamadas e impresión.
+La sintaxis sigue el [chat de ejercicios de referencia](chatgpt-conversation://6add47d0-afa4-83e8-a536-49783fc6e3e3): guardas `#ifndef`, `#define`, `#endif`, `using namespace std`, asignaciones con `this->`, arreglos sencillos, constructores, `virtual`, `override` y `friend`.
 
-Se siguió la organización de tu [ejercicio de referencia](chatgpt-conversation://6add47d0-afa4-83e8-a536-49783fc6e3e3): guardas ifndef/define/endif, using namespace std, this->, métodos completos dentro de las clases, arreglo sencillo de apuntadores y destructor virtual.
+**FinancionantiMex no fue modificado.** Este modelo independiente interpreta las clases principales del diagrama para la exposición; no describe una refactorización de la aplicación. La explicación del código real sigue en [18 · POO en la aplicación](18-poo-en-la-aplicacion.md) y en los documentos de cada módulo.
 
-Nivel recomendado para preparar y revisar la exposición: **Astra muy alto**. Para practicar el guion revisado: **medio**.
+Recomendación: **Astra muy alto** para revisar o modificar el modelo; **medio** para practicar el guion una vez comprendido.
 
-## 1. Presentación inicial
+## 1. Qué abrir y en qué orden
 
-> Nuestro sistema trabaja con clientes y simulaciones de préstamos. Para explicar sus conceptos de programación orientada a objetos preparamos este modelo de consola del mismo problema. Aquí podemos ver clases y cálculos directamente. Una clase abstracta define un préstamo y sus hijas calculan la mensualidad de maneras diferentes. Un comparador colabora con datos privados mediante friend.
+La [guía detallada](ejemplo-poo/README.md) explica todos los atributos y métodos de las nuevas cabeceras. Para exponer, sigue este orden:
 
-Se compara el mismo monto y plazo en una opción sin intereses y otra de tasa nominal anual fija. La primera es una referencia educativa, no una oferta. No se inventan seguros o comisiones que el sistema original no calcula.
+| Archivo | Qué debes señalar |
+|---|---|
+| [Usuario.h](ejemplo-poo/Usuario.h) | Base abstracta, estado protegido, validaciones y operaciones virtuales puras. |
+| [Cliente.h](ejemplo-poo/Cliente.h) | Herencia pública, `override`, permisos y creación de simulaciones. |
+| [Administrador.h](ejemplo-poo/Administrador.h) | Segunda especialización, permisos distintos y gestión de objetos. |
+| [Prestamo.h](ejemplo-poo/Prestamo.h) | Condiciones privadas y primera concesión de amistad. |
+| [Cuota.h](ejemplo-poo/Cuota.h) | Datos privados de cada pago y segunda concesión de amistad. |
+| [CalculadoraPrestamos.h](ejemplo-poo/CalculadoraPrestamos.h) | Uso real de ambas amistades y cálculo de cuotas. |
+| [Simulacion.h](ejemplo-poo/Simulacion.h) | Composición: un préstamo y un arreglo de cuotas dentro del objeto. |
+| [Historial.h](ejemplo-poo/Historial.h) | Asociación con simulaciones existentes, búsqueda y eliminación lógica. |
+| [Comparador.h](ejemplo-poo/Comparador.h) | Asociación al historial y comparación de dos opciones. |
+| [FinancionantiPOO.h](ejemplo-poo/FinancionantiPOO.h) | Punto de inclusión de todo el modelo; no declara otra clase. |
 
-## 2. Las cinco clases
+## 2. Correspondencia con el diagrama y alcance
 
-| Clase | Responsabilidad | Relación |
-|---|---|---|
-| Cliente | Conserva el nombre del titular. | Concede amistad al comparador. |
-| Prestamo | Define nombre, monto, meses y operaciones comunes. | Base abstracta; concede amistad al comparador. |
-| PrestamoSinIntereses | Calcula monto dividido entre meses. | Hereda de Prestamo. |
-| PrestamoTasaFija | Calcula mensualidad con tasa nominal anual fija. | Hereda de Prestamo y conserva su tasa privada. |
-| ComparadorPrestamos | Identifica titular/plan y compara totales. | Amiga de Cliente y Prestamo; no hereda de ellas. |
+Se conservan las nueve clases principales indicadas en la tabla y sus responsabilidades. No se implementan `ConexionBD`, `Sesion`, `Apelacion`, `EventoAdministrativo`, `BitacoraAdministrativa` ni `ReporteAmortizacion`: quedan fuera de esta muestra centrada en la POO del dominio. Tampoco hay métodos vacíos que aparenten consultar una base de datos o exportar un PDF.
+
+Las siguientes son adaptaciones explícitas respecto del diagrama:
+
+| Diagrama | Cabeceras de exposición |
+|---|---|
+| `Usuario` abstracto con rol y conjunto de permisos. | `obtenerRol()` virtual puro y `obtenerPermisos(Permiso)` virtual puro que responde sí/no para un permiso concreto. |
+| Identidad, fechas, foto y contraseña del usuario. | Se conserva identidad y correo. Se omiten autenticación, contraseña, fechas, mayoría de edad y foto: pertenecen a otras responsabilidades que no se reproducen aquí. |
+| `actualizarPerfil(datos)` con `DatosPerfil`. | Cuatro argumentos de texto para evitar otra estructura auxiliar; rechaza valores inválidos o idénticos. |
+| Cliente asociado a su historial. | Cliente contiene un `Historial`; este conserva `idCliente` en vez de una referencia de vuelta para evitar dependencias circulares. |
+| Colecciones de simulaciones y cuotas. | Diez referencias a simulaciones mediante apuntadores y un arreglo de hasta 480 cuotas. El límite de diez es didáctico. |
+| Identificadores asignados al guardar. | Se reciben identificadores positivos para trabajar sin base de datos. |
+| Fechas de simulación y eliminación. | Se omiten fechas y se conserva `eliminada` como estado booleano. |
+| Folio recuperable bajo autorización. | `folioProtegido` es texto ficticio privado; solo demuestra acceso restringido y comparación. No cifra ni autentica. |
+| Listas, altas de administradores, apelaciones y auditoría. | Se omiten; Administrador conserva cambio de estado del cliente, edición y eliminación de simulaciones. |
+| Relaciones de consulta y generación. | Se añaden permisos `friend` explícitos para demostrar amistad. El diagrama no los declara literalmente. |
+
+`Historial::ordenarSimulaciones` no se reproduce; se conserva consulta, búsqueda, obtención individual y eliminación. `Simulacion::obtenerCuotas` se expresa como `obtenerCantidadCuotas()` y `obtenerCuota(indice)` para recorrer el arreglo sin permitir modificarlo desde fuera.
+
+## 3. Relaciones que vas a explicar
 
 ```mermaid
 classDiagram
-    class Cliente {
-        -string nombre
-        +Cliente(string nombre)
-    }
-    class Prestamo {
+    class Usuario {
         <<abstract>>
-        -string nombre
-        #double monto
-        #int meses
-        +calcularMensualidad() double
-        +obtenerTipo() string
-        +obtenerMonto() double
-        +obtenerMeses() int
-        +calcularTotal() double
-        +calcularIntereses() double
+        #int idUsuario
+        #string nombres
+        +obtenerRol() RolUsuario
+        +obtenerPermisos(permiso) bool
+        +obtenerResumen() string
     }
-    class PrestamoSinIntereses {
-        +calcularMensualidad() double
-        +obtenerTipo() string
-    }
-    class PrestamoTasaFija {
-        -double tasaAnual
-        +calcularMensualidad() double
-        +obtenerTipo() string
-    }
-    class ComparadorPrestamos {
-        +identificar(cliente, prestamo) string
-        +menorTotal(a, b) string
-    }
-    Prestamo <|-- PrestamoSinIntereses
-    Prestamo <|-- PrestamoTasaFija
-    Cliente ..> ComparadorPrestamos : concede amistad
-    Prestamo ..> ComparadorPrestamos : concede amistad
+    Usuario <|-- Cliente
+    Usuario <|-- Administrador
+    Cliente *-- Historial : contiene
+    Historial o-- Simulacion : referencias existentes
+    Simulacion *-- Prestamo : condiciones
+    Simulacion *-- Cuota : arreglo de cuotas
+    Simulacion ..> CalculadoraPrestamos : solicita calculo
+    Prestamo ..> CalculadoraPrestamos : concede friend
+    Cuota ..> CalculadoraPrestamos : concede friend
+    Cliente ..> Administrador : concede friend
+    Simulacion ..> Historial : concede friend
+    Comparador --> Historial : consulta
+    Comparador --> Simulacion : dos opciones
 ```
 
-+ significa público, − privado y # protegido. Las flechas discontinuas representan permisos de amistad, no herencia.
+Este esquema representa **las cabeceras entregadas**, con las adaptaciones anteriores. La flecha triangular indica herencia; el rombo lleno indica composición; el rombo vacío indica referencias a objetos independientes. Las flechas de amistad señalan al destinatario del permiso.
 
-## 3. Abstracción: lo esencial de un préstamo
+## 4. Abstracción
 
-Prestamo recoge nombre, monto, duración, mensualidad, intereses y total. No incluye botones, SQL o fotografías.
-
-En el .h aparecen:
+Abstraer es representar los datos y las operaciones relevantes del problema. `Usuario` reúne identidad y perfil, pero deja que cada clase concreta determine su rol y permisos:
 
 ```cpp
-virtual double calcularMensualidad() const = 0;
-virtual string obtenerTipo() const = 0;
+virtual RolUsuario obtenerRol() const = 0;
+virtual bool obtenerPermisos(Permiso permiso) const = 0;
 ```
 
-`= 0` declara funciones virtuales puras: la base exige que una hija concreta defina ese comportamiento. **No significa que devuelvan cero.** Prestamo es abstracta y no puede construirse directamente. Sí puede tener constructor, atributos, métodos completos y apuntadores que usen su tipo.
+`= 0` significa **función virtual pura**, no «devuelve cero». Por estas declaraciones no puede crearse directamente un objeto `Usuario`. Sí puede usarse un apuntador o referencia a esa base para trabajar con clientes y administradores.
 
-> Sabemos que cualquier préstamo debe calcular su mensualidad, pero la fórmula depende del tipo. La base declara la operación y las hijas la concretan.
+La clase abstracta tiene constructor, atributos y métodos completos. La abstracción es el principio; una clase abstracta es uno de los mecanismos para expresarlo.
 
-Abstracción como principio y clase abstracta no son sinónimos. La clase abstracta es el mecanismo que elegimos para expresar ese contrato.
+**Frase para exponer:** «Todos los usuarios tienen identidad, pero el rol y los permisos dependen del tipo de usuario; por eso esas operaciones se definen en las clases hijas».
 
-## 4. Encapsulamiento: datos y acceso controlado
+## 5. Herencia
 
-Cliente::nombre, Prestamo::nombre y PrestamoTasaFija::tasaAnual son privados. Main no puede leerlos directamente mediante un punto.
+```cpp
+class Cliente : public Usuario {
+    // ...
+};
+class Administrador : public Usuario {
+    // ...
+};
+```
 
-Monto y meses son protegidos en Prestamo: las hijas los usan para calcular, pero main consulta mediante obtenerMonto y obtenerMeses.
+Un cliente **es un** usuario y un administrador **es un** usuario. Reutilizan los atributos y métodos comunes, como `obtenerNombreCompleto` y `actualizarPerfil`. Cada hija tiene una sola base: herencia simple, organizada en una jerarquía con dos especializaciones.
 
-| Acceso | Quién puede usarlo directamente |
+En el constructor de Cliente:
+
+```cpp
+: Usuario(idUsuario, nombres, paterno, materno, correo), historial(idUsuario)
+```
+
+Primero se construye la parte `Usuario`, después los miembros del cliente y finalmente se ejecuta el cuerpo del constructor. El historial es un miembro propio; no es otra clase padre.
+
+**Frase para exponer:** «Usamos herencia para compartir identidad y perfil. No hacemos que Cliente herede de Prestamo, porque un cliente puede crear un préstamo, pero no es un préstamo».
+
+## 6. Polimorfismo
+
+Las hijas sobrescriben las operaciones con `override`. Cliente devuelve el rol CLIENTE y permite simular mientras está habilitado; Administrador devuelve ADMINISTRADOR y concede el permiso ADMINISTRAR.
+
+Este fragmento de estudio muestra cómo se utilizarían los objetos; no es un archivo `.cpp` entregado:
+
+```cpp
+Cliente cliente(1, "Ana", "Lopez", "Perez", "ana@example.com");
+Administrador administrador(2, "Luis", "Ruiz", "Diaz", "luis@example.com", "DEMO");
+Usuario* usuarios[2] = {&cliente, &administrador};
+
+bool primero = usuarios[0]->obtenerPermisos(Permiso::SIMULAR); // true
+bool segundo = usuarios[1]->obtenerPermisos(Permiso::SIMULAR); // false
+```
+
+La misma operación se resuelve según el **tipo real** del objeto. El tipo de los apuntadores es `Usuario*`, pero los objetos siguen siendo Cliente y Administrador. Eso es polimorfismo dinámico, independiente de Qt.
+
+`Usuario::obtenerResumen()` ya contiene una llamada polimórfica dentro del `.h`: invoca `obtenerRol()`. Su código común produce un resumen con «Cliente» o «Administrador» según el objeto. No es necesario que el propio `obtenerResumen` sea virtual para que su llamada interna sí lo sea.
+
+`override` comprueba que realmente se sobrescribe una virtual de la base. Sobrecargar sería utilizar el mismo nombre con distintos parámetros; no es lo que demuestra este ejemplo.
+
+## 7. Encapsulamiento
+
+Los atributos de `Prestamo`, `Cuota`, `Simulacion`, `Historial`, `Comparador` y los datos propios de las hijas son privados. La identidad de Usuario es protegida, como indica `#` en el diagrama.
+
+| Acceso | Uso |
 |---|---|
-| public | Main y otros consumidores del objeto. |
-| protected | La clase, sus derivadas conforme a las reglas de C++ y las amistades explícitas. |
-| private | La clase y sus amistades explícitas. Las hijas no reciben acceso privado directo por heredar. |
+| `public` | Operaciones que el código consumidor puede invocar. |
+| `protected` | La clase, sus amigas y las derivadas conforme a las reglas de C++. No es acceso público. |
+| `private` | La clase y sus amistades explícitas. No permite acceso directo a las hijas solo por heredar. |
 
-Los constructores validan texto no vacío, monto finito entre 1 y 10000000, plazo 1–480 y tasa finita 0–200. Si hay un dato inválido lanzan invalid_argument; main captura el error.
+`Prestamo` valida monto, tasa y plazo al construirse. No expone setters que permitan dejar el monto negativo. `Simulacion::obtenerCuota` verifica que haya resultados y que el índice sea válido, y devuelve una referencia constante.
 
-`this->monto = monto` distingue atributo y parámetro. `const` al final de un método expresa que no modifica el estado ordinario del objeto.
+`this->nombres = nombres` distingue el atributo del parámetro de igual nombre. Los métodos marcados `const` no modifican el estado ordinario del objeto a través de `this`.
 
-> Encapsular no es solo poner private: damos operaciones que respetan las reglas y evitamos cambios directos desde el exterior.
+**Frase para exponer:** «Encapsular no es solo ocultar atributos: ofrecemos operaciones controladas y validamos que el estado tenga sentido».
 
-## 5. Herencia: «es un préstamo»
+## 8. Hermandad o amistad: `friend` entre tres clases
 
-Las declaraciones reales son `class PrestamoSinIntereses : public Prestamo` y `class PrestamoTasaFija : public Prestamo`.
-
-Ambas hijas reutilizan monto, meses, validación inicial y métodos comunes. No duplican calcularTotal ni calcularIntereses.
-
-El constructor hijo llama al padre mediante su lista de inicialización:
+Las tres clases principales de esta demostración son **Prestamo, Cuota y CalculadoraPrestamos**. Tanto Prestamo como Cuota incluyen:
 
 ```cpp
-PrestamoSinIntereses(string nombre, double monto, int meses)
-    : Prestamo(nombre, monto, meses) {}
+friend class CalculadoraPrestamos;
 ```
 
-La base se construye primero. TasaFija además valida y almacena su propio atributo. Cada hija tiene herencia simple; las dos especializaciones forman una organización jerárquica.
+En `calcularMensualidad`, la calculadora lee directamente `prestamo.monto`, `prestamo.tasaAnual` y `prestamo.plazoMeses`, aunque son privados. En `generarAmortizacion` escribe `cuotas[i].pago`, `intereses`, `abonoCapital` y los demás atributos privados de Cuota.
 
-Cliente no hereda de Prestamo: puede ser titular, pero **no es** un préstamo. Comparador tampoco hereda de los objetos que compara.
+Son **dos concesiones de acceso entre tres clases participantes**, como Materia y Profesor concedían acceso a Alumno en el ejercicio de referencia. No es una amistad mutua entre las tres.
 
-## 6. Polimorfismo: una llamada, dos fórmulas
+Sin la declaración en Prestamo no se permiten sus lecturas privadas; sin la declaración en Cuota no se permiten las escrituras privadas de las cuotas. Los getters públicos no requieren amistad. Aquí se usa `friend` deliberadamente para demostrar la colaboración del calculador con ambos tipos.
 
-Las hijas implementan funciones con la misma firma y override. SinIntereses usa `return monto / meses;`. TasaFija convierte porcentaje anual a tasa mensual decimal y calcula el sistema francés.
+También hay dos amistades complementarias:
 
-El cálculo con log1p/expm1 equivale a:
+- Cliente concede amistad a Administrador para cambiar `habilitado` y `motivoDeshabilitacion`.
+- Simulacion concede amistad a Historial para marcar `eliminada` sin ofrecer un setter público.
 
-**M = P × i / [1 − (1 + i)^−n]**, donde i = tasaAnual / 100 / 12.
+La amistad **no es recíproca, transitiva ni heredada**. No crea herencia, no vuelve públicos los atributos y no autentica a ningún usuario. `friend class` permite acceder a todos los privados y protegidos de quien autoriza, no solo al atributo utilizado hoy. Por ello aumenta el acoplamiento y debe justificarse.
 
-Esas funciones ayudan a evaluar el denominador con precisión en tasas pequeñas. Para tasa cero se divide directamente y se evita un denominador cero.
+**Frase para exponer:** «Prestamo y Cuota permiten que una clase colaboradora realice el cálculo con su estado privado. El resto del código sigue utilizando los métodos públicos».
 
-Main crea objetos concretos y un arreglo:
+## 9. Composición, asociación y vida de los objetos
 
-```cpp
-Prestamo* opciones[2] = {&sinIntereses, &tasaFija};
-```
+Una simulación **tiene un** préstamo y **tiene cuotas**: los contiene por valor, y esas partes se destruyen con ella. Eso es composición. Cliente también contiene su Historial.
 
-En el recorrido, `Prestamo* prestamo = opciones[i];` selecciona cada objeto. La llamada `prestamo->calcularMensualidad()` utiliza la implementación del objeto real: primero división y después tasa fija. **Este es polimorfismo dinámico sin Qt.**
+Historial guarda direcciones de simulaciones creadas fuera de él. No las destruye; es una asociación con agregación. Comparador guarda una referencia al historial y apuntadores constantes a dos simulaciones. No duplica ni posee esos objetos.
 
-`&` obtiene dirección; `->` accede mediante apuntador; `*prestamo` obtiene el objeto para pasarlo por referencia al comparador. El arreglo no copia objetos hijos como objetos base.
+**Regla de uso:** las simulaciones deben vivir durante todo el tiempo que el historial y el comparador las utilicen; el historial debe vivir mientras exista el comparador. No se guardan objetos temporales ni se hace `delete` sobre estas direcciones. La guía detallada incluye un ejemplo con el orden correcto.
 
-calcularTotal también llama a la mensualidad virtual. Aunque su cuerpo esté escrito una vez en la base, aprovecha el comportamiento de la hija.
+El destructor de Usuario es virtual para admitir destrucción polimórfica correcta si un consumidor llegara a utilizar memoria dinámica. Este material no usa `new` ni `delete`.
 
-El destructor de Prestamo es virtual para permitir destrucción correcta a través de un apuntador base si se utilizara ese patrón. Aquí los objetos son locales, no se crean con new y **no se hace delete sobre esos apuntadores**.
+## 10. Qué hace el cálculo y cuáles son sus límites
 
-## 7. «Hermandad» o amistad friend entre tres clases
+Prestamo conserva monto, tasa nominal anual y plazo mensual. La calculadora usa `monto / plazo` para tasa cero y la fórmula francesa para tasa positiva:
 
-El término técnico es **amistad**. Participan **Cliente, Prestamo y ComparadorPrestamos**. Las dos primeras declaran:
+`mensualidad = monto × tasaMensual / (1 − (1 + tasaMensual)^(-plazo))`
 
-```cpp
-friend class ComparadorPrestamos;
-```
+`log1p` y `expm1` permiten evaluar el denominador con mejor precisión para tasas pequeñas. La amortización redondea importes a dos decimales y ajusta el capital de la última cuota para terminar en saldo cero. Las cuotas sobrantes del arreglo se reinician cuando se recalcula con un plazo menor.
 
-Son dos permisos hacia la clase que los necesita, siguiendo el patrón Materia/Profesor/Alumno de tu ejercicio. No son tres permisos mutuos.
+Este modelo utiliza `double`; **no es una copia exacta del motor original basado en centavos enteros**. Para montos muy pequeños y plazos extensos, el pago regular redondeado puede ser cero y la última cuota concentra el ajuste. El comparador informa menor mensualidad regular, menor total y menor plazo por separado. Si los montos difieren, hay que explicar esa diferencia; no se declara una recomendación financiera global.
 
-El uso real aparece en:
+Los límites de texto se cuentan en bytes de `string`, y las validaciones de nombres y correo son básicas. No reproducen el tratamiento Unicode, la validación completa ni la seguridad de la aplicación Qt. El historial admite diez referencias por muestra, conserva el espacio de registros eliminados y no persiste datos ni verifica propiedad global entre distintos historiales.
 
-```cpp
-string identificar(const Cliente &cliente, const Prestamo &prestamo) const {
-    return cliente.nombre + " / " + prestamo.nombre;
-}
-```
+## 11. Verificación de esta versión
 
-Los dos nombres son privados. Main no puede leerlos directamente, pero este método sí porque ambas clases autorizaron a ComparadorPrestamos.
+El 2 de diciembre de 2026 se comprobaron las diez cabeceras individualmente y juntas con GCC 13.1, C++17 y `-Wall -Wextra -Werror -pedantic`, sin advertencias.
 
-menorTotal también utiliza miembros de Prestamo para comprobar montos y devolver el nombre elegido. No recibe acceso al atributo privado tasaAnual de la hija: la amistad de la base no convierte automáticamente en amiga a la derivada.
+Se ejecutaron comprobaciones de rol y permisos polimórficos, perfil, amistad en cálculo y gestión, historial, comparación, eliminación, suspensión, índices y datos inválidos. Se verificaron además 36 combinaciones de monto/tasa/plazo: capital amortizado, identidad de pagos, saldo final cero y totales. Tres pruebas de compilación negativa confirmaron que no se puede instanciar Usuario ni acceder desde fuera al monto privado de Prestamo o al pago privado de Cuota.
 
-Reglas que debes explicar:
+El código de comprobación se envió al compilador por entrada estándar y el ejecutable fue temporal: **no se creó un archivo `.cpp` en el material**. No se recompiló ni ejecutó la aplicación Qt.
 
-- No hace públicos los atributos ni crea herencia.
-- No es recíproca, transitiva ni se hereda automáticamente.
-- La declaración se escribe en quien permite acceso.
-- La clase amiga obtiene acceso a privados/protegidos de quien autoriza, no solo al campo que utiliza hoy.
-- Es un permiso entre clases de C++; no valida usuarios, contraseñas ni folios.
+## 12. Guion de exposición de 8 a 10 minutos
 
-> Cliente y Prestamo permiten al comparador relacionar sus nombres privados. Los demás consumidores continúan usando la interfaz pública.
+1. **Contexto:** «Modelamos usuarios y simulaciones de FinancionantiMex siguiendo las clases principales del diagrama».
+2. **Usuario:** muestra identidad protegida, constructor y las dos virtuales puras. Explica abstracción y encapsulamiento.
+3. **Cliente y Administrador:** señala `public Usuario`, inicialización de la base y `override`. Explica herencia.
+4. **Polimorfismo:** muestra el fragmento `Usuario*` y después `obtenerResumen`, cuya llamada virtual ya está en el `.h`.
+5. **Amistad:** abre Prestamo, Cuota y CalculadoraPrestamos. Señala las dos declaraciones y los accesos privados reales.
+6. **Relaciones:** muestra que Simulacion contiene Prestamo y cuotas, mientras Historial guarda referencias.
+7. **Cierre:** distingue el modelo de exposición del código real y explica que las cabeceras contienen toda su lógica.
 
-## 8. Recorrido de TODO el .h
-
-| Parte | Para qué sirve |
-|---|---|
-| ifndef / define / endif | Evitan redefinir la cabecera al incluirla varias veces. |
-| string, cmath, stdexcept | Texto, funciones matemáticas y errores de datos. |
-| using namespace std | Sigue la sintaxis del ejercicio sin repetir std::. No requiere cambiar las cabeceras originales. |
-| Declaración adelantada de ComparadorPrestamos | Presenta el nombre antes de las declaraciones de amistad. |
-| Cliente y constructor | Guardan nombre privado; rechazan vacío/longitud excesiva. |
-| Prestamo y constructor | Guardan nombre privado y datos comunes protegidos; validan monto/plazo. |
-| calcularMensualidad / obtenerTipo | Contrato virtual puro para las hijas. |
-| obtenerMonto / obtenerMeses | Lectura pública sin setters que cambien los datos tras validarlos. |
-| calcularTotal | Multiplica mensualidad teórica por meses mediante llamada virtual. |
-| calcularIntereses | Resta el monto al total teórico. |
-| Destructor virtual | Permite una cadena de destrucción polimórfica correcta. |
-| PrestamoSinIntereses | Inicializa base, calcula por división y describe su tipo. |
-| PrestamoTasaFija | Inicializa base/tasa privada, valida y calcula fórmula francesa o caso cero. |
-| identificar | Lee dos nombres privados gracias a friend y devuelve texto para imprimir en main. |
-| menorTotal | Comprueba mismo monto; convierte totales teóricos a centavos con llround, devuelve empate o nombre y tipo de menor total. |
-
-Los métodos completos dentro de las clases son implícitamente inline. El .cpp solo necesita incluir la cabecera.
-
-## 9. Recorrido de TODO el .cpp
-
-1. Incluye cabecera, iostream para captura/impresión, iomanip para formato y sstream para convertir líneas numéricas.
-2. Declara los datos y pide cliente/nombre de plan mediante getline.
-3. Captura monto, plazo y tasa con getline + istringstream. Si no convierte o queda texto no blanco, explica error y termina con 1. Un plazo 3.5 no se acepta como si fuera 3.
-4. Dentro de try crea cliente, ambas opciones y comparador. Los constructores comprueban rangos.
-5. Crea dos apuntadores base a objetos que siguen vivos en ese ámbito.
-6. Aplica fixed/setprecision(2), recorre opciones e imprime identidad, tipo, monto, meses, mensualidad, intereses y total.
-7. Compara totales y explica el alcance educativo.
-8. catch recibe invalid_argument por referencia constante e imprime su mensaje. Con éxito devuelve 0.
-
-No hay login, base de datos ni escritura de archivos. Este programa no necesita credenciales MySQL.
-
-## 10. Correspondencia con la aplicación original
-
-| Modelo didáctico | Responsabilidad relacionada en FinancionantiMex |
-|---|---|
-| Cliente | Identidad en Sesion y tablas usuario/cliente. No sustituye esos tipos. |
-| Prestamo y sus hijas | Casos de tasa cero y positiva del motor. El sistema existente los resuelve en funciones, no con esta jerarquía. |
-| ComparadorPrestamos | Interpretación de opciones, relacionada con ServicioComparador y su pantalla. |
-| Amistad del ejemplo | En la aplicación sí existe friend entre ServicioAmortizacion y Servicios Comparador/Clientes. |
-| Constructores con reglas | Ilustran impedir objetos inválidos; el backend original valida más campos y contextos. |
-
-**Precisión:** el ejemplo usa double y totales teóricos antes de redondear cada cuota. La aplicación calcula cuotas en centavos, ajusta el último pago y persiste todos los periodos. Mostrar dos decimales no convierte este modelo en una copia exacta del motor original.
-
-**Texto y captura:** string::size cuenta bytes; los límites del ejemplo no reproducen el tratamiento Unicode de QString. El lector numérico del ejemplo acepta formatos reconocidos por un stream, incluida notación científica válida; el motor original impone una sintaxis decimal más estricta. No se capturan correo, nacimiento o contraseña. Estas simplificaciones no cambian ninguna regla de la aplicación.
-
-## 11. Compilar de forma independiente
-
-Abre una terminal en la carpeta de los dos archivos. En este equipo se verificó con el compilador MinGW 13.1 que está instalado junto a las herramientas de Qt; usar su compilador no enlaza Qt ni convierte este ejemplo en una aplicación gráfica:
-
-```powershell
-$env:PATH = 'C:\Qt\Tools\mingw1310_64\bin;' + $env:PATH
-& 'C:\Qt\Tools\mingw1310_64\bin\g++.exe' -std=c++17 -Wall -Wextra -pedantic FinancionantiPOO.cpp -o FinancionantiPOO.exe
-.\FinancionantiPOO.exe
-```
-
-No agregues estos archivos al CMake original: contienen su propio main. Tampoco reemplaces main.cpp ni Simulador.h.
-
-En otro equipo con g++ correctamente configurado puedes usar `g++` en lugar de esa ruta. El antiguo g++ de C:\MinGW de este equipo presentó un error de DLL; por eso se comprobó con la ruta explícita anterior.
-
-Ensayo: cliente Ana, simulación Estudios, monto 12000, meses 3 y tasa 12. La mensualidad teórica con tasa ronda 4080.27. Con tasa cero ambas opciones deben empatar.
-
-### Verificación realizada el 1 de diciembre de 2026
-
-Compilación independiente con C++17, Wall/Wextra/pedantic y Werror, sin diagnósticos. Pasaron doce ejecuciones: tasa positiva, tasa cero, límite superior, plazo decimal, monto con letras, monto negativo, nombre vacío, nombre largo, plazo fuera de rango, tasa fuera de rango, texto numérico sobrante y fin de entrada.
-
-Una comprobación adicional verificó base abstracta, destructor virtual, llamadas polimórficas, lectura de nombres mediante amistad y respuesta a montos distintos. Los ejecutables y esa comprobación auxiliar se generaron en una carpeta temporal; no se recompiló ni ejecutó FinancionantiMex.
-
-## 12. Guion de 8–10 minutos
-
-1. **Contexto, un minuto:** presenta el problema y el modelo de consola de apoyo.
-2. **Abstracción/encapsulamiento, dos minutos:** señala clase abstracta, virtual puro, accesos y constructor.
-3. **Herencia, un minuto:** muestra las dos hijas y la inicialización de su padre.
-4. **Polimorfismo, dos minutos:** enseña el arreglo Prestamo*, ejecuta las mismas llamadas y explica los resultados distintos.
-5. **Friend, dos minutos:** muestra declaraciones y lectura de nombres privados; identifica las tres clases participantes.
-6. **Relación con el sistema, un minuto:** conecta fórmulas y comparador con el proyecto y muestra su friend existente, sin confundir modelo didáctico con implementación original.
-
-## 13. Preguntas de la profesora
+## 13. Preguntas que debes poder responder
 
 | Pregunta | Respuesta |
 |---|---|
-| ¿Por qué Prestamo es abstracta? | Tiene funciones virtuales puras que las hijas concretas deben implementar. |
-| ¿Puedo crear Prestamo p(...)? | No; sí puedo declarar Prestamo* para señalar hijas. |
-| ¿= 0 devuelve cero? | No, declara una virtual pura. |
-| ¿Qué hace override? | Comprueba que la firma redefine una virtual heredada. |
-| ¿Dónde ocurre el polimorfismo sin interfaz? | En prestamo->calcularMensualidad según el objeto hijo señalado. |
-| ¿Protected es público? | No; main utiliza métodos públicos y las hijas acceden al estado protegido. |
-| ¿Friend se necesita para métodos públicos? | No; aquí permite leer nombres privados. |
-| ¿Las tres clases son amigas mutuamente? | No; Cliente y Prestamo permiten acceso a ComparadorPrestamos. |
-| ¿Comparador hereda de Cliente? | No: colaborar no significa especializarse. |
-| ¿El arreglo copia los préstamos? | No, guarda sus direcciones. |
-| ¿Por qué no hay delete? | Los objetos son locales; los apuntadores no son dueños de memoria dinámica. |
-| ¿El ejemplo reemplaza el cálculo de Qt? | No; es un ejecutable aparte para la exposición. |
-| ¿Por qué puede variar unos centavos? | La demostración calcula teóricamente; el motor original redondea cuota por cuota. |
-| ¿Menor total siempre significa mejor préstamo? | Aquí solo comparamos ese criterio con mismo monto; no analizamos capacidad de pago. |
+| ¿Qué clase es abstracta? | Usuario, por sus dos funciones virtuales puras. Prestamo es concreta. |
+| ¿`= 0` devuelve cero? | No, declara una función virtual pura. |
+| ¿Quién hereda de quién? | Cliente y Administrador heredan públicamente de Usuario. |
+| ¿Por qué no son hijas de Prestamo? | Un usuario crea o administra préstamos, pero no es uno. |
+| ¿Dónde está el polimorfismo sin `.cpp`? | En la interfaz virtual, sus sobrescrituras y la llamada de obtenerResumen a obtenerRol. Las pruebas también invocaron esas operaciones mediante Usuario*. |
+| ¿Quién concede amistad? | La clase que escribe friend dentro de su definición. |
+| ¿Las tres clases financieras son amigas entre sí? | No; Prestamo y Cuota conceden acceso a CalculadoraPrestamos. |
+| ¿Friend es un permiso de una cuenta administradora? | No, es acceso entre clases C++; la autenticación no está en esta muestra. |
+| ¿Historial destruye las simulaciones? | No; conserva apuntadores a objetos externos que deben seguir vivos. |
+| ¿Los métodos de los `.h` quedan sin implementar? | No; todos tienen su cuerpo dentro de las clases, salvo las virtuales puras de la base, que implementan las hijas. |
+| ¿Este modelo ya funciona conectado a la aplicación? | No; es independiente y no se añade a CMake. La documentación de la aplicación se conserva por separado. |
 
-Frase de cierre:
-
-> La abstracción define lo común; el encapsulamiento controla el acceso; la herencia especializa el préstamo; el polimorfismo permite una misma llamada con fórmulas diferentes; y friend concede colaboración explícita. Todos estos conceptos pueden verse y ejecutarse sin Qt.
+> La abstracción define las operaciones comunes; el encapsulamiento controla el estado; la herencia especializa usuarios; el polimorfismo selecciona el comportamiento de cada rol; y la amistad permite colaboraciones explícitas entre clases.

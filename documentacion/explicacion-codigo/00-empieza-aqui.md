@@ -2,13 +2,13 @@
 
 Esta carpeta explica el código propio del proyecto, revisado durante el **30 de noviembre y 1 de diciembre de 2026**. Está pensada para estudiar, recorrer los archivos en Qt Creator y preparar la exposición. La explicación se organiza por responsabilidades, clases, funciones y bloques internos; no repite cada llave o cada instrucción de maquetación como si fuera una función distinta.
 
-**No se modificó la aplicación para crear esta guía.** La exposición principal tiene un nuevo ejemplo de consola independiente, siguiendo la sintaxis de clase y sin Qt. El documento 18 conserva las evidencias de POO de la aplicación real, donde también existen declaraciones `friend`.
+**No se modificó la aplicación para crear esta guía.** La exposición principal se actualizó el 2 de diciembre de 2026: utiliza las clases principales del diagrama en diez cabeceras independientes, con toda su lógica dentro de los `.h`, sin `.cpp` y sin Qt. El documento 18 conserva las evidencias de POO de la aplicación real, donde también existen declaraciones `friend`.
 
 ## Orden recomendado
 
 | Guía | Qué aprenderás |
 |---|---|
-| [Exposición de POO](expo-poo.md) | Modelo de préstamos en consola: abstracción, encapsulamiento, herencia, polimorfismo y amistad, con .h/.cpp, guion y preguntas. |
+| [Exposición de POO](expo-poo.md) | Modelo del diagrama en cabeceras: Usuario, Cliente, Administrador y clases financieras; cinco conceptos de POO, guion y preguntas. |
 | [Explicación detallada del ejemplo](ejemplo-poo/README.md) | Conceptos paso a paso, fragmentos del código, permisos de acceso, recorrido de ejecución y respuestas para defender la exposición. |
 | [01 · Arranque, conexión y compilación](01-arranque-conexion-compilacion.md) | Cómo se construye y comienza el programa; conexión por hilo. |
 | [02 · Acceso y registro](02-acceso-registro.md) | Sesión, validaciones, contraseñas y términos. |
