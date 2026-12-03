@@ -149,6 +149,25 @@ private slots:
         QVERIFY(guardar(b,"Cambio externo",80000,100,6)>0);
         boton(w,"Historial")->click();QTRY_VERIFY_WITH_TIMEOUT(actualizar->isEnabled(),10000);QCOMPARE(t->rowCount(),3);
     }
+    void guardarDeNuevoTrasEliminar() {
+        PanelPrincipal w;w.sesionActual=b;w.resize(1180,820);w.show();QVERIFY(QTest::qWaitForWindowExposed(&w));
+        auto *guardarBoton=boton(w,"Guardar simulación");auto *estado=w.findChild<QLabel*>("estadoSimulacion");QVERIFY(guardarBoton && estado);
+        const QString nombre="Repetir tras borrar "+QString::number(QDateTime::currentMSecsSinceEpoch()%100000);
+        w.findChild<QLineEdit*>("nombreSimulacion")->setText(nombre);w.findChild<QLineEdit*>("montoSimulacion")->setText("15000");w.findChild<QLineEdit*>("tasaSimulacion")->setText("0");w.findChild<QLineEdit*>("mesesSimulacion")->setText("5");
+        boton(w,"Calcular préstamo")->click();guardarBoton->click();QTRY_VERIFY_WITH_TIMEOUT(w.isEnabled(),10000);
+        const int guardada=dato("SELECT MAX(id) FROM simulacion WHERE cliente_id="+QString::number(b.usuarioId)+" AND nombre='"+nombre+"'").toInt();QVERIFY(guardada>0);
+        boton(w,"Calcular préstamo")->click();QVERIFY(!guardarBoton->isEnabled()); // Se conserva la protección contra duplicados.
+        const int otra=guardar(b,"Otra para borrar",30000,0,6);QVERIFY(otra>0);
+        boton(w,"Historial")->click();auto *t=w.findChild<QTableWidget*>("tablaHistorial");auto *actualizar=w.findChild<QPushButton*>("actualizarHistorial");
+        QTRY_VERIFY_WITH_TIMEOUT(actualizar->isEnabled() && ids(t).contains(otra),10000);
+        QVERIFY(responder(eliminar(t,otra),"Eliminar"));QTRY_VERIFY_WITH_TIMEOUT(actualizar->isEnabled() && !ids(t).contains(otra),10000);
+        QVERIFY(!guardarBoton->isEnabled()); // Eliminar otra simulación no habilita el guardado.
+        QVERIFY(responder(eliminar(t,guardada),"Eliminar"));QTRY_VERIFY_WITH_TIMEOUT(actualizar->isEnabled() && !ids(t).contains(guardada),10000);
+        QVERIFY(guardarBoton->isEnabled());QVERIFY2(estado->text().contains("Puedes volver a guardar"),qPrintable(estado->text()));
+        boton(w,"Inicio · Simulador")->click();guardarBoton->click();QTRY_VERIFY_WITH_TIMEOUT(w.isEnabled(),10000);
+        QVERIFY2(estado->text().contains("guardada correctamente"),qPrintable(estado->text()));QVERIFY(!guardarBoton->isEnabled());
+        QCOMPARE(dato("SELECT COUNT(*) FROM simulacion WHERE cliente_id="+QString::number(b.usuarioId)+" AND nombre='"+nombre+"' AND eliminada_en IS NULL").toInt(),1);
+    }
     void cleanupTestCase(){QThreadPool::globalInstance()->waitForDone();bd=QSqlDatabase();}
 };
 QTEST_MAIN(PruebasHistorial)

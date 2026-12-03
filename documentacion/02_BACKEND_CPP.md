@@ -487,3 +487,45 @@ Se conservan seis avisos de QtTest de evento de teclado no aceptado: cuatro en c
 Aplicación compilada correctamente en `build-codex` con MinGW 15.1 y en `build/Desktop_Qt_6_12_0_MinGW_64_bit_Debug` con el kit MinGW 13.1 configurado en Qt Creator. Después de la última corrección se recompilaron la aplicación y las pruebas afectadas. El ejecutable final de Qt Creator pasó `--comprobar-bd`, con código 0 y mensaje de conexión/lectura correctas, usando exclusivamente la configuración de pruebas. Informe `final-conexion-creator.txt` y log `compilacion-final-creator.txt` en `build-codex`.
 
 No se alteró la base principal, el instalador ni sus INSERT. No se cerraron procesos del usuario por fuerza. La revisión cubre el alcance académico local y los casos descritos; no es una certificación de seguridad para despliegue público, una prueba de carga masiva ni una validación de otros sistemas operativos/equipos. No quedan fallos reproducidos sin corregir en las comprobaciones ejecutadas; nuevas incidencias o funciones requieren su alcance correspondiente.
+
+## Revisión con Claude y ajustes — 02/12/2026
+
+El propietario pidió revisar que el sistema funcionara y después autorizó corregir dos detalles. Se recompilaron aplicación y pruebas en `build-codex` (MinGW 15.1) sin errores ni advertencias, y se ejecutaron las diez suites sobre `financionantimex_pruebas_acceso_20261126`.
+
+Antes de los ajustes: 77 resultados aprobados. `esquemaYSemillas` falló como se esperaba, porque la base reutilizada tiene 229 usuarios y la prueba exige la instalación limpia de 12 (igual que en la revisión del 30/11, donde se excluyó). Persisten los seis avisos de teclado ya documentados. Una compilación aparte con `-Wall -Wextra` dio 26 advertencias de estilo (`misleading-indentation` por varias instrucciones en una línea y un parámetro sin usar), revisadas una por una: ninguna es un defecto. Se verificó por lectura del script que 35 de las 36 simulaciones semilla coinciden centavo a centavo con `MotorPrestamo`.
+
+Ajustes:
+1. `PanelPrincipal.cpp`: `PerfilCuenta` ya no tiene «Cliente de muestra»/`cliente@demo.mx` como valores iniciales; el saludo usa «Usuario» solo si el nombre está vacío.
+2. `HistorialSimulaciones` emite `simulacionEliminada(id)` tras confirmar la baja lógica. `EstadoCalculo` recuerda `guardadoId`; si se elimina justo esa simulación, Guardar vuelve a habilitarse con aviso. Se conserva la protección contra guardar dos veces lo mismo. Una baja hecha por un administrador desde otra sesión no avisa a la pantalla abierta del cliente.
+
+Comprobación después de los ajustes: PruebasHistorial 7 passed (incluye el nuevo `guardarDeNuevoTrasEliminar`), PruebasSimulador 6, PruebasComparador 7, PruebasPresentacion 7 y PruebasAcceso 12 (sin `esquemaYSemillas`), cero fallos. No se revisó a ojo en ventana real ni se recompiló el build de Qt Creator.
+
+Se decidió conservar el nombre con paréntesis de la simulación semilla 36 (03, sección 8). Solo afecta a la edición administrativa de ese registro, que exige quitar los paréntesis para guardar. No se modificaron el SQL ni la base principal.
+
+## Evidencia del pulido visual — 02/12/2026
+
+Cambios solo de presentación (fases A, B y C de 01); no se tocaron servicios, SQL ni la base principal. Se recompilaron aplicación y pruebas en `build-codex` (MinGW 15.1, Qt 6.12.0) sin errores. Si ninja falla al copiar `runtime`, es un choque de copias en paralelo: repetir la compilación con `-j 1`.
+
+Suites sobre `financionantimex_pruebas_acceso_20261126`: Presentacion 7, Clientes 8, Administradores 8, Apelaciones 9, Actividad 7, Simulador 6, Historial 7, Comparador 7, Amortizacion 7 y Acceso 12 (sin `esquemaYSemillas`). En total 78 aprobados y 0 fallos, con los seis avisos de teclado conocidos. Informes `final-*.txt` en `build-codex`.
+
+Ajustes en pruebas: `PruebasSimulador` y `PruebasApelaciones` esperan 100 ms antes de su primera captura. Las pruebas localizan los botones por `objectName`; la jerarquía visual usa la propiedad `rol` para no cambiar esos nombres.
+
+Capturas de 100 %, 125 % y 150 % en `build-revision-claude/capturas/`. Las generó un arnés temporal (fuente fuera del repositorio, compilado en `build-revision-claude/capturas-build`). Entra con sesiones leídas de la base aislada, sin contraseñas, y no guarda datos. No se recompiló el build de Qt Creator: hay que recompilarlo desde Qt Creator para ver los cambios ahí.
+
+### Mi cuenta y Acerca de — 02/12/2026
+
+Cambio solo de presentación (ver 01), sin tocar servicios, SQL, la base principal ni el texto educativo. El resumen «Tu actividad» de Mi cuenta solo lee: llama a `ServicioHistorial::listar` en un hilo con su propia `ConexionBD`, igual que Historial. Si falla, muestra un aviso y no altera datos. Una consulta más reciente descarta la anterior.
+
+Se recompiló `build-codex` sin errores. Suites sobre la base aislada: Presentacion 7, Clientes 8, Administradores 8, Apelaciones 9, Actividad 7, Simulador 6, Historial 7, Comparador 7, Amortizacion 7 y Acceso 12. Total: 78 aprobados y 0 fallos, con los seis avisos de teclado conocidos. No se modificaron pruebas.
+
+Capturas `cuenta-*` y `tema*-*` en `build-revision-claude/capturas/`, a 100/125/150 %, en página visible y completa. No se recompiló el build de Qt Creator.
+
+### Fichas y editores de personas — 03/12/2026
+
+Cambio solo de presentación (ver 01). Las validaciones, el folio, `conFolio`/`autorizar`, `ServicioClientes`, `ServicioAdministradores` y `ServicioAcceso::actualizarPerfil` no cambiaron. Se recompiló `build-codex` sin errores ni avisos.
+
+Resultados sobre la base aislada:
+- Las 10 suites: 78 aprobados y 0 fallos, con los seis avisos de teclado conocidos.
+- Administradores, Clientes y `editorPerfilYFotoAdmin` repetidas con `QT_SCALE_FACTOR` 0.8 y 1.2: también sin fallos.
+
+No se modificaron pruebas.

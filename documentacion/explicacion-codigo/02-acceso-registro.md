@@ -73,7 +73,9 @@ La lambda de envío comprueba campos vacíos y llama a `ejecutarAcceso`. Si se r
 
 Construye el formulario dentro de un desplazamiento vertical, con nombres y apellidos de hasta 40, correo hasta 254, nacimiento y dos contraseñas. `agregarApellidos` crea filas independientes. Los validadores visuales de nombres permiten la edición parcial; la obligatoriedad final la comprueba el servicio.
 
-Los bloques conectados a `editingFinished` y `textEdited` muestran o corrigen el aviso de correo. La lambda `revisar` muestra coincidencia de las contraseñas.
+Los bloques conectados a `editingFinished` y `textEdited` muestran o corrigen el aviso de correo. La lambda `revisar` muestra coincidencia de las contraseñas mediante `avisar`, que escribe el mensaje y oculta la etiqueta cuando queda vacía; así no reserva altura sin texto.
+
+El contenido del registro se llama `registroContenido`. [Tema.h](../../Tema.h) usa ese nombre para reducir solo aquí el relleno de campos, fecha y enlaces; el formulario usa separación vertical de 4 px. Con ello los siete campos, la casilla y «Crear cuenta» caben a 1180 × 820 sin desplazarse, sin tocar el login y con los apellidos en filas separadas.
 
 `CasillaTerminos : QCheckBox` redefine `nextCheckState()`: antes de permitir marcarla exige que se haya completado el recorrido del documento. La lectura no marca la aceptación automáticamente. El botón de creación se habilita cuando la casilla está marcada.
 

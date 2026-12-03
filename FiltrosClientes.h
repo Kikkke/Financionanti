@@ -9,10 +9,14 @@
 class FiltrosClientes : public QWidget {
     QGridLayout *rejilla;QList<QWidget*> grupos;int columnas=0;
     void adaptar(int ancho){
-        int n=ancho>=950?4:ancho>=500?2:1;if(n==columnas)return;
+        // Con espacio suficiente, los tres selectores y «Limpiar filtros» comparten una fila;
+        // la columna del botón no se estira para que conserve su ancho natural.
+        int n=ancho>=820?4:ancho>=500?2:1;if(n==columnas)return;
         for(auto *g:grupos)rejilla->removeWidget(g);
-        for(int c=0;c<4;++c)rejilla->setColumnStretch(c,c<n?1:0);
+        for(int c=0;c<4;++c)rejilla->setColumnStretch(c,c<n && !(n==4 && c==3)?1:0);
         for(int i=0;i<grupos.size();++i)rejilla->addWidget(grupos[i],i/n,i%n);
+        // En una sola columna el botón queda solo: su etiqueta vacía de alineación sobra.
+        if(auto *vacia=grupos.last()->findChild<QLabel*>())vacia->setVisible(n>1);
         columnas=n;
     }
 protected:
@@ -30,7 +34,7 @@ public:
         QList<QWidget*> controles={estado,orden,simulaciones,limpiar};QStringList titulos={"Estado","Ordenar por","Simulaciones",""};
         for(int i=0;i<4;++i){auto *g=new QWidget;g->setObjectName("activityFilterGroup");auto *col=new QVBoxLayout(g);col->setContentsMargins(0,0,0,0);col->setSpacing(6);
             auto *etiqueta=new QLabel(titulos[i]);etiqueta->setObjectName("caption");etiqueta->setFixedHeight(20);etiqueta->setBuddy(controles[i]);controles[i]->setFixedHeight(40);controles[i]->setAccessibleName(titulos[i].isEmpty()?"Limpiar filtros":titulos[i]);
-            col->addWidget(etiqueta);col->addWidget(controles[i]);grupos.append(g);
+            col->addWidget(etiqueta);col->addWidget(controles[i],0,controles[i]==limpiar?Qt::AlignLeft:Qt::Alignment());grupos.append(g);
         }adaptar(240);
     }
 };

@@ -16,6 +16,8 @@ Estos archivos evitan repetir controles y mantienen la apariencia común. Las fu
 | muted, caption, section, eyebrow, badge, metric, metricAccent | Texto secundario, categorías, encabezados, distintivos y cifras. |
 | QLineEdit, QComboBox y spin boxes | Fondo, borde, selección, relleno y foco de entradas. |
 | QPushButton y primary | Estados normal, hover, foco, marcado y deshabilitado; diferencia la acción principal. |
+| `QPushButton[rol="principal"]` / `[rol="peligro"]` | Jerarquía por propiedad: principal cobre y peligro con contorno de advertencia de la misma paleta, cada una con hover, foco y deshabilitado. |
+| registroContenido | Relleno compacto de campos, fecha y enlaces solo en el registro. |
 | QTableWidget / QHeaderView | Alternancia de filas, encabezados y selección. |
 | sidebar QPushButton | Navegación con marca de apartado activo. |
 | page, helpContent, comparisonContent, activityFilterGroup | Transparencias y ajustes locales de contenedores. |
@@ -29,6 +31,10 @@ Estos archivos evitan repetir controles y mantienen la apariencia común. Las fu
 | QDateEdit, drop-down y arrows | Indicadores visibles, áreas de clic y recursos XPM del calendario/selectores. |
 | QCalendarWidget y sus subcontroles | Navegación mensual, fines de semana, menú y fechas seleccionadas/deshabilitadas. |
 | selectorOpciones | Lista desplegable, hover, selección y scrollbar propios. |
+| rejillaAdaptable, cuerpoTema, iconTile, infoTile, panelCuenta, infoValue | Mi cuenta y fichas: contenedores transparentes, recuadro del icono, fichas de datos y valor destacado. |
+| bloqueGuia, bloqueAviso, bloqueEjemplo, acentoGuia, numeroSeccion, etiquetaBloque, terminoGlosario | Secciones de los temas de Acerca de: bloque normal, aviso cálido, ejemplo punteado, barra cobre, número en círculo, etiqueta y nombre de término. |
+| barraDialogo, nombreFicha | Barra fija inferior de los diálogos de personas (con el color del mensaje de error) y nombre del encabezado. |
+| navTema, fuenteCard, indiceTema | Navegación anterior/siguiente, tarjetas de fuentes e índice lateral «EN ESTE TEMA». |
 
 `#card` selecciona un objectName; `:hover` representa un estado; `::down-arrow` representa un subcontrol. El QSS se parece a CSS, pero lo interpreta Qt Widgets, no un navegador. Los estilos locales de algunos diálogos complementan o prevalecen sobre reglas globales.
 
@@ -37,6 +43,8 @@ Estos archivos evitan repetir controles y mantienen la apariencia común. Las fu
 **`FondoAcceso`:** constructor delega al QWidget. `paintEvent` rellena fondo oscuro, escala coordenadas a 1180 × 820, dibuja halo radial y cinta con curvas Bézier y gradiente lineal. No necesita una imagen externa para ese fondo.
 
 **`IlustracionAcceso`:** tiene constructor predeterminado para `acceso.png` y otro que acepta nombre de archivo. Ambos llaman a `preparar`: configura tamaño/política, carga primero desde assets junto al ejecutable y después desde ASSETS_DIR, y define descripción.
+
+**`columnaCentrada(fondo, margen, ancho)`:** crea dentro de un fondo una fila con dos espaciadores y una columna de ancho máximo (`anchoMaximoContenido`, 1320 px por omisión) y devuelve su layout vertical. En monitores amplios el contenido queda centrado en vez de estirarse. La usan las páginas del cliente, Ayuda, el panel administrativo y, con 1100 px, la cuenta deshabilitada.
 
 Su `paintEvent` escala la imagen conservando proporción y considerando densidad de pantalla. Si no existe imagen, dibuja una composición alternativa de círculos, tarjeta, texto y gráfica. `imagen` permanece privada. Los dos constructores son sobrecarga; el repintado es una redefinición virtual.
 
@@ -83,13 +91,21 @@ En POO son tres ejemplos de especialización mediante herencia y funciones virtu
 
 El filtro se instala en el campo de folio, no en todo el diálogo. Un Enter dentro de una respuesta multilínea conserva su función de salto.
 
+`usarRol(boton, rol)` asigna la propiedad `rol` («principal» o «peligro») que estiliza Tema.h. Se usa una propiedad y no el objectName porque las pruebas localizan los botones por su nombre. `filaAcciones(padre)` crea una fila con un espaciador inicial: los botones quedan a la derecha con su ancho natural.
+
+`RejillaAdaptable : QWidget` coloca widgets en 1, 2 o 3 columnas según su ancho real. Recibe dos cortes (por ejemplo, 560 y 860 px) y una separación.
+- `agregar(w, completo)` guarda el par (widget, ocupa fila completa) y redistribuye.
+- `resizeEvent` recalcula las columnas. Solo reacomoda cuando el número de columnas cambia: quita los widgets del `QGridLayout` y los vuelve a colocar.
+- Su `objectName` `rejillaAdaptable` la hace transparente en Tema.h; sin él heredaría el fondo negro de la regla global `QWidget`.
+- La usan las fichas y paneles de Mi cuenta, el glosario y las fuentes.
+
 `escaparTexto` convierte caracteres especiales a entidades HTML y saltos a `<br>`. `documentoVisual` envuelve un cuerpo con fuente, colores, encabezados, tablas y enlaces comunes.
 
 `DocumentoLectura : QTextBrowser` prepara lectura sin marco ni barras internas, ajuste de palabras y política de altura fija. Su `ajustar` calcula el alto real del documento según el ancho del viewport; `resizeEvent` delega y reajusta. El desplazamiento lo aporta la página exterior. Algunas pantallas desactivan enlaces externos explícitamente.
 
 ## Componentes documentados en sus módulos
 
-`AvatarCliente`, `botonFoto`, `avatarEditable` y `editarFoto`: [perfil](04-perfil-fotografia.md). `FiltrosClientes`: [clientes](09-gestion-clientes.md). `IconoTema`, `RejillaTemas`: [ayuda](13-ayuda.md). `DialogoGuardado` y `ejecutarAcceso`: [arranque](01-arranque-conexion-compilacion.md).
+`AvatarCliente`, `botonFoto`, `avatarEditable` y `editarFoto`: [perfil](04-perfil-fotografia.md). `IconoAdministracion`: [navegación](03-navegacion-paneles.md). `AlturaLista`: [apelaciones](11-apelaciones.md). `FiltrosClientes`: [clientes](09-gestion-clientes.md). `IconoTema`, `marcoIcono`, `RejillaTemas`, `CuerpoTema`: [ayuda](13-ayuda.md). Página Mi cuenta: [perfil](04-perfil-fotografia.md). `DialogoGuardado` y `ejecutarAcceso`: [arranque](01-arranque-conexion-compilacion.md).
 
 ## controles.qrc y assets
 
@@ -98,3 +114,19 @@ El filtro se instala en el campo de folio, no en todo el diálogo. Un Enter dent
 Cada `.xpm` es imagen expresada como texto: cabecera con ancho/alto/cantidad de colores/caracteres por píxel, tabla que asocia símbolos a colores y filas de píxeles. `None` significa transparencia; `aceptado.xpm` dibuja la marca de aceptación. Los cuatro restantes dibujan indicadores direccionales usados por QSS.
 
 `assets/acceso.png`, `simulador.png`, `historial.png` y `comparador.png` son ilustraciones. `acerca-de.png` es otro recurso disponible, aunque la pantalla de ayuda actual emplea iconos vectoriales. `FinancionantiMex-logo.png` se usa en PDF. `assets/referencias` conserva imágenes de referencia visual: no son algoritmos ni páginas que deban ejecutarse.
+
+## FichaPersona.h: fichas y editores de personas
+
+Funciones libres (y una clase pequeña) que comparten los cinco diálogos de personas y Mi cuenta. Así todos se ven igual y el código no se repite en cada módulo.
+
+| Pieza | Qué hace |
+|---|---|
+| `textoPersona`, `fechaLarga` | Etiqueta de texto plano con nombre de estilo; fecha es-MX en formato largo («1 de enero de 2000»). |
+| `armarDialogoPersona` | Pone título y tamaño (sin superar la pantalla), un contenido desplazable sobre `FondoAcceso` y una barra fija `barraDialogo`. Devuelve un `DialogoPersona` con `contenido`, `pie` y `acciones`. La fila de acciones empieza con un estiramiento, así los botones quedan a la derecha; `insertWidget(0, …)` coloca uno a la izquierda. |
+| `MensajeDialogo`, `mensajeDialogo` | `QLabel` que redefine `sizeHint`, `minimumSizeHint` y `heightForWidth` para medir cero cuando no tiene texto (polimorfismo con métodos virtuales). `mensajeDialogo` la crea con el `objectName` que piden las pruebas y la inserta en el pie, encima de los botones. |
+| `avatarPersona`, `encabezadoPersona` | Avatar con la foto guardada; fila con avatar, distintivo, nombre (`nombreFicha`) y un detalle. |
+| `tituloSeccion`, `rejillaDatos`, `agregarDato` | Título con descripción opcional; una `RejillaAdaptable` (dos columnas desde 520 px); una ficha `infoTile` con icono, etiqueta y valor seleccionable. |
+| `crearSeccion`, `formularioSeccion` | Tarjeta `panelCuenta` con icono, título y descripción; la variante de formulario añade un `QFormLayout` de filas nativas y puede devolver la caja interior para notas. |
+| `avisoPersona` | Bloque `bloqueAviso` con barra cobre y etiqueta, usado para «CUENTA DESHABILITADA». |
+
+[IconosVisuales.h](../../IconosVisuales.h) contiene `IconoTema` y `marcoIcono` (detalle en [13](13-ayuda.md)).

@@ -2,6 +2,7 @@
 #pragma once
 #include "ContenidoAyuda.h"
 #include "FondoAcceso.h"
+#include "IconosVisuales.h"
 #include <QGridLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -10,56 +11,8 @@
 #include <QStackedWidget>
 #include <QVBoxLayout>
 #include <QResizeEvent>
-
-// Iconos vectoriales: mantienen su nitidez con cualquier escala de pantalla.
-class IconoTema : public QWidget
-{
-public:
-    explicit IconoTema(int tipo, QWidget *parent = nullptr) : QWidget(parent), tipo(tipo)
-    { setObjectName("topicIcon"); setFixedSize(40, 40); setAttribute(Qt::WA_TransparentForMouseEvents); }
-protected:
-    void paintEvent(QPaintEvent *) override
-    {
-        QPainter p(this);
-        p.setRenderHint(QPainter::Antialiasing);
-        p.scale(width()/40.0,height()/40.0);
-        p.setPen(QPen(QColor("#ed916f"), 1.8, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        p.setBrush(Qt::NoBrush);
-        switch (tipo) {
-        case 0: // Información.
-            p.drawEllipse(QRectF(5,5,30,30)); p.drawLine(20,18,20,28); p.drawPoint(20,12); break;
-        case 1: // Recorrido.
-            p.drawRoundedRect(QRectF(4,6,32,25),3,3); p.drawLine(4,13,36,13);
-            p.drawLine(13,19,27,19); p.drawLine(23,16,27,19); p.drawLine(23,22,27,19); break;
-        case 2: // Porcentaje.
-            p.drawEllipse(QRectF(6,6,9,9)); p.drawEllipse(QRectF(25,25,9,9)); p.drawLine(9,32,31,8); break;
-        case 3: // Calculadora.
-            p.drawRoundedRect(QRectF(8,3,24,34),3,3); p.drawRect(QRectF(12,8,16,7));
-            for(int y=21;y<=31;y+=10) for(int x=13;x<=27;x+=7) p.drawPoint(x,y); break;
-        case 4: // Variación.
-            p.drawLine(5,34,35,34); p.drawLine(5,34,5,6);
-            p.drawPolyline(QPolygonF{QPointF(10,27),QPointF(18,22),QPointF(24,25),QPointF(34,10)});
-            p.drawLine(27,10,34,10); p.drawLine(34,10,34,17); break;
-        case 5: // Tabla.
-            p.drawRoundedRect(QRectF(4,6,32,28),3,3); p.drawLine(4,15,36,15);
-            p.drawLine(4,24,36,24); p.drawLine(15,6,15,34); p.drawLine(26,6,26,34); break;
-        case 6: // Libro.
-            p.drawPolyline(QPolygonF{QPointF(20,9),QPointF(5,5),QPointF(5,31),QPointF(20,35),QPointF(35,31),QPointF(35,5),QPointF(20,9),QPointF(20,35)});
-            p.drawLine(9,14,15,16); p.drawLine(25,16,31,14); break;
-        case 8: // Dinero.
-            p.drawRoundedRect(QRectF(3,9,34,23),3,3); p.drawEllipse(QRectF(15,15,10,11));
-            p.drawLine(8,20,10,20); p.drawLine(30,20,32,20); break;
-        case 9: // Calendario.
-            p.drawRoundedRect(QRectF(5,8,30,28),3,3); p.drawLine(5,17,35,17);
-            p.drawLine(13,4,13,12); p.drawLine(27,4,27,12); p.drawLine(13,24,20,24); break;
-        default: // Enlaces.
-            p.drawRoundedRect(QRectF(4,15,20,15),6,6); p.drawRoundedRect(QRectF(16,6,20,15),6,6);
-            p.drawLine(14,24,26,14); break;
-        }
-    }
-private:
-    int tipo;
-};
+#include <QDesktopServices>
+#include <QUrl>
 
 class RejillaTemas : public QWidget
 {
@@ -87,6 +40,31 @@ private:
     QList<QPushButton *> botones;
 };
 
+// Detalle de un tema: artículo de lectura (~860 px) y, en pantallas anchas, un índice lateral.
+class CuerpoTema : public QWidget
+{
+public:
+    CuerpoTema(QWidget *articulo, QWidget *lateral) : lateral(lateral)
+    {
+        setObjectName("cuerpoTema");
+        articulo->setObjectName("cuerpoTema");
+        auto *l = new QHBoxLayout(this);
+        l->setContentsMargins(0,0,0,0);
+        l->setSpacing(24);
+        l->addWidget(articulo, 1);
+        if (lateral) { lateral->setFixedWidth(300); l->addWidget(lateral, 0, Qt::AlignTop); }
+        l->addStretch(0); /* El sobrante queda a la derecha: el artículo no se centra. */
+    }
+protected:
+    void resizeEvent(QResizeEvent *event) override
+    {
+        QWidget::resizeEvent(event);
+        if (lateral) lateral->setVisible(width() >= 1060);
+    }
+private:
+    QWidget *lateral;
+};
+
 class PantallaAyuda : public QWidget
 {
 public:
@@ -99,9 +77,7 @@ public:
         auto nuevaPagina = [this]() {
             auto *fondo = new FondoAcceso;
             fondo->setObjectName("page");
-            auto *layout = new QVBoxLayout(fondo);
-            layout->setContentsMargins(24,24,24,24);
-            layout->setSpacing(16);
+            auto *layout = columnaCentrada(fondo);
             auto *scroll = new QScrollArea;
             scroll->setWidgetResizable(true);
             scroll->setWidget(fondo);
@@ -153,52 +129,151 @@ public:
             mas->setAttribute(Qt::WA_TransparentForMouseEvents);
             box->addWidget(mas);
             rejilla->agregar(b);
+            tarjetas.append(b);
 
+            // Encabezado: categoría con posición, título, resumen e icono del tema.
             auto *detalle = nuevaPagina();
             auto *volver = new QPushButton("← Volver a los temas");
             volver->setCursor(Qt::PointingHandCursor);
             detalle->addWidget(volver,0,Qt::AlignLeft);
-            detalle->addWidget(label(titulos[i],"title"));
-            auto *card = new QFrame;
-            card->setObjectName("card");
-            auto *textoLayout = new QVBoxLayout(card);
-            textoLayout->setContentsMargins(24,24,24,24);
-            textoLayout->setSpacing(16);
-            card->setMaximumWidth(1000);detalle->addWidget(card);
-            if(i<guia.size()) textoLayout->addWidget(new DocumentoLectura(formatearGuia(i,guia[i].second)));
-            else if(i==6) {
-                for (const auto &termino : glosarioPrestamos()) {
-                    textoLayout->addWidget(label(termino.first,"section"));
-                    textoLayout->addWidget(new DocumentoLectura("<p>"+escaparTexto(termino.second)+"</p>"));auto *linea=new QFrame;linea->setFrameShape(QFrame::HLine);linea->setStyleSheet("color: #393034;");textoLayout->addWidget(linea);
+            auto *encabezado = new QHBoxLayout;
+            encabezado->setSpacing(20);
+            detalle->addLayout(encabezado);
+            auto *textos = new QVBoxLayout;
+            textos->setSpacing(10);
+            encabezado->addLayout(textos,1);
+            textos->addWidget(label(QString("ACERCA DE  ·  TEMA %1 DE %2").arg(i+1).arg(titulos.size()),"eyebrow"));
+            textos->addWidget(label(titulos[i],"title"));
+            textos->addWidget(label(resumenes[i],"muted"));
+            encabezado->addWidget(marcoIcono(i,64,40),0,Qt::AlignTop);
+
+            auto *articulo = new QWidget;
+            auto *lectura = new QVBoxLayout(articulo);
+            lectura->setContentsMargins(0,0,0,0);
+            lectura->setSpacing(16);
+            QFrame *lateral = nullptr;
+            if (i<guia.size()) {
+                // Cada sección en su propio bloque numerado; los avisos y ejemplos cambian de estilo.
+                articulo->setMaximumWidth(860);
+                lateral = new QFrame;
+                lateral->setObjectName("card");
+                auto *indiceLateral = new QVBoxLayout(lateral);
+                indiceLateral->setContentsMargins(20,20,20,20);
+                indiceLateral->setSpacing(4);
+                indiceLateral->addWidget(label("EN ESTE TEMA","eyebrow"));
+                indiceLateral->addSpacing(8);
+                const auto secciones = seccionesGuia(i,guia[i].second);
+                for (int j=0;j<secciones.size();++j) {
+                    auto *bloque = bloqueGuia(i,j,secciones[j].first,secciones[j].second);
+                    lectura->addWidget(bloque);
+                    auto *ir = new QPushButton(QString::number(j+1).rightJustified(2,'0')+"   "+secciones[j].first);
+                    ir->setObjectName("indiceTema");
+                    ir->setCursor(Qt::PointingHandCursor);
+                    indiceLateral->addWidget(ir);
+                    connect(ir,&QPushButton::clicked,this,[this,i,bloque]() {
+                        auto *scroll = qobject_cast<QScrollArea *>(vistas->widget(i+1));
+                        scroll->verticalScrollBar()->setValue(bloque->mapTo(scroll->widget(),QPoint(0,0)).y()-16);
+                    });
                 }
+            } else if (i==6) {
+                lectura->addWidget(new DocumentoLectura("<p style='font-size:15px;margin-top:0;margin-bottom:0'>Los términos van de los conceptos básicos del préstamo a los cargos y situaciones que este simulador no calcula, como comisiones, CAT o mora.</p>"));
+                auto *terminos = new RejillaAdaptable(640,100000,12);
+                for (const auto &termino : glosarioPrestamos()) {
+                    auto *ficha = new QFrame;
+                    ficha->setObjectName("infoTile");
+                    auto *l = new QVBoxLayout(ficha);
+                    l->setContentsMargins(18,16,18,16);
+                    l->setSpacing(6);
+                    auto *nombre = parrafo(termino.first);
+                    nombre->setObjectName("terminoGlosario");
+                    l->addWidget(nombre);
+                    l->addWidget(parrafo(termino.second));
+                    l->addStretch();
+                    terminos->agregar(ficha);
+                }
+                lectura->addWidget(terminos);
             } else {
-                textoLayout->addWidget(parrafo("Conceptos contrastados con materiales de educación financiera de Banco de México y CONDUSEF. Los ejemplos numéricos fueron calculados para esta guía; no son ofertas de una institución."));
+                lectura->addWidget(bloqueSimple("Conceptos contrastados con materiales de educación financiera de Banco de México y CONDUSEF. Los ejemplos numéricos fueron calculados para esta guía; no son ofertas de una institución."));
                 const QStringList nombres={"Banco de México · Glosario financiero","CONDUSEF · Aprende sobre el crédito","Banco de México · Explicaciones del CAT"};
                 const QStringList urls={"https://contigo.banxico.org.mx/glosario.html","https://webappsos.condusef.gob.mx/EducaTuCartera/credito.html","https://www.banxico.org.mx/CAT/Explicaciones.html"};
-                for(int j=0;j<urls.size();++j) {
-                    auto *link=label(QString("<a href='%1' style='color:#ed916f'>%2</a>").arg(urls[j],nombres[j]));
-                    link->setOpenExternalLinks(true);
-                    link->setTextInteractionFlags(Qt::TextBrowserInteraction);
-                    textoLayout->addWidget(link);
+                const QList<int> iconos={6,8,2};
+                auto *fuentes = new RejillaAdaptable(560,860,16);
+                for (int j=0;j<urls.size();++j) {
+                    auto *fuente = new QPushButton;
+                    fuente->setObjectName("fuenteCard");
+                    fuente->setCursor(Qt::PointingHandCursor);
+                    fuente->setAccessibleName(nombres[j]);
+                    fuente->setToolTip(urls[j]);
+                    fuente->setFixedHeight(204);
+                    fuente->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+                    auto *l = new QVBoxLayout(fuente);
+                    l->setContentsMargins(20,18,20,18);
+                    l->setSpacing(8);
+                    auto *icono = marcoIcono(iconos[j]);
+                    icono->setAttribute(Qt::WA_TransparentForMouseEvents);
+                    l->addWidget(icono);
+                    auto *nombre = label(nombres[j],"section");
+                    auto *sitio = label(QUrl(urls[j]).host(),"caption");
+                    auto *abrir = label("Abrir sitio  ↗","topicLink");
+                    l->addWidget(nombre);
+                    l->addWidget(sitio);
+                    l->addStretch();
+                    l->addWidget(abrir);
+                    for (auto *t : {nombre,sitio,abrir}) t->setAttribute(Qt::WA_TransparentForMouseEvents);
+                    connect(fuente,&QPushButton::clicked,this,[url=urls[j]]() { QDesktopServices::openUrl(QUrl(url)); });
+                    fuentes->agregar(fuente);
                 }
+                lectura->addWidget(fuentes);
             }
+
+            // Navegación entre temas al terminar la lectura.
+            auto *navegacion = new QHBoxLayout;
+            navegacion->setSpacing(16);
+            lectura->addSpacing(8);
+            lectura->addLayout(navegacion);
+            if (i>0) navegacion->addWidget(botonNavegacion(i-1,titulos[i-1],false),1); else navegacion->addStretch(1);
+            if (i+1<titulos.size()) navegacion->addWidget(botonNavegacion(i+1,titulos[i+1],true),1); else navegacion->addStretch(1);
+            lectura->addStretch();
+            detalle->addWidget(new CuerpoTema(articulo,lateral));
             detalle->addStretch();
-            connect(b,&QPushButton::clicked,this,[this,i]() {
-                vistas->setCurrentIndex(i+1);
-                auto *scroll=qobject_cast<QScrollArea *>(vistas->currentWidget());
-                scroll->verticalScrollBar()->setValue(0);
-            });
+            connect(b,&QPushButton::clicked,this,[this,i]() { abrirTema(i); });
             connect(volver,&QPushButton::clicked,this,[this,b]() { vistas->setCurrentIndex(0); b->setFocus(); });
         }
     }
-    void mostrarTablaAmortizacion() {
-        vistas->setCurrentIndex(6);
+    void mostrarTablaAmortizacion() { abrirTema(5); }
+private:
+    QStackedWidget *vistas;
+    QList<QPushButton *> tarjetas;
+    void abrirTema(int tema)
+    {
+        vistas->setCurrentIndex(tema+1);
         auto *scroll=qobject_cast<QScrollArea *>(vistas->currentWidget());
         scroll->verticalScrollBar()->setValue(0);
     }
-private:
-    QStackedWidget *vistas;
-    static QString formatearGuia(int tema,const QString &texto) {
+    QPushButton *botonNavegacion(int destino, const QString &titulo, bool siguiente)
+    {
+        auto *n = new QPushButton;
+        n->setObjectName("navTema");
+        n->setCursor(Qt::PointingHandCursor);
+        n->setAccessibleName(QString(siguiente ? "Siguiente tema: " : "Tema anterior: ")+titulo);
+        n->setFixedHeight(80);
+        n->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
+        auto *l = new QVBoxLayout(n);
+        l->setContentsMargins(20,14,20,14);
+        l->setSpacing(4);
+        auto *direccion = label(siguiente ? "SIGUIENTE TEMA  →" : "←  TEMA ANTERIOR","caption");
+        auto *nombre = label(titulo,"section");
+        for (auto *t : {direccion,nombre}) {
+            t->setWordWrap(false);
+            t->setAttribute(Qt::WA_TransparentForMouseEvents);
+            if (siguiente) t->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+            l->addWidget(t);
+        }
+        connect(n,&QPushButton::clicked,this,[this,destino]() { abrirTema(destino); });
+        return n;
+    }
+    // Divide la guía en secciones (título, texto) sin cambiar el contenido educativo.
+    static QList<QPair<QString,QString>> seccionesGuia(int tema,const QString &texto) {
         const QList<QStringList> titulos={
             {"Para qué sirve","Lo que puedes hacer","Alcance de la simulación"},
             {"Acceso y registro","Configura tu simulación","Límites y guardado","Organiza tu historial","Compara tus opciones","Ayuda y cierre de sesión"},
@@ -206,10 +281,52 @@ private:
             {"Condiciones del ejemplo","Mes 1","Mes 2","Mes 3","Resultado final","Caso sin intereses"},
             {"Monto","Tasa","Plazo","Compara dos plazos","Antes de decidir"},
             {"Cómo leer cada columna","Sigue el recorrido del dinero","Interés y capital","Fórmula del pago","Interpretación"}};
-        QString html;const auto bloques=texto.split("\n\n",Qt::SkipEmptyParts);for(int j=0;j<bloques.size();++j){QString b=bloques[j];const auto salto=b.indexOf('\n');if(salto>0 && b.left(salto)==b.left(salto).toUpper())b=b.mid(salto+1);else if(b.startsWith("MÁS ") || b.startsWith("FUNCIONES DISPONIBLES:"))b=b.mid(b.indexOf(':')+1).trimmed();
-            QString titulo=j<titulos[tema].size()?titulos[tema][j]:"Para tener en cuenta";
-            html+="<h3>"+QString::number(j+1).rightJustified(2,'0')+" · "+titulo+"</h3><p>"+escaparTexto(b)+"</p>";
-        }return html;
+        QList<QPair<QString,QString>> secciones;const auto bloques=texto.split("\n\n",Qt::SkipEmptyParts);
+        for(int j=0;j<bloques.size();++j){QString b=bloques[j];const auto salto=b.indexOf('\n');if(salto>0 && b.left(salto)==b.left(salto).toUpper())b=b.mid(salto+1);else if(b.startsWith("MÁS ") || b.startsWith("FUNCIONES DISPONIBLES:"))b=b.mid(b.indexOf(':')+1).trimmed();
+            secciones.append({j<titulos[tema].size()?titulos[tema][j]:"Para tener en cuenta",b});}
+        return secciones;
+    }
+    // 0: sección normal; 1: aviso (límites del modelo); 2: ejemplo numérico.
+    static int tipoBloque(int tema,int seccion) {
+        static const QList<QPair<int,int>> avisos={{0,2},{1,2},{2,4},{4,4},{5,4}};
+        static const QList<QPair<int,int>> ejemplos={{2,2},{3,5},{4,3},{5,3}};
+        return avisos.contains({tema,seccion})?1:ejemplos.contains({tema,seccion})?2:0;
+    }
+    // Los meses del ejemplo se presentan como tabla con las mismas palabras y cifras de la guía.
+    static QString cuerpoHtml(int tema,int seccion,const QString &texto) {
+        const QString estilo="font-size:15px;margin-top:0;margin-bottom:0";
+        if(tema==3 && seccion>=1 && seccion<=3 && texto.contains(": ")) {
+            QString filas;const auto partes=texto.mid(texto.indexOf(": ")+2).split("; ");
+            for(int k=0;k<partes.size();++k){QString parte=partes[k].trimmed();if(parte.endsWith('.'))parte.chop(1);
+                const auto corte=parte.lastIndexOf(" $");if(corte<0)return "<p style='"+estilo+"'>"+escaparTexto(texto)+"</p>";
+                QString nombre=parte.left(corte);nombre[0]=nombre[0].toUpper();const bool ultimo=k==partes.size()-1;
+                filas+=QString("<tr><td style='padding:7px 12px;color:%1'>%2</td><td align='right' style='padding:7px 12px;color:%3;font-weight:%4'>%5</td></tr>")
+                    .arg(QString(ultimo?"#ed916f":"#c9b9b0"),escaparTexto(nombre),QString(ultimo?"#ed916f":"#eee8e5"),QString(ultimo?"700":"600"),escaparTexto(parte.mid(corte+1)));}
+            return "<table width='100%' cellspacing='0' style='font-size:15px'>"+filas+"</table>";
+        }
+        return "<p style='"+estilo+"'>"+escaparTexto(texto)+"</p>";
+    }
+    static QFrame *bloqueGuia(int tema,int seccion,const QString &titulo,const QString &texto) {
+        const int tipo=tipoBloque(tema,seccion);
+        auto *f=new QFrame;f->setObjectName(tipo==1?"bloqueAviso":tipo==2?"bloqueEjemplo":"bloqueGuia");
+        auto *l=new QHBoxLayout(f);l->setContentsMargins(0,20,24,18);l->setSpacing(16);
+        auto *acento=new QFrame;acento->setObjectName("acentoGuia");acento->setFixedWidth(4);l->addWidget(acento);
+        auto *numero=new QLabel(QString::number(seccion+1).rightJustified(2,'0'));numero->setObjectName("numeroSeccion");
+        numero->setFixedSize(34,34);numero->setAlignment(Qt::AlignCenter);l->addWidget(numero,0,Qt::AlignTop);
+        auto *contenido=new QVBoxLayout;contenido->setSpacing(8);l->addLayout(contenido,1);
+        if(tipo){auto *etiqueta=label(tipo==1?"IMPORTANTE":"EJEMPLO","etiquetaBloque");etiqueta->setWordWrap(false);contenido->addWidget(etiqueta,0,Qt::AlignLeft);}
+        auto *nombre=parrafo(titulo);nombre->setObjectName("section");contenido->addWidget(nombre);
+        auto *lector=new DocumentoLectura(cuerpoHtml(tema,seccion,texto));lector->document()->setDocumentMargin(0);contenido->addWidget(lector);
+        return f;
+    }
+    static QFrame *bloqueSimple(const QString &texto) {
+        auto *f=new QFrame;f->setObjectName("bloqueAviso");
+        auto *l=new QHBoxLayout(f);l->setContentsMargins(0,18,24,18);l->setSpacing(16);
+        auto *acento=new QFrame;acento->setObjectName("acentoGuia");acento->setFixedWidth(4);l->addWidget(acento);
+        auto *contenido=new QVBoxLayout;contenido->setSpacing(8);l->addLayout(contenido,1);
+        auto *etiqueta=label("NOTA","etiquetaBloque");etiqueta->setWordWrap(false);contenido->addWidget(etiqueta,0,Qt::AlignLeft);
+        contenido->addWidget(parrafo(texto));
+        return f;
     }
     static QLabel *label(const QString &t,const char *tipo="") {
         auto *l=new QLabel(t); l->setWordWrap(true); l->setObjectName(tipo); return l;

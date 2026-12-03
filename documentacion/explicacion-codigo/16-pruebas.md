@@ -14,7 +14,7 @@ Cada suite es una clase derivada de QObject con Q_OBJECT. Las funciones en `priv
 | `QTest::keyClick`, `keyClicks` y clics | Simulan interacción de teclado/controles. |
 | `findChild/findChildren` | Localizan controles por tipo y objectName o texto. |
 | QTimer de respuesta | Atiende un diálogo modal desde la prueba, por ejemplo confirmar/cancelar sin intervención humana. |
-| `grab().save(...)` | Guarda una captura como evidencia visual; no sustituye por sí sola una comparación/assert. |
+| `grab().save(...)` | Guarda una captura como evidencia visual; no sustituye por sí sola una comparación/assert. Antes de capturar se espera un momento (`qWait(100)`): justo después de cambiar un texto, Qt aún no ha recalculado el layout y la imagen puede mostrar un distintivo cortado que en la app real no existe. |
 | Trigger temporal que produce SIGNAL | Fuerza un fallo en un punto de la transacción para comprobar rollback. |
 | Nueva ConexionBD | Comprueba que algo se persistió realmente, no solo quedó en un objeto de memoria. |
 
@@ -69,6 +69,7 @@ El bucle de extremos usa varias combinaciones, no una sola comparación con la f
 | `eliminacionPersistente` | Marca fechas de baja/actualización, conserva creación y cuotas y desaparece al consultar desde otra conexión. Repetir eliminación no altera la marca. |
 | `interfazBusquedaYEliminacion` | Búsqueda normalizada, orden numérico y acciones por ID, cancelar/confirmar, rollback y respuesta visual ante error de configuración. |
 | `actualizarTrasGuardarYVolver` | Integración del guardado y regreso al historial; recargas muestran cambios reales. |
+| `guardarDeNuevoTrasEliminar` | Recalcular lo ya guardado no duplica; eliminar otra simulación no habilita Guardar; eliminar la guardada sí, y el nuevo guardado deja un solo registro vigente. |
 
 ## PruebasAmortizacion.cpp
 

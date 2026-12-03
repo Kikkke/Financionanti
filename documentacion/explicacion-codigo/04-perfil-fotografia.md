@@ -36,7 +36,16 @@ No se exige contraseña actual para una modificación exclusiva de los datos per
 
 La función en `EditarPerfil.h` recibe referencias a los datos visibles, una función `autorizar` y opcionalmente un puntero a sesión. Devuelve si se aceptó el diálogo.
 
-Construye `DialogoGuardado`, un scroll, fondo, título, formulario y botones. Limita nombres/apellidos a 40 y correo a 254; reutiliza calendario y controles de contraseña. La contraseña actual aparece en el flujo con sesión.
+Construye un `DialogoGuardado` y lo arma con `armarDialogoPersona` (ver [14](14-componentes-visuales.md)):
+- contenido desplazable con el título «Editar mi cuenta»;
+- encabezado «EDITANDO» con avatar, nombre y correo;
+- barra fija abajo con Cancelar y «Guardar cambios».
+
+`formularioSeccion` crea dos secciones en tarjeta:
+- «Datos personales»: nombre, apellidos en filas separadas, correo electrónico y fecha.
+- «Contraseña (opcional)»: indica una sola vez que vacía se conserva y termina con las reglas de 8–15 caracteres. La contraseña actual aparece solo en el flujo con sesión.
+
+Limita nombres y apellidos a 40 caracteres y el correo a 254; reutiliza el calendario y los controles de contraseña. El error se crea con `mensajeDialogo` (nombre `passwordHint`) en la barra fija, justo encima de los botones.
 
 La lambda de Guardar toma los controles, valida y ejecuta el callback de autorización. Con sesión usa `ejecutarAcceso` y `actualizarPerfil`; solo después del éxito escribe la nueva sesión y las referencias de datos y acepta el diálogo. El error mantiene el formulario abierto.
 
@@ -66,6 +75,25 @@ Acepta imagen vacía para retirar la foto o un recorte exactamente 512 × 512. A
 Para una foto nueva crea la carpeta, genera `perfil-UUID.png` y escribe con `QSaveFile`. Luego actualiza `foto_ruta` y registra auditoría si procede. Si MySQL no confirma, retira el archivo nuevo; si confirma, retira la foto anterior.
 
 La base y el sistema de archivos no participan en una única transacción distribuida: el código compensa los fallos retirando el archivo nuevo. La sesión recibe la ruta definitiva tras confirmar. Una ruta en SQL no contiene los bytes de la foto y puede requerir trasladar también las imágenes al cambiar de equipo.
+
+## La página Mi cuenta en PanelPrincipal
+
+La página se arma al final del constructor de `PanelPrincipal`, dentro de una tarjeta que ocupa la columna centrada:
+
+- **Encabezado:** `avatarEditable` con un `AvatarCliente` de 96 px y `botonFoto`. Al lado, el distintivo CLIENTE, el nombre completo y el correo. A la derecha, «Editar mis datos» (`objectName` `editarPerfil`, `rol` principal, lápiz pintado con QPainter).
+- **Fichas:** una lambda `ficha` llama a `agregarDato` de [FichaPersona.h](../../FichaPersona.h), que crea cada `QFrame#infoTile` con `marcoIcono`, una etiqueta pequeña y el valor seleccionable, y lo agrega a una `RejillaAdaptable`. El correo ocupa la fila completa; Nombre(s), Fecha de nacimiento, Apellido paterno y Apellido materno van en dos columnas desde 560 px.
+- **Paneles:** la lambda `panel` usa `crearSeccion` para crear un `QFrame#panelCuenta` con icono, título y descripción. Los paneles comparten otra rejilla, lado a lado desde 760 px:
+  - «Seguridad de la cuenta»: incluye «Cambiar contraseña».
+  - «Tu actividad»: incluye «Ver mi historial →», que selecciona la página 1 del stack.
+
+**Actualización.** La lambda `actualizar` copia el modelo `PerfilCuenta` a todas las etiquetas. La fecha usa `QLocale` es-MX, por ejemplo «1 de enero de 2000». `abrirEditor` encapsula la llamada a `editarPerfil`; la comparten «Editar mis datos» y «Cambiar contraseña», porque el cambio de contraseña vive en el mismo editor y exige la actual.
+
+**Resumen de actividad.** `cargarActividad` se ejecuta al entrar a la página 4. Lanza `ServicioHistorial::listar` en `QtConcurrent::run` con su propia `ConexionBD` y recibe el resultado con un `QFutureWatcher`. Un contador compartido (`consultaActividad`) descarta respuestas de consultas anteriores. Muestra:
+- el total de simulaciones;
+- la primera simulación de la lista, que es la más reciente porque la consulta ordena por `creada_en DESC`;
+- monto, tasa y meses de esa simulación.
+
+Si la consulta falla, muestra un aviso y deja los datos intactos. Solo lee.
 
 ## AvatarCliente: encapsulación y polimorfismo
 

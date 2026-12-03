@@ -1,6 +1,6 @@
 # Frontend Qt — diseño aprobado y contrato de las pantallas
 
-Consolidación: 25/11/2026. Actualizado: 30/11/2026. Leer [00](00_SISTEMA_Y_REQUERIMIENTOS.md) para alcance y estado, [02](02_BACKEND_CPP.md) para comportamiento y pruebas. El propietario autorizó mejorar el formato de Actividad, Acerca de, apelaciones y Mi cuenta, además de los ajustes visuales relacionados que fueran necesarios. Se conserva la identidad aprobada. Las entregas fechadas son historial; la sección final describe el último ajuste.
+Consolidación: 25/11/2026. Actualizado: 02/12/2026. Leer [00](00_SISTEMA_Y_REQUERIMIENTOS.md) para alcance y estado, [02](02_BACKEND_CPP.md) para comportamiento y pruebas. El propietario autorizó mejorar el formato de Actividad, Acerca de, apelaciones y Mi cuenta, además de los ajustes visuales relacionados que fueran necesarios. Se conserva la identidad aprobada. Las entregas fechadas son historial; la sección final describe el último ajuste.
 
 ## 1. Identidad y dirección visual
 
@@ -84,7 +84,7 @@ Carga de imágenes: assets junto al ejecutable, después carpeta fuente definida
 - Todos los campos deben permitir leer texto y placeholder sin recortes. Flechas de desplegables, números y calendario blancas sobre fondo oscuro.
 - Calendario: selector mes/año, navegación clara y resaltado del día bajo el mouse. Mantener teclado y formato dd/MM/yyyy.
 - Filtros: etiquetas transparentes, altura común (40 px en grupos administrativos), lista con barra lateral visible; seis opciones visibles como referencia, sin cortar las restantes. Popup limitado al espacio de la pantalla.
-- FiltrosClientes reacomoda 4/2/1 columnas en torno a 950/500 px. Actividad también se adapta. No reintroducir bloques negros detrás de las etiquetas.
+- FiltrosClientes reacomoda 4/2/1 columnas en torno a 820/500 px; Actividad usa 5/4/2/1 en torno a 1100/880/600 px. «Limpiar filtros» conserva su ancho natural. No reintroducir bloques negros detrás de las etiquetas.
 - Importe MXN con separadores de miles y dos decimales, alineado a la derecha; fechas localizadas. Ordenar números por valor y no por su cadena formateada.
 - Iconos con tooltip y nombre accesible: foto, editar, tabla, eliminar y actualizar. Actualizar se representa con flecha circular, sin palabra visible; conservar «Actualizar» como tooltip y nombre accesible. No añadir iconos decorativos en cada palabra.
 - Enter/Intro en el campo de folio de confirmación ejecuta la misma acción que Confirmar. Mantener validaciones, bloqueo durante la operación y rechazo de envíos duplicados. Enter en mensajes multilinea sigue insertando un salto de línea.
@@ -105,7 +105,7 @@ Enlace Leer términos → diálogo con scroll vertical → al llegar abajo habil
 
 Sidebar con logo, nombre de la aplicación, foto del propietario o avatar por defecto y «Bienvenido, Nombre(s)». No mostrar apellidos en el saludo; sí en tarjetas/fichas. Ejemplos: Bienvenido, Enrique; Bienvenido, Christian Jared; Bienvenido, Uziel Alexander.
 Cliente: Inicio · Simulador, Historial, Comparador, Acerca de, Mi cuenta y **Cerrar sesión**. Administrador: Clientes, Administradores, Apelaciones, **Actividad** y Cerrar sesión. El título de la página puede ser Actividad administrativa, pero el menú dice Actividad.
-Mi cuenta usa tarjeta con avatar/cámara, datos con jerarquía, botón de edición con lápiz. Contraseña representada como protegida; no mostrar hash. En ambos campos de cambio de contraseña aparece «Deja vacío si desea conservarla».
+Mi cuenta usa tarjeta con avatar/cámara (96 px), distintivo CLIENTE, nombre y correo; botón «Editar mis datos» con lápiz y texto visible; datos en fichas con icono; bloque de seguridad con «Cambiar contraseña» y resumen de actividad (ver «Mi cuenta y Acerca de — 02/12/2026»). Contraseña representada como protegida; no mostrar hash. La nota «Déjala vacía para conservar la actual» aparece una sola vez, en la descripción de la sección «Contraseña (opcional)», en lugar de repetirse en cada campo (aprobado el 03/12/2026, ver «Fichas y editores de personas»).
 
 ### Inicio y simulador
 
@@ -124,7 +124,7 @@ Opciones A/B con selectores buscables y nombres sin sufijos de ID; los IDs sigue
 
 ### Acerca de
 
-Ocho tarjetas completas pulsables con icono, título y breve descripción: alcance, recorrido, tasas, amortización, condiciones, lectura de tablas, glosario de 32 conceptos y fuentes. No adoptar fondo blanco de la referencia. Vistas de lectura con regresar a temas y scroll; apartados con encabezados y párrafos, glosario separado por términos y enlaces de consulta. Lenguaje sencillo y ejemplos; diferenciar nominal anual, efectiva, CAT, tasa cero y cuota fija. La descripción de funciones ya incluye los módulos integrados y no debe volver a decir que administración, apelaciones o actividad siguen en integración.
+Ocho tarjetas completas pulsables con icono, título y breve descripción: alcance, recorrido, tasas, amortización, condiciones, lectura de tablas, glosario de 32 conceptos y fuentes. No adoptar fondo blanco de la referencia. Vistas de lectura con regresar a temas y scroll; apartados con encabezados y párrafos, glosario separado por términos y enlaces de consulta. Lenguaje sencillo y ejemplos; diferenciar nominal anual, efectiva, CAT, tasa cero y cuota fija. La descripción de funciones ya incluye los módulos integrados y no debe volver a decir que administración, apelaciones o actividad siguen en integración. Detalle de cada tema: encabezado «ACERCA DE · TEMA N DE 8», bloques numerados, recuadros IMPORTANTE/EJEMPLO, índice lateral en pantallas anchas y navegación anterior/siguiente (ver «Mi cuenta y Acerca de — 02/12/2026»). El texto educativo de `ContenidoAyuda.h` no cambió.
 
 ### Clientes y ficha
 
@@ -137,7 +137,7 @@ Tarjetas con avatar, nombre completo, correo y distintivo de sesión. Alta compa
 
 ### Apelaciones y actividad
 
-Apelaciones: métricas pendiente/aprobada/rechazada, buscador, filtro y tarjetas con mensaje/estado/motivo/respuesta. Aprobar primario, rechazar secundario. Motivo de rechazo en QTextEdit con ajuste de palabra y sin scroll horizontal. Mensajes largos no ensanchan ventana. Cuenta restringida ve estado y respuesta de sus solicitudes.
+Apelaciones: métricas pendiente/aprobada/rechazada, buscador, filtro y tarjetas con mensaje/estado/motivo/respuesta. Aprobar primario, rechazar secundario, ambos a la derecha con su ancho natural. Motivo de rechazo en QTextEdit con ajuste de palabra y sin scroll horizontal. Mensajes largos no ensanchan ventana. Cuenta restringida ve estado y respuesta de sus solicitudes.
 Actividad: tres métricas (acciones filtradas, administradores distintos participantes, apelaciones resueltas), búsqueda, filtros administrador/acción/desde/hasta, limpiar. Tabla fecha-hora/responsable/acción/elemento/detalle. Referencia actual ocho filas por página y anterior/siguiente. Todos los administradores ven el mismo registro, no solo sus actos. Estado vacío con métricas cero.
 
 ### Editor de foto compartido
@@ -207,6 +207,7 @@ Calcular muestra las tres métricas y todas las filas; cambiar cualquier campo l
 resultados y deshabilita Guardar hasta recalcular. Confirmación junto al formulario;
 no se vacían entradas tras error. Durante la escritura se bloquean controles y navegación.
 Tras éxito, otro clic o recalcular las mismas condiciones no repite el último guardado.
+Excepción (02/12/2026): si el cliente elimina desde Historial justo esa simulación guardada, Guardar se habilita de nuevo con un aviso; eliminar otra simulación no lo habilita.
 La tabla tiene scroll vertical y, en ventanas estrechas, horizontal para leer los importes.
 Se inspeccionaron capturas nativas a 1180×820 y 920×700, incluida tasa 200 % a 480 meses.
 
@@ -309,3 +310,83 @@ Se detectó que una solicitud de 2000 caracteres sin espacios forzaba una barra 
 El detalle de actividad conserva centavos cuando un importe llega como número JSON, además del formato de cadena decimal que usan los servicios actuales. La comparación de hasta 480 cuotas no se trunca. Los iconos de actualización y Enter conservan las acciones existentes; el comparador sigue siendo manual.
 
 La revisión se hizo en Windows local y su escalado actual, con capturas de referencia a 1180×820 y 920×700 y diálogos con scroll. No se acredita una matriz completa de escalados 100/125/150 % ni otros equipos. Resultados y advertencias de QtTest en 02.
+
+## Pulido visual y responsivo con Claude — 02/12/2026
+
+El propietario aprobó tres fases de mejora («ejecuta todo») y conservar la paleta oscura/cobre actual, sin modo claro. Nivel indicado por el propietario: Claude en esfuerzo alto.
+
+**Fase A — errores visuales.** Concordancia «1 simulación / N simulaciones» y «1 simulación guardada» en tarjetas y ficha de clientes. «Calcula» con mayúscula en Acerca de. Los distintivos (`badge`) no saltan de línea y se alinean con su ancho natural (arriba en tarjetas, a la izquierda en apelaciones) en vez de estirarse como cajas altas. Registro compacto solo dentro de `registroContenido` (relleno de campos 8 px, separación vertical 4 px, aviso de contraseñas oculto cuando está vacío, márgenes del acceso 24/20 px): a 1180 × 820 se ven los siete campos, la casilla, «Crear cuenta» y «Ya tengo una cuenta» sin desplazarse. Los apellidos siguen en filas separadas. El distintivo del simulador no estaba cortado en la app: la prueba capturaba antes de recalcular el layout.
+
+**Fase B — responsividad.** `columnaCentrada` limita el contenido a 1320 px y lo centra en cliente, Ayuda y administración. Clientes y Administradores: 1/2/3 columnas con cortes en 760/1180 px. Filtros en una fila cuando hay espacio (ver sección 5). Etiquetas de estado vacías ocultas. La tabla de Actividad se ve sin desplazarse a 1180 × 820.
+
+**Fase C — jerarquía y coherencia.** Tres niveles de botón: principal cobre (`rol="principal"`), peligro con contorno de advertencia (`rol="peligro"`) y secundario neutro. Peligro: Deshabilitar cuenta, Eliminar simulación y Eliminar administrador. Principal: Guardar cambios y Confirmar de los diálogos, Aprobar y reactivar y Confirmar resolución. Rechazar sigue siendo secundario. Acciones a la derecha con su ancho natural (`filaAcciones`). Panel administrativo con barra superior (ruta y distintivo «PANEL ADMINISTRATIVO») y encabezado de categoría, título, descripción e ícono de 64 px, igual que el cliente. Cuenta deshabilitada: logotipo y marca, columna de 1100 px, sin bloque negro mientras carga; la lista mide lo que su contenido (140–340 px).
+
+**Comprobación.** Diez suites, 78 casos aprobados y cero fallos (sin `esquemaYSemillas`, que solo aplica a una base limpia); siguen los seis avisos de teclado conocidos. 78 capturas de un arnés temporal fuera del repositorio, que solo lee de la base aislada: 100 % (1920 × 1040), 125 % (920 × 700, 1180 × 820, 1536 × 824) y 150 % (1280 × 700, 920 × 700) con `QT_SCALE_FACTOR`. Límites: a 150 % y 920 × 700 el registro necesita desplazarse (permitido por la sección 6). En una pantalla 1080p al 150 % el alto útil (~680 px) es menor que el mínimo de la ventana (700 px). Las escalas de 100 % y 150 % se emularon, no se probaron en otro monitor.
+
+**Volver al diseño anterior a la fase C.** `build-revision-claude/antes-fase-c.patch` (diff contra HEAD) y `build-revision-claude/antes-fase-c/` (copias de los archivos) guardan el estado A+B, ambos ignorados por git. Para revertir solo la fase C se restauran los archivos de código de esa carpeta (no los `.md`, que ya documentan las tres fases), se devuelven `Presentacion.h` y `pruebas/PruebasApelaciones.cpp` a HEAD y se recompila.
+
+## Mi cuenta y Acerca de — 02/12/2026
+
+El propietario aprobó el plan completo («Si, incluye todo todo») porque ambas vistas se veían demasiado sencillas. Esfuerzo alto de Claude. Solo presentación: no cambian servicios, SQL ni el texto educativo.
+
+**Mi cuenta.**
+- Encabezado con avatar de 96 px y cámara, distintivo CLIENTE, nombre completo, correo y botón principal «Editar mis datos» (lápiz más texto).
+- «Datos personales» en fichas con icono cobre: correo en fila completa; Nombre(s), Fecha de nacimiento (formato largo, p. ej. «1 de enero de 2000»), Apellido paterno y Apellido materno en dos columnas desde 560 px. Los apellidos siguen separados.
+- «Seguridad de la cuenta»: escudo, «Contraseña protegida» y botón secundario «Cambiar contraseña», que abre el mismo editor (la contraseña actual se pide ahí).
+- «Tu actividad»: número de simulaciones guardadas, nombre y condiciones de la última, y «Ver mi historial →». Es de solo lectura: reutiliza `ServicioHistorial::listar` en un hilo cada vez que se entra a Mi cuenta.
+- Seguridad y actividad van lado a lado desde 760 px y apiladas en ventanas estrechas. Sin separador ni ancho máximo propio: la tarjeta ocupa la columna centrada de 1320 px.
+
+**Detalle de Acerca de.**
+- Encabezado con «ACERCA DE · TEMA N DE 8», título, resumen e icono del tema en un recuadro de 64 px. «← Volver a los temas» sigue arriba.
+- Temas 1–6: cada sección es un bloque con barra cobre a la izquierda, número en círculo cobre y texto de 15 px. El ancho de lectura máximo es 860 px.
+- Recuadros IMPORTANTE (fondo cálido) para alcance, límites, saldo pendiente, «Antes de decidir» e interpretación. Recuadros EJEMPLO (borde punteado) para primer pago, caso sin intereses, comparación de plazos y fórmula.
+- En «Ejemplo de préstamo», cada mes se muestra como tabla con las mismas palabras y cifras de la guía; el saldo final va resaltado.
+- Desde 1060 px aparece el índice lateral «EN ESTE TEMA», que desplaza la página a cada sección.
+- Glosario: los 32 términos en fichas, en dos columnas desde 640 px.
+- Fuentes: nota y tres tarjetas pulsables con icono y dominio, que abren el sitio. Pasan a 2 columnas desde 560 px y a 3 desde 860 px.
+- Al final de cada tema: tarjetas «← Tema anterior» / «Siguiente tema →» con el nombre del destino.
+
+**Comprobación.** Diez suites, 78 aprobados y 0 fallos (los seis avisos de teclado conocidos). Las capturas del arnés temporal cubren página visible y página completa de Mi cuenta y de los temas 1, 4, 6, 7 y 8:
+- 125 % a 920 × 700, 1180 × 820 y 1600 × 900.
+- 100 % a 1180 × 820.
+- 150 % a 920 × 700 y 1180 × 820.
+
+Durante la revisión se corrigieron el fondo negro detrás de las rejillas, el artículo centrado sin índice lateral y una tarjeta de fuentes huérfana.
+
+**Volver al diseño anterior.** `build-revision-claude/antes-cuenta-ayuda.patch` (diff contra HEAD) y `build-revision-claude/antes-cuenta-ayuda/` (copias) guardan el estado previo, ignorados por git. Para revertir solo este cambio:
+1. Restaurar de esa carpeta `PanelPrincipal.cpp`, `PantallaAyuda.h`, `Presentacion.h` y `Tema.h`.
+2. Recompilar.
+
+Los `.md` pueden quedarse: esta sección documenta el cambio.
+
+## Fichas y editores de personas — 03/12/2026
+
+El propietario pidió mejorar las fichas y los editores de cliente y administrador y aprobó todas las propuestas («Si, ejecuta todas las propuestas»). Esfuerzo alto de Claude. Solo presentación: no cambian validaciones, folio, confirmación administrativa, servicios ni SQL.
+
+**Diálogos afectados:** Información del administrador, Editar/Nuevo administrador, Ficha del cliente, Editar datos del cliente y Editar mi cuenta.
+
+**Fichas.**
+- Encabezado con avatar de 80 px, distintivo, nombre y correo:
+  - Administrador: TU SESIÓN o ADMINISTRADOR. En la ficha propia, la cámara usa el estilo principal.
+  - Cliente: su estado en mayúsculas, el mismo que en su tarjeta (por ejemplo ACTIVO o DESHABILITADA).
+- «Datos personales» en fichas con icono, igual que Mi cuenta. El correo ocupa la fila completa; Nombre(s), Fecha de nacimiento (formato largo), Apellido paterno y Apellido materno van en dos columnas desde 520 px.
+- Administrador: sección «Seguridad» con las fichas «Contraseña: Protegida» y «Folio: Reservado». Nunca se muestran sus valores.
+- Cliente: sección «Actividad» (último acceso y número de simulaciones). Si la cuenta está deshabilitada, aparece un aviso «CUENTA DESHABILITADA» con fecha y motivo. Cada simulación es una tarjeta con icono, condiciones, intereses y sus acciones.
+- Barra fija abajo, fuera del desplazamiento: «Cerrar ficha» (secundario) y «Editar datos» (principal). En la ficha del cliente, «Deshabilitar cuenta» (peligro) queda a la izquierda, separado de las otras acciones.
+
+**Editores.**
+- Encabezado «EDITANDO» con avatar de 56 px, nombre y correo. En el alta de administrador se muestra la nota de permisos y folio; al editar un administrador, la de «El folio y la foto no se modifican».
+- Dos secciones en tarjeta:
+  - «Datos personales»: los apellidos en filas separadas; los rótulos son «Correo electrónico» y «Fecha de nacimiento».
+  - «Contraseña (opcional)»: la nota «Déjala vacía para conservar la actual» aparece una vez, seguida de las reglas de 8–15 caracteres. En el alta se titula «Contraseña», obligatoria; en Editar mi cuenta incluye «Contraseña actual».
+- Barra fija con Cancelar y «Guardar cambios» (principal). El mensaje de error va justo encima de los botones y no ocupa espacio cuando está vacío.
+- La altura del diálogo no supera el espacio disponible de la pantalla.
+
+**Código común.** `FichaPersona.h` reúne encabezado, fichas, secciones, aviso, barra fija y mensaje de error. `IconosVisuales.h` contiene ahora `IconoTema` y `marcoIcono` (antes en `PantallaAyuda.h`), con un icono nuevo de candado. Mi cuenta usa las mismas funciones. Se conservaron todos los `objectName` que usan las pruebas.
+
+**Comprobación.** Diez suites, 78 aprobados y 0 fallos, con los seis avisos de teclado conocidos. Además, las suites Administradores, Clientes y el editor de Acceso se corrieron al 100, 125 y 150 % (8/8/3 aprobados en cada escala). Sus capturas se copiaron como `dlg-*` en `build-revision-claude/capturas/`. Con el arnés se capturó «Editar mi cuenta» con un error de validación y su contenido completo (`editor125-*`, `editor150-*`); esa prueba no escribe en la base.
+
+**Volver al diseño anterior.** El estado previo está en `build-revision-claude/antes-fichas-editores.patch` y en `build-revision-claude/antes-fichas-editores/`, ignorados por git. Para revertir:
+1. Restaurar de esa carpeta `GestionAdministradores.cpp`, `GestionClientes.cpp`, `EditarPerfil.h`, `PanelPrincipal.cpp`, `PantallaAyuda.h`, `Tema.h` y `CMakeLists.txt`.
+2. Borrar `FichaPersona.h` e `IconosVisuales.h`.
+3. Recompilar.

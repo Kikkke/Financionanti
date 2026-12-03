@@ -20,11 +20,17 @@ QLabel *texto(QString s,const char *nombre=""){auto *x=new QLabel(s);x->setTextF
 ResultadoActividad consultarBD(const Sesion &s,const FiltroActividad &f,int id=0){ConexionBD c;QString e;if(!c.abrir(e)){ResultadoActividad r;r.error=e;return r;}ServicioActividad servicio(c.base());return id?servicio.detalle(s,id):servicio.consultar(s,f);}
 }
 void ActividadAdministrativa::adaptar(int ancho) {
-        int columnas=ancho>=1150?5:ancho>=600?2:1;
+        // Desde 1100 px los cuatro filtros y «Limpiar filtros» caben en una fila; entre 880 y 1100
+        // los filtros ocupan una fila y el botón baja a la siguiente con su ancho natural.
+        int columnas=ancho>=1100?5:ancho>=880?4:ancho>=600?2:1;
         if(columnas!=columnasFiltro){
             for(auto *campo:camposFiltro)filtros->removeWidget(campo);
-            for(int c=0;c<5;++c)filtros->setColumnStretch(c,c<columnas?1:0);
+            // En una fila, los selectores reciben más ancho que las fechas para no recortar su texto.
+            const int pesos[5]={4,3,2,2,0};
+            for(int c=0;c<5;++c)filtros->setColumnStretch(c,c>=columnas?0:columnas>=4?pesos[c]:1);
             for(int i=0;i<camposFiltro.size();++i)filtros->addWidget(camposFiltro[i],i/columnas,i%columnas);
+            // La etiqueta vacía solo alinea el botón cuando comparte fila con los filtros.
+            if(auto *vacia=camposFiltro.last()->findChild<QLabel*>())vacia->setVisible(columnas==5);
             columnasFiltro=columnas;
         }
         metricas->setDirection(ancho<600?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
@@ -37,7 +43,6 @@ void ActividadAdministrativa::adaptar(int ancho) {
 ActividadAdministrativa::ActividadAdministrativa(const Sesion &s,QWidget *parent):QWidget(parent),sesion(s) {
         setObjectName("page");
         auto *l=new QVBoxLayout(this);l->setSizeConstraint(QLayout::SetNoConstraint);l->setContentsMargins(0,0,0,0);l->setSpacing(16);
-        l->addWidget(texto("Historial compartido · Disponible para todos los administradores","muted"));
         metricas=new QHBoxLayout;l->addLayout(metricas);
         QList<QLabel*> valores;
         for(auto titulo:QStringList{"Acciones del filtro","Administradores participantes","Apelaciones resueltas"}){auto *f=new QFrame;f->setObjectName("card");auto *c=new QVBoxLayout(f);c->setContentsMargins(20,16,20,16);c->addWidget(texto(titulo,"caption"));auto *v=texto("0","metricAccent");c->addWidget(v);valores.append(v);metricas->addWidget(f);}
@@ -55,7 +60,7 @@ ActividadAdministrativa::ActividadAdministrativa(const Sesion &s,QWidget *parent
             auto *grupo=new QWidget;grupo->setObjectName("activityFilterGroup");auto *col=new QVBoxLayout(grupo);col->setContentsMargins(0,0,0,0);col->setSpacing(6);
             auto *etiqueta=texto(etiquetas[i],"caption");etiqueta->setFixedHeight(20);
             controles[i]->setFixedHeight(40);
-            col->addWidget(etiqueta);col->addWidget(controles[i]);
+            col->addWidget(etiqueta);col->addWidget(controles[i],0,controles[i]==limpiar?Qt::AlignLeft:Qt::Alignment());
             camposFiltro.append(grupo);filtros->addWidget(grupo,i,0);
         }
         l->addWidget(texto("Selecciona una fila para consultar el detalle del evento.","caption"));
@@ -86,6 +91,6 @@ void ActividadAdministrativa::consultar(){
 void ActividadAdministrativa::detalle(int fila){
     if(fila<0 || fila>=eventos.size())return;const int id=eventos[fila].id;const auto identidad=sesion;
     DialogoGuardado d(this);d.setObjectName("detalleActividad");d.setWindowTitle("Detalle de actividad");d.resize(780,680);auto *raiz=new QVBoxLayout(&d);auto *fondo=new FondoAcceso;raiz->addWidget(fondo);auto *l=new QVBoxLayout(fondo);l->setContentsMargins(20,20,20,20);
-    auto *titulo=texto("Consultando evento…","section");l->addWidget(titulo);auto *lectura=new QTextBrowser;lectura->setStyleSheet("background: transparent; border: none; padding: 8px;");lectura->setObjectName("textoDetalleActividad");lectura->setReadOnly(true);lectura->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);l->addWidget(lectura,1);l->addWidget(texto("Registro de solo lectura. Las instantáneas conservan los cambios guardados.","caption"));auto *cerrar=new QPushButton("Cerrar detalle");l->addWidget(cerrar);connect(cerrar,&QPushButton::clicked,&d,&QDialog::accept);d.setEnabled(false);
+    auto *titulo=texto("Consultando evento…","section");l->addWidget(titulo);auto *lectura=new QTextBrowser;lectura->setStyleSheet("background: transparent; border: none; padding: 8px;");lectura->setObjectName("textoDetalleActividad");lectura->setReadOnly(true);lectura->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);l->addWidget(lectura,1);l->addWidget(texto("Registro de solo lectura. Las instantáneas conservan los cambios guardados.","caption"));auto *cerrar=new QPushButton("Cerrar detalle");l->addWidget(cerrar,0,Qt::AlignRight);connect(cerrar,&QPushButton::clicked,&d,&QDialog::accept);d.setEnabled(false);
     auto *t=new QFutureWatcher<ResultadoActividad>(&d);connect(t,&QFutureWatcher<ResultadoActividad>::finished,&d,[&]{auto r=t->result();t->deleteLater();d.setEnabled(true);if(!r.correcto()){titulo->setText("No se pudo abrir el detalle");lectura->setPlainText(r.error);return;}const auto &e=r.detalle;titulo->setText(ServicioActividad::nombreAccion(e.accion));lectura->setHtml(contenidoDetalleActividad(e));});t->setFuture(QtConcurrent::run([identidad,id]{return consultarBD(identidad,{},id);}));d.exec();
 }

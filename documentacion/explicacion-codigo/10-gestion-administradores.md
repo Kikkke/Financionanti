@@ -54,13 +54,15 @@ La operación termina con evento y commit. La entrega del folio solo ocurre si l
 | Constructor | Barra de búsqueda, actualización con icono, agregar, contador y tarjetas. Programa la primera consulta. |
 | `actualizarSesion` | Si el ID coincide con el actual, copia perfil/foto y emite `perfilSesionActualizado`. |
 | `recargar` | Consulta lista, habilita agregar solo si fue correcta, sincroniza la sesión y llama a mostrar. |
-| `mostrar` | Reconstruye tarjetas con avatar, datos, ver/eliminar y, en la cuenta propia, revelar mi folio. |
-| `filtrar` | Busca por nombre/correo; distribuye una o dos columnas; muestra contador, error o aviso si solo queda un administrador. |
+| `mostrar` | Reconstruye tarjetas con avatar, datos, ver/eliminar (alineados a la derecha; Eliminar con rol de peligro) y, en la cuenta propia, revelar mi folio. |
+| `filtrar` | Busca por nombre/correo; distribuye una, dos o tres columnas (cortes en 760 y 1180); muestra contador, error o aviso si solo queda un administrador. |
 | `resizeEvent` | Invoca filtrado/distribución tras cambiar tamaño. |
 | `alta` | Abre editor, muestra folio tras éxito y recarga. |
 | `eliminar` | Explica pérdida de acceso y conservación de actividad, autoriza y recarga. |
 | `revelar` | Solicita autorización de otro administrador y muestra exclusivamente el folio propio. |
-| `ficha` | Consulta con folio, muestra campos protegidos, permite editar y cambiar únicamente la foto propia. |
+| `ficha` | Consulta con folio. Con `armarDialogoPersona` muestra encabezado (avatar de 80 px, TU SESIÓN/ADMINISTRADOR, nombre, correo), fichas de datos personales y la sección «Seguridad» (contraseña protegida, folio reservado). La barra fija tiene «Cerrar ficha» y «Editar datos» (principal). Permite cambiar únicamente la foto propia. |
+
+El editor (`editar`, en el espacio de nombres anónimo) usa el mismo armado. Tiene encabezado «EDITANDO» o, en el alta, la nota de permisos y folio. Sus dos secciones son «Datos personales» y «Contraseña»/«Contraseña (opcional)». El error `errorEditorAdmin` y los botones van en la barra fija.
 
 En la ficha de otra persona no aparece una cámara editable. Para la foto propia se solicita el folio y se utiliza el servicio común de foto; el resultado actualiza el lateral. Contraseña y folio no se imprimen como datos de la ficha.
 

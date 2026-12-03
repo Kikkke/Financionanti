@@ -53,4 +53,4 @@ El observador se elimina con `deleteLater` y libera la condición de ocupado. Si
 
 ## Relación con el resto
 
-El panel solicita recargar al entrar a Historial y tras guardar una simulación. Buscar u ordenar actúa sobre la lista ya recibida. Abrir el detalle vuelve a comprobar propiedad y estado en su servicio. Una simulación eliminada deja de aparecer en historial, comparador y exportación, aunque sus filas físicas se conserven.
+El panel solicita recargar al entrar a Historial y tras guardar una simulación. Cuando MySQL confirma una eliminación, `HistorialSimulaciones` emite la señal `simulacionEliminada(id)`; el simulador la usa para permitir volver a guardar el cálculo que se acaba de eliminar. Buscar u ordenar actúa sobre la lista ya recibida. Abrir el detalle vuelve a comprobar propiedad y estado en su servicio. Una simulación eliminada deja de aparecer en historial, comparador y exportación, aunque sus filas físicas se conserven.

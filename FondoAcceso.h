@@ -4,6 +4,7 @@
 #include <QPainterPath>
 #include <QCoreApplication>
 #include <QDir>
+#include <QBoxLayout>
 
 // Fondo decorativo independiente del formulario: no requiere imágenes externas.
 class FondoAcceso : public QWidget
@@ -34,6 +35,29 @@ protected:
         p.fillPath(cinta, luz);
     }
 };
+
+// Ancho máximo de lectura para los apartados de ambos paneles. En monitores amplios
+// el contenido queda centrado en lugar de estirar tarjetas, filtros y tablas.
+constexpr int anchoMaximoContenido = 1320;
+
+// Crea dentro de un fondo una columna centrada y devuelve su layout vertical.
+// Los espaciadores laterales solo reciben espacio cuando la columna llega al máximo.
+inline QVBoxLayout *columnaCentrada(QWidget *fondo, int margen = 24, int ancho = anchoMaximoContenido)
+{
+    auto *fila = new QHBoxLayout(fondo);
+    fila->setContentsMargins(margen, margen, margen, margen);
+    fila->setSpacing(0);
+    auto *columna = new QWidget(fondo);
+    columna->setObjectName("page");
+    columna->setMaximumWidth(ancho);
+    fila->addStretch(1);
+    fila->addWidget(columna, 1000);
+    fila->addStretch(1);
+    auto *layout = new QVBoxLayout(columna);
+    layout->setContentsMargins(0, 0, 0, 0);
+    layout->setSpacing(16);
+    return layout;
+}
 
 class IlustracionAcceso : public QWidget
 {

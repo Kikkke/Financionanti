@@ -116,7 +116,7 @@ private slots:
         QCOMPARE(dato("SELECT COUNT(*) FROM simulacion WHERE cliente_id="+QString::number(sesion.usuarioId)).toInt(),antes+1);
         calcular->click();QVERIFY(!guardar->isEnabled()); // Recalcular no vuelve a guardar el mismo resultado.
         monto->setText("150000");tasa->setText("15.5");meses->setText("60");calcular->click();QVERIFY(guardar->isEnabled());QCOMPARE(tabla->rowCount(),60);
-        w.grab().save(QCoreApplication::applicationDirPath()+"/simulador-verificado.png");
+        QTest::qWait(100);w.grab().save(QCoreApplication::applicationDirPath()+"/simulador-verificado.png");
         for(auto *scroll:w.findChildren<QScrollArea*>())if(scroll->isVisible())scroll->verticalScrollBar()->setValue(scroll->verticalScrollBar()->maximum());
         QTest::qWait(100);w.grab().save(QCoreApplication::applicationDirPath()+"/simulador-tabla-verificada.png");
         w.resize(920,700);monto->setText("10000000");tasa->setText("200");meses->setText("480");calcular->click();QCOMPARE(tabla->rowCount(),480);

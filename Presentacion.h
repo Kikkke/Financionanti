@@ -1,11 +1,13 @@
 #pragma once
 #include <QPushButton>
+#include <QBoxLayout>
 #include <QLineEdit>
 #include <QPainter>
 #include <QKeyEvent>
 #include <QTextBrowser>
 #include <QTextDocument>
 #include <QResizeEvent>
+#include <QGridLayout>
 
 // Mismo trazo que los iconos existentes; sin depender de fuentes de símbolos.
 inline void usarIconoActualizar(QPushButton *b){
@@ -24,6 +26,11 @@ protected:
     }
 };
 inline void confirmarConEnter(QLineEdit *campo,QPushButton *boton){new EnterConfirma(campo,boton);}
+// Jerarquía visual: "principal" (cobre) o "peligro" (contorno de advertencia). Usa una
+// propiedad y no el objectName, porque las pruebas localizan los botones por su nombre.
+inline void usarRol(QPushButton *b,const char *rol){b->setProperty("rol",rol);}
+// Fila de acciones alineada a la derecha: los botones conservan su ancho natural.
+inline QHBoxLayout *filaAcciones(QBoxLayout *padre){auto *f=new QHBoxLayout;f->setSpacing(10);f->addStretch();padre->addLayout(f);return f;}
 inline QString escaparTexto(QString s){return s.toHtmlEscaped().replace("\n","<br>");}
 inline QString documentoVisual(const QString &cuerpo){return "<html><head><style>body{font-family:'Segoe UI';font-size:14px;color:#eee8e5;}h2{font-size:20px;color:#f4f4f5;margin-top:24px;margin-bottom:10px;}h3{font-size:15px;color:#ed916f;margin-top:20px;margin-bottom:8px;}p{line-height:145%;margin-top:8px;margin-bottom:16px;}td{padding:12px;}th{padding:12px;color:#c9b9b0;font-weight:600;text-align:left;}a{color:#ed916f;}small{color:#b9ada9;}li{margin-bottom:8px;}</style></head><body>"+cuerpo+"</body></html>";}
 // Lectura que sigue la altura de su documento; el desplazamiento pertenece a la página.
@@ -33,4 +40,26 @@ protected:
     void resizeEvent(QResizeEvent *e) override {QTextBrowser::resizeEvent(e);ajustar();}
 public:
     explicit DocumentoLectura(const QString &html,QWidget *parent=nullptr):QTextBrowser(parent){setFrameShape(QFrame::NoFrame);setStyleSheet("background: transparent; border: none;");setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);setOpenExternalLinks(true);setHtml(documentoVisual(html));setMinimumWidth(0);setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);}
+};
+// Rejilla de una, dos o tres columnas según el ancho real; un elemento "completo"
+// ocupa toda la fila. Evita columnas aplastadas en 920 px y huecos en pantallas anchas.
+class RejillaAdaptable:public QWidget {
+public:
+    explicit RejillaAdaptable(int corteDos,int corteTres=100000,int espacio=16,QWidget *parent=nullptr):QWidget(parent),dos(corteDos),tres(corteTres){
+        setObjectName("rejillaAdaptable");grid=new QGridLayout(this);grid->setContentsMargins(0,0,0,0);grid->setSpacing(espacio);}
+    void agregar(QWidget *w,bool completo=false){elementos.append({w,completo});columnas=0;distribuir();}
+protected:
+    void resizeEvent(QResizeEvent *e) override {QWidget::resizeEvent(e);distribuir();}
+private:
+    void distribuir(){
+        const int c=width()>=tres?3:width()>=dos?2:1;if(c==columnas)return;columnas=c;
+        for(const auto &e:elementos)grid->removeWidget(e.first);
+        int fila=0,col=0;
+        for(const auto &e:elementos){
+            if(e.second){if(col){++fila;col=0;}grid->addWidget(e.first,fila++,0,1,c);continue;}
+            grid->addWidget(e.first,fila,col);if(++col==c){++fila;col=0;}
+        }
+        for(int i=0;i<3;++i)grid->setColumnStretch(i,i<c?1:0);
+    }
+    QGridLayout *grid;int dos,tres,columnas=0;QList<QPair<QWidget*,bool>> elementos;
 };

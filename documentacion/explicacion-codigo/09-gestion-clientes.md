@@ -57,7 +57,14 @@ Toda modificación termina con auditoría y commit. Si falla el evento, también
 
 `conFolio` construye el diálogo de autorización para **una operación**. Limita el campo a 13, incorpora visibilidad y Enter, normaliza código, ejecuta y devuelve si se aceptó. Si se pide una salida, copia el resultado a esa referencia. No guarda el folio en la ficha para futuras acciones.
 
-`contenidoDialogo` crea scroll/fondo/título de diálogos largos. `editarCliente` precarga perfil, límites de nombres, calendario y clave opcional, valida y pide autorización antes de llamar al servicio. `editarSimulacion` precarga condiciones, calcula la propuesta y presenta un resumen monetario antes de autorizar el guardado.
+`contenidoDialogo` crea scroll, fondo y título; solo lo usa el editor de simulación.
+
+`editarCliente` usa `armarDialogoPersona` de [FichaPersona.h](../../FichaPersona.h):
+- Encabezado «EDITANDO» con el avatar del cliente.
+- Dos secciones de formulario: «Datos personales» y «Contraseña (opcional)», con la nota de conservarla y las reglas.
+- El error (`errorEditorCliente`) y los botones Cancelar/Guardar van en la barra fija.
+
+Precarga el perfil, limita los nombres, reutiliza el calendario y deja la clave opcional; valida y pide autorización antes de llamar al servicio. `editarSimulacion` precarga condiciones, calcula la propuesta y presenta un resumen monetario antes de autorizar el guardado.
 
 ## GestionClientes: métodos y estado
 
@@ -65,13 +72,19 @@ La clase conserva sesión, error de consulta, registros, tarjetas, búsqueda, fi
 
 - **Constructor:** prepara barra, filtros y rejilla; conecta búsquedas/cambios de selectores; limpiar restablece los filtros. `singleShot(0)` difiere una carga inicial, no programa refrescos continuos.
 - **`recargar`:** evita otra operación con el widget deshabilitado, solicita lista y entrega registros/error a `mostrar`.
-- **`mostrar`:** retira tarjetas anteriores, crea otras con padre, avatar, estado, datos y botón de ficha; termina filtrando.
-- **`filtrar`:** combina nombre/correo, estado y presencia de simulaciones. Ordena por nombre, acceso o cantidad, con ID para desempates. Coloca una columna por debajo de 760 y dos en otros casos. Actualiza contador y mensaje.
+- **`mostrar`:** retira tarjetas anteriores, crea otras con padre, avatar, estado, datos y botón de ficha; termina filtrando. El distintivo de estado se alinea arriba con su ancho natural y «Ver información →» queda a la derecha. `cantidadSimulaciones` escribe «1 simulación» o «N simulaciones».
+- **`filtrar`:** combina nombre/correo, estado y presencia de simulaciones. Ordena por nombre, acceso o cantidad, con ID para desempates. Coloca una columna por debajo de 760, dos hasta 1180 y tres desde ahí. Actualiza contador y mensaje; la etiqueta de estado se oculta cuando está vacía para no dejar un hueco.
 - **`resizeEvent`:** llama a la base y vuelve a distribuir con el mismo filtro.
-- **`abrirFicha`:** primero autoriza consulta; después muestra perfil y simulaciones, edición, suspensión por motivo y eliminación. Cada cambio solicita nuevamente su propia autorización y revisión. Si se modifica, cierra la ficha y recarga.
+- **`abrirFicha`:** primero autoriza consulta; después muestra perfil y simulaciones, edición, suspensión por motivo y eliminación. Cada cambio solicita nuevamente su propia autorización y revisión. Si se modifica, cierra la ficha y recarga. La ficha se arma con `armarDialogoPersona`:
+  - encabezado con avatar de 80 px, estado, nombre y correo;
+  - aviso «CUENTA DESHABILITADA» si corresponde;
+  - fichas de «Datos personales» y «Actividad»;
+  - una tarjeta `crearSeccion` por simulación.
+
+  En la barra fija, «Deshabilitar cuenta» se inserta a la izquierda; «Cerrar ficha» y «Editar datos» (principal) quedan a la derecha. Las acciones de cada simulación usan `filaAcciones` (derecha, ancho natural); «Deshabilitar cuenta» y «Eliminar simulación» llevan el rol de peligro y los botones de guardar/confirmar el rol principal (ver [14](14-componentes-visuales.md)).
 
 ## FiltrosClientes
 
-El constructor crea estado, orden, simulaciones y limpiar con etiquetas y accesibilidad. `adaptar` distribuye cuatro grupos en 1/2/4 columnas según anchos 500 y 950; solo redistribuye al cambiar el número. `resizeEvent` lo invoca y `minimumSizeHint` evita exigir un ancho excesivo.
+El constructor crea estado, orden, simulaciones y limpiar con etiquetas y accesibilidad. `adaptar` distribuye cuatro grupos en 1/2/4 columnas según anchos 500 y 820; solo redistribuye al cambiar el número. En cuatro columnas la de «Limpiar filtros» no se estira y el botón conserva su ancho; en una columna se oculta su etiqueta vacía de alineación. `resizeEvent` lo invoca y `minimumSizeHint` evita exigir un ancho excesivo.
 
 Sus selectores son miembros públicos porque la pantalla conecta sus señales. La rejilla, grupos y número de columnas permanecen privados.

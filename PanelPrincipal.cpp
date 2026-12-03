@@ -4,6 +4,7 @@
 #include "AvatarUsuario.h"
 #include "FotoPerfil.h"
 #include "EditarPerfil.h"
+#include "FichaPersona.h"
 #include <QCryptographicHash>
 #include "PanelPrincipal.h"
 #include "FondoAcceso.h"
@@ -43,9 +44,7 @@ QVBoxLayout *pagina(QStackedWidget *stack, const QString &titulo, const QString 
     // El mismo fondo del acceso, compartido por todos los apartados.
     auto *contenido = new FondoAcceso;
     contenido->setObjectName("page");
-    auto *layout = new QVBoxLayout(contenido);
-    layout->setContentsMargins(24, 24, 24, 24);
-    layout->setSpacing(16);
+    auto *layout = columnaCentrada(contenido);
     auto *cabecera = new QHBoxLayout;
     auto *titulos = new QVBoxLayout;
     titulos->setSpacing(12);
@@ -268,6 +267,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     struct EstadoCalculo {
         CalculoPrestamo resultado;
         std::optional<CondicionesPrestamo> guardado;
+        int guardadoId=0; // ID en MySQL del último guardado de esta pantalla.
         bool vigente=false,ocupado=false;
     };
     auto calculo=std::make_shared<EstadoCalculo>();
@@ -316,7 +316,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
             const auto resultado=observador->result();observador->deleteLater();
             calculo->ocupado=false;setEnabled(true);
             if(!resultado.correcto()){estado->setText(resultado.error);guardar->setEnabled(calculo->vigente);return;}
-            calculo->guardado=datos;guardar->setEnabled(false);
+            calculo->guardado=datos;calculo->guardadoId=resultado.id;guardar->setEnabled(false);
             emit simulacionGuardada();
             estado->setText("Simulación guardada correctamente con todas sus cuotas. "+calculo->resultado.aviso);
         });
@@ -335,6 +335,15 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
         if(pagina==1)historial->recargar(sesionActual);
     });
     connect(this,&PanelPrincipal::simulacionGuardada,this,[this,historial]{historial->recargar(sesionActual);});
+    // Si se elimina justo la simulación guardada desde Inicio, el mismo cálculo puede guardarse otra vez.
+    connect(historial,&HistorialSimulaciones::simulacionEliminada,this,[calculo,guardar,estado](int id){
+        if(!calculo->guardadoId || id!=calculo->guardadoId)return;
+        calculo->guardado.reset();calculo->guardadoId=0;
+        if(calculo->vigente && !calculo->ocupado){
+            guardar->setEnabled(true);
+            estado->setText("La simulación guardada se eliminó del historial. Puedes volver a guardar este cálculo.");
+        }
+    });
 
     auto *comp = pagina(pantallas, "Compara tus opciones", "COMPARADOR  /  Compara pagos, intereses y plazos de tus simulaciones guardadas.", "comparador.png");
     auto *comparador=new ComparadorSimulaciones;comp->addWidget(comparador);
@@ -344,40 +353,100 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     auto *ayuda = new PantallaAyuda;
     pantallas->addWidget(ayuda);
     auto *cuenta=pagina(pantallas,"Mi cuenta","PERFIL  /  Consulta y edita tus datos.");
-    auto *marco=new QFrame;marco->setObjectName("card");marco->setMaximumWidth(1080);cuenta->addWidget(marco);
-    auto *perfil=new QVBoxLayout(marco);perfil->setContentsMargins(24,24,24,24);perfil->setSpacing(24);
+    // La tarjeta usa toda la columna centrada: sin ancho máximo propio ni huecos a la derecha.
+    auto *marco=new QFrame;marco->setObjectName("card");cuenta->addWidget(marco);
+    auto *perfil=new QVBoxLayout(marco);perfil->setContentsMargins(28,28,28,28);perfil->setSpacing(22);
+    // Encabezado: foto editable, identidad y la acción principal con texto visible.
     auto *cabecera=new QHBoxLayout;cabecera->setSpacing(20);perfil->addLayout(cabecera);
-    auto *avatar=new AvatarCliente;avatar->setFixedSize(80,80);auto *camara=botonFoto();cabecera->addWidget(avatarEditable(avatar,camara));
-    auto *identidad=new QVBoxLayout;cabecera->addLayout(identidad,1);
-    identidad->addWidget(texto("MI PERFIL","eyebrow"));
-    auto *nombrePerfil=texto("","title");nombrePerfil->setStyleSheet("font-size:24px;font-weight:600;");identidad->addWidget(nombrePerfil);
-    identidad->addWidget(texto("Cuenta de cliente","muted"));
-    auto *editar=new QPushButton;editar->setFixedSize(44,44);editar->setObjectName("primary");
+    auto *avatar=new AvatarCliente;avatar->setFixedSize(96,96);auto *camara=botonFoto();cabecera->addWidget(avatarEditable(avatar,camara),0,Qt::AlignVCenter);
+    auto *identidad=new QVBoxLayout;identidad->setSpacing(6);cabecera->addLayout(identidad,1);
+    identidad->addStretch();identidad->addWidget(texto("CLIENTE","badge"),0,Qt::AlignLeft);
+    auto *nombrePerfil=texto("","title");identidad->addWidget(nombrePerfil);
+    auto *correoCabecera=texto("","muted");identidad->addWidget(correoCabecera);identidad->addStretch();
+    auto *editar=new QPushButton("Editar mis datos");editar->setObjectName("editarPerfil");usarRol(editar,"principal");
     editar->setToolTip("Editar mis datos");editar->setAccessibleName("Editar mis datos");editar->setCursor(Qt::PointingHandCursor);
     QPixmap lapiz(24,24);lapiz.fill(Qt::transparent);
     {QPainter p(&lapiz);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#17100e"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.setBrush(Qt::NoBrush);
      QPolygonF contorno;contorno<<QPointF(4,16)<<QPointF(16,4)<<QPointF(20,8)<<QPointF(8,20)<<QPointF(3,21)<<QPointF(4,16);p.drawPolyline(contorno);p.drawLine(QPointF(13,7),QPointF(17,11));}
-    editar->setIcon(QIcon(lapiz));editar->setIconSize(QSize(24,24));cabecera->addWidget(editar);
-    auto *separador=new QFrame;separador->setFrameShape(QFrame::HLine);separador->setStyleSheet("color:#45373a;");perfil->addWidget(separador);
-    perfil->addWidget(texto("Datos personales","section"));
-    auto *campos=new QVBoxLayout;campos->setSpacing(16);perfil->addLayout(campos);
-    campos->addWidget(texto("Correo electrónico","caption"));auto *correoPerfil=texto("","section");correoPerfil->setTextInteractionFlags(Qt::TextSelectableByMouse);campos->addWidget(correoPerfil);
-    campos->addWidget(texto("Fecha de nacimiento","caption"));auto *fechaPerfil=texto("","section");campos->addWidget(fechaPerfil);
-    auto *seguridad=new QFrame;seguridad->setStyleSheet("QFrame{background:#211c1c;border:1px solid #49372f;border-radius:10px;}QLabel{border:none;background:transparent;}");auto *seg=new QVBoxLayout(seguridad);seg->setContentsMargins(18,16,18,16);seg->setSpacing(8);seg->addWidget(texto("Seguridad de la cuenta","section"));seg->addWidget(texto("Contraseña protegida","muted"));seg->addWidget(texto("Para cambiarla, abre Editar mis datos e introduce tu contraseña actual.","caption"));perfil->addWidget(seguridad);
-    struct PerfilCuenta {QString nombre="Cliente de muestra",correo="cliente@demo.mx",paterno,materno;QDate nacimiento{2000,1,1};QByteArray clave;QPixmap foto;};
+    editar->setIcon(QIcon(lapiz));editar->setIconSize(QSize(18,18));cabecera->addWidget(editar,0,Qt::AlignVCenter);
+
+    // Datos personales en fichas: dos columnas desde 560 px; el correo ocupa la fila completa.
+    auto *encabezadoDatos=new QVBoxLayout;encabezadoDatos->setSpacing(4);perfil->addLayout(encabezadoDatos);
+    encabezadoDatos->addWidget(texto("Datos personales","section"));
+    encabezadoDatos->addWidget(texto("Para modificarlos usa Editar mis datos; los cambios confirmados se guardan en tu cuenta.","caption"));
+    auto *fichas=new RejillaAdaptable(560,100000,12);perfil->addWidget(fichas);
+    auto ficha=[fichas](int icono,const QString &titulo,bool completo){return agregarDato(fichas,icono,titulo,{},completo);};
+    auto *correoPerfil=ficha(10,"Correo electrónico",true);
+    auto *nombresPerfil=ficha(11,"Nombre(s)",false);
+    auto *fechaPerfil=ficha(9,"Fecha de nacimiento",false);
+    auto *paternoPerfil=ficha(14,"Apellido paterno",false);
+    auto *maternoPerfil=ficha(14,"Apellido materno",false);
+
+    // Seguridad y actividad: lado a lado desde 760 px, apiladas en ventanas estrechas.
+    auto *paneles=new RejillaAdaptable(760,100000,16);perfil->addWidget(paneles);
+    auto panel=[paneles](int icono,const QString &titulo,const QString &descripcion){QVBoxLayout *l=nullptr;paneles->agregar(crearSeccion(icono,titulo,descripcion,&l));return l;};
+    auto *seg=panel(12,"Seguridad de la cuenta","Contraseña protegida");
+    seg->addWidget(texto("Tu contraseña nunca se muestra en pantalla. Para cambiarla necesitarás escribir la actual.","muted"));
+    seg->addStretch();
+    auto *cambiarClave=new QPushButton("Cambiar contraseña");cambiarClave->setCursor(Qt::PointingHandCursor);filaAcciones(seg)->addWidget(cambiarClave);
+    auto *act=panel(13,"Tu actividad","Resumen de tus simulaciones guardadas");
+    auto *resumenActividad=new QHBoxLayout;resumenActividad->setSpacing(28);act->addLayout(resumenActividad);
+    auto *columnaTotal=new QVBoxLayout;columnaTotal->setSpacing(2);resumenActividad->addLayout(columnaTotal);
+    auto *totalSimulaciones=texto("—","metricAccent");columnaTotal->addWidget(totalSimulaciones);columnaTotal->addWidget(texto("Simulaciones guardadas","caption"));columnaTotal->addStretch();
+    auto *columnaUltima=new QVBoxLayout;columnaUltima->setSpacing(3);resumenActividad->addLayout(columnaUltima,1);
+    columnaUltima->addWidget(texto("Última simulación","caption"));
+    auto *ultimaSimulacion=texto("—","infoValue");columnaUltima->addWidget(ultimaSimulacion);
+    auto *detalleUltima=texto("","caption");columnaUltima->addWidget(detalleUltima);columnaUltima->addStretch();
+    act->addStretch();
+    auto *verHistorial=new QPushButton("Ver mi historial  →");verHistorial->setCursor(Qt::PointingHandCursor);filaAcciones(act)->addWidget(verHistorial);
+    connect(verHistorial,&QPushButton::clicked,this,[pantallas](){pantallas->setCurrentIndex(1);});
+    // Solo lectura: reutiliza ServicioHistorial en un hilo; una consulta más reciente descarta la anterior.
+    auto consultaActividad=std::make_shared<quint64>(0);
+    auto cargarActividad=[this,consultaActividad,totalSimulaciones,ultimaSimulacion,detalleUltima](){
+        const quint64 solicitud=++*consultaActividad;const Sesion identidad=sesionActual;
+        detalleUltima->setText("Consultando tu historial…");
+        auto *observador=new QFutureWatcher<ResultadoHistorial>(this);
+        connect(observador,&QFutureWatcher<ResultadoHistorial>::finished,this,[=](){
+            const auto r=observador->result();observador->deleteLater();
+            if(solicitud!=*consultaActividad)return;
+            if(!r.correcto()){totalSimulaciones->setText("—");ultimaSimulacion->setText("—");detalleUltima->setText("No se pudo consultar tu actividad. Vuelve a abrir Mi cuenta para reintentar.");return;}
+            totalSimulaciones->setText(QString::number(r.registros.size()));
+            if(r.registros.isEmpty()){ultimaSimulacion->setText("Aún no tienes simulaciones");detalleUltima->setText("Calcula y guarda una desde Inicio.");return;}
+            const auto &u=r.registros.first();const QLocale mx(QLocale::Spanish,QLocale::Mexico);
+            ultimaSimulacion->setText(u.nombre);
+            detalleUltima->setText("$"+MotorPrestamo::dinero(u.montoCentavos)+"  ·  "+mx.toString(u.tasaDiezmilesimas/10000.0,'f',u.tasaDiezmilesimas%100?4:2)+" %  ·  "+QString::number(u.meses)+(u.meses==1?" mes":" meses"));
+        });
+        observador->setFuture(QtConcurrent::run([identidad](){
+            ConexionBD conexion;QString error;
+            if(!conexion.abrir(error)){ResultadoHistorial r;r.error=error;return r;}
+            return ServicioHistorial(conexion.base()).listar(identidad);
+        }));
+    };
+    connect(pantallas,&QStackedWidget::currentChanged,this,[cargarActividad](int pagina){if(pagina==4)cargarActividad();});
+
+    // Se llena con la sesión real mediante cargarPerfilSesion antes de mostrar el panel.
+    struct PerfilCuenta {QString nombre,correo,paterno,materno;QDate nacimiento;QByteArray clave;QPixmap foto;};
     auto modelo=std::make_shared<PerfilCuenta>();
     connect(camara,&QPushButton::clicked,this,[this,modelo,avatar,avatarLateral](){if(editarFoto(this,modelo->foto,[](){return true;},&sesionActual)){avatar->setFoto(modelo->foto);avatarLateral->setFoto(modelo->foto);}});
 
-    auto actualizar=[modelo,nombrePerfil,correoPerfil,fechaPerfil,saludoLateral](){saludoLateral->setText("Bienvenido, "+(modelo->nombre=="Cliente de muestra"?QString("Usuario"):modelo->nombre));nombrePerfil->setText(nombreCompleto(modelo->nombre,modelo->paterno,modelo->materno));correoPerfil->setText(modelo->correo);fechaPerfil->setText(modelo->nacimiento.toString("dd/MM/yyyy"));};actualizar();
+    auto actualizar=[modelo,nombrePerfil,correoCabecera,correoPerfil,nombresPerfil,paternoPerfil,maternoPerfil,fechaPerfil,saludoLateral](){
+        saludoLateral->setText("Bienvenido, "+(modelo->nombre.isEmpty()?QString("Usuario"):modelo->nombre));
+        nombrePerfil->setText(nombreCompleto(modelo->nombre,modelo->paterno,modelo->materno));
+        correoCabecera->setText(modelo->correo);correoPerfil->setText(modelo->correo);
+        nombresPerfil->setText(modelo->nombre);paternoPerfil->setText(modelo->paterno);maternoPerfil->setText(modelo->materno);
+        fechaPerfil->setText(fechaLarga(modelo->nacimiento));
+    };actualizar();
     connect(this,&PanelPrincipal::cargarPerfilSesion,this,[this,modelo,actualizar,avatar,avatarLateral](const QString &nombres,const QString &paterno,const QString &materno,const QString &correo,const QDate &nacimiento){
         modelo->nombre=nombres;modelo->paterno=paterno;modelo->materno=materno;
         modelo->correo=correo;modelo->nacimiento=nacimiento;modelo->clave.clear();modelo->foto=QPixmap(sesionActual.fotoRuta);
         avatar->setFoto(modelo->foto);avatarLateral->setFoto(modelo->foto);actualizar();
     });
-    connect(editar,&QPushButton::clicked,this,[this,modelo,actualizar](){
+    // "Cambiar contraseña" abre el mismo editor: la contraseña se cambia ahí con la actual.
+    auto abrirEditor=[this,modelo,actualizar](){
         if(editarPerfil(this,modelo->nombre,modelo->paterno,modelo->materno,modelo->correo,modelo->nacimiento,[](const QString &,const QString &){return true;},&sesionActual))actualizar();
-    });
-    perfil->addWidget(texto("Los cambios confirmados se guardan en tu cuenta.","caption"));
+    };
+    connect(editar,&QPushButton::clicked,this,abrirEditor);
+    connect(cambiarClave,&QPushButton::clicked,this,abrirEditor);
     cuenta->addStretch();
 
     connect(interpretar,&QPushButton::clicked,this,[pantallas,ayuda]() {

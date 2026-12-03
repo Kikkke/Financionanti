@@ -54,6 +54,8 @@ add_executable(CalculadorPrestamos WIN32
     FondoAcceso.h
     ContenidoAyuda.h
     PantallaAyuda.h
+    IconosVisuales.h
+    FichaPersona.h
     HistorialSimulaciones.h
     HistorialSimulaciones.cpp
     ServicioHistorial.h

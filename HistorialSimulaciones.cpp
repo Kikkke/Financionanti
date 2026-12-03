@@ -106,6 +106,7 @@ void HistorialSimulaciones::ejecutar(int eliminarId) {
         }
         mostrar(resultado.registros);
         estado->setText(resultado.eliminadoId?"Simulación eliminada del historial.":QString());
+        if(resultado.eliminadoId)emit simulacionEliminada(resultado.eliminadoId);
     });
     observador->setFuture(QtConcurrent::run([identidad,eliminarId] {
         ConexionBD conexion;QString error;

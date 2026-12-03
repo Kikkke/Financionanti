@@ -41,12 +41,14 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setStyleSheet("QScrollArea { background:transparent; border:none; } QScrollArea > QWidget > QWidget { background:transparent; }");
     auto *contenido = new QWidget;
+    // Nombre usado por Tema.h para compactar solo el registro, sin alterar el login.
+    contenido->setObjectName("registroContenido");
     auto *layout = new QVBoxLayout(contenido);
     layout->setContentsMargins(8,8,12,8);
     layout->setSizeConstraint(QLayout::SetMinimumSize);
     scroll->setWidget(contenido);
     raiz->addWidget(scroll);
-    layout->setSpacing(10);
+    layout->setSpacing(8);
     layout->addStretch();
     auto *titulo = new QLabel(tr("Crea tu cuenta"), this);
     titulo->setObjectName("title");
@@ -78,7 +80,8 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
     nacimiento->setObjectName("nacimientoRegistro");
     auto *formulario = new QFormLayout;
     formulario->setRowWrapPolicy(QFormLayout::WrapAllRows);
-    formulario->setSpacing(8);
+    formulario->setHorizontalSpacing(6);
+    formulario->setVerticalSpacing(4);
     formulario->addRow(tr("&Nombre(s):"), nombre);
     agregarApellidos(formulario, paterno, materno);
     formulario->addRow(tr("&Correo electrónico:"), correo);
@@ -108,10 +111,15 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
     auto *coincidencia = new QLabel(this);
     coincidencia->setObjectName("passwordHint");
     coincidencia->setWordWrap(true);
-    coincidencia->setMinimumHeight(18);
+    coincidencia->hide();
     layout->addWidget(coincidencia);
-    auto revisar = [contrasena, confirmacion, coincidencia]() {
-        coincidencia->setText(confirmacion->text().isEmpty() ? QString()
+    // El aviso solo ocupa espacio cuando tiene texto; así el formulario cabe sin desplazarse.
+    auto avisar = [coincidencia](const QString &mensaje) {
+        coincidencia->setText(mensaje);
+        coincidencia->setVisible(!mensaje.isEmpty());
+    };
+    auto revisar = [contrasena, confirmacion, avisar]() {
+        avisar(confirmacion->text().isEmpty() ? QString()
             : contrasena->text() == confirmacion->text() ? "Las contraseñas coinciden."
             : "Las contraseñas no coinciden. Revisa ambos campos.");
     };
@@ -138,11 +146,11 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
         DatosRegistro datos{nombre->text(),paterno->text(),materno->text(),correo->text(),
             contrasena->text(),confirmacion->text(),nacimiento->date(),aceptar->lecturaCompletada,aceptar->isChecked()};
         const QString error=Validaciones::registro(datos);
-        if(!error.isEmpty()) { coincidencia->setText(error); return; }
-        coincidencia->setText("Creando tu cuenta…");
+        if(!error.isEmpty()) { avisar(error); return; }
+        avisar("Creando tu cuenta…");
         ejecutarAcceso(this,[datos](ServicioAcceso &servicio){return servicio.registrar(datos);},
             [=](ResultadoAcceso resultado) {
-                if(!resultado.correcto()) { coincidencia->setText(resultado.error); return; }
+                if(!resultado.correcto()) { avisar(resultado.error); return; }
                 limpiar();
                 emit accesoCompletado(resultado.sesion);
             });
@@ -154,7 +162,7 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
         nacimiento->setDate(QDate(2000,1,1));
         aceptar->setChecked(false); aceptar->lecturaCompletada=false;
         avisoCorreo->clear(); avisoCorreo->hide();
-        coincidencia->clear(); scroll->verticalScrollBar()->setValue(0);
+        avisar(QString()); scroll->verticalScrollBar()->setValue(0);
     };
     layout->addWidget(registrar);
 

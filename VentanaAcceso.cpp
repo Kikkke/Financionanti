@@ -28,7 +28,7 @@ VentanaAcceso::VentanaAcceso(QSqlDatabase base, QWidget *parent) : QWidget(paren
     auto *acceso = new FondoAcceso;
     acceso->setObjectName("access");
     auto *fila = new QHBoxLayout(acceso);
-    fila->setContentsMargins(48, 32, 48, 32);
+    fila->setContentsMargins(48, 24, 48, 24);
     fila->setSpacing(44);
     auto *marca = new QFrame;
     marca->setObjectName("illustration");
@@ -63,7 +63,7 @@ VentanaAcceso::VentanaAcceso(QSqlDatabase base, QWidget *parent) : QWidget(paren
     tarjeta->setObjectName("authCard");
     tarjeta->setMaximumWidth(470);
     auto *tarjetaLayout = new QVBoxLayout(tarjeta);
-    tarjetaLayout->setContentsMargins(28, 24, 28, 24);
+    tarjetaLayout->setContentsMargins(28, 20, 28, 20);
     tarjetaLayout->addWidget(formularios);
     fila->addWidget(tarjeta, 1);
     pantallas->addWidget(acceso);
@@ -88,7 +88,12 @@ VentanaAcceso::VentanaAcceso(QSqlDatabase base, QWidget *parent) : QWidget(paren
         QWidget *destino=nullptr;
         if(sesion.restringida) {
             auto *fondo=new FondoAcceso;
-            auto *l=new QVBoxLayout(fondo);l->setContentsMargins(32,24,32,24);
+            // Columna centrada del mismo ancho que GestionApelaciones, encabezada por la marca.
+            auto *l=columnaCentrada(fondo,32,1100);
+            auto *marcaRestringida=new QHBoxLayout;marcaRestringida->setSpacing(12);
+            marcaRestringida->addWidget(logoFinancionanti(48));
+            auto *nombreRestringida=new QLabel("FinancionantiMex");nombreRestringida->setObjectName("brandAccess");
+            marcaRestringida->addWidget(nombreRestringida);marcaRestringida->addStretch();l->addLayout(marcaRestringida);
             auto *apelaciones=new GestionApelaciones(sesion);l->addWidget(apelaciones);
             connect(apelaciones,&GestionApelaciones::salirSolicitado,this,salir);
             auto *desplazamiento=new QScrollArea;

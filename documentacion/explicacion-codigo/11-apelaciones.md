@@ -42,7 +42,7 @@ Registra auditoría antes/después y confirma ambas cosas juntas. No modifica `u
 
 ## GestionApelaciones, constructor
 
-Para un cliente muestra nombre, aviso de suspensión, solicitudes, actualización con icono, formulario de revisión y cierre. El botón Enviar empieza deshabilitado hasta conocer el estado real. La lista y el formulario tienen alturas controladas para evitar espacios desproporcionados.
+Para un cliente muestra nombre, aviso de suspensión, solicitudes, actualización con icono, formulario de revisión y cierre. El botón Enviar empieza deshabilitado hasta conocer el estado real. La lista y el formulario tienen alturas controladas para evitar espacios desproporcionados: `AlturaLista` vigila el contenido de la lista del cliente y ajusta su altura máxima entre 140 y 340 px. Resumen, estado y lista empiezan ocultos; mientras se consulta solo aparece el aviso de estado, sin el bloque negro de una lista vacía.
 
 Para un administrador añade búsqueda y filtro de estado, sin formulario de nueva solicitud. Ambos roles utilizan la misma clase, pero con composición de controles diferente.
 
@@ -54,7 +54,7 @@ La lambda Enviar valida, captura identidad/episodio/texto y llama al servicio. E
 
 **`mostrar`:** retira/oculta tarjetas anteriores y sus elementos de layout; recorre datos, aplica búsqueda y filtro, cuenta pendientes/aprobadas/rechazadas y crea tarjetas. Mensaje y respuesta pasan por `escaparTexto` y `DocumentoLectura`; no interpretan HTML del usuario. Una respuesta tiene fecha y, para administración, responsable.
 
-Los botones de aprobar/rechazar solo aparecen para pendientes no reactivadas. La lista se oculta si no hay elementos y se muestra un estado vacío comprensible. En cliente habilita mensaje/envío solo si la consulta fue correcta, hay suspensión actual y no existe pendiente; si ya se reactivó explica el reingreso.
+Los botones de aprobar/rechazar solo aparecen para pendientes no reactivadas, alineados a la derecha: aprobar con rol principal y rechazar como secundario, según el contrato de 01. La lista se oculta si no hay elementos y se muestra un estado vacío comprensible. En cliente habilita mensaje/envío solo si la consulta fue correcta, hay suspensión actual y no existe pendiente; si ya se reactivó explica el reingreso.
 
 **`resolver`:** abre diálogo con identidad, campo de respuesta, folio y botones. Aprobar precarga una respuesta editable; rechazar pide explicación. Valida, confirma por botón o Enter en folio, ejecuta el servicio y recarga tras éxito.
 

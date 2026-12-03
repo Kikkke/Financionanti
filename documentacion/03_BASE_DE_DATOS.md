@@ -211,14 +211,14 @@ Ana tiene suspensión ID1, motivo Inactividad, abierta desde esa fecha. Apelaci�
 ## 8. Diferencias del prototipo que no deben migrarse literalmente
 
 - PanelAdministrador genera seis clientes con correos `cliente1@demo.mx`…`cliente6@demo.mx` y accesos relativos al día actual. SQL usa nombres completos/correos/fechas de la sección 7. Adoptar IDs y registros SQL, no fusionarlos por similitud de nombre.
-- Mi cuenta mantiene «Cliente de muestra», `cliente@demo.mx`, separado de Ana y Valeria; dejar de usar esa variable global al autenticar. Registro temporal tampoco establece automáticamente un usuario SQL.
+- Mi cuenta mantenía «Cliente de muestra», `cliente@demo.mx`, separado de Ana y Valeria; dejar de usar esa variable global al autenticar. Resuelto: el perfil se carga de la sesión real y el 02/12/2026 se retiraron también esos valores iniciales del código. Registro temporal tampoco establece automáticamente un usuario SQL.
 - El prototipo histórico tenía 20 objetos locales de historial; desde el 27/11 se consulta MySQL. Desde el 28/11 el comparador también consulta simulacion y cuota del propietario. Se retiraron los seis objetos independientes. SQL conserva 36 simulaciones globales, no 20 ni 38.
 - «Curso de idiomas» al 8 %/12 meses y la variante 0 %/10 meses son diferentes. El ID los distingue; el nombre no es PK.
 - El antiguo comparador tenía intereses precargados 794.25 para Computadora a 12 meses. La integración usa las cuotas SQL, que suman 794.23, sin modificar esos datos.
 - `ActividadAdministrativa.h` genera 24 ejemplos de interfaz. No insertarlos como sucesos reales ni crear `actividad_demo` en el esquema final. Actividad inicia vacía y se alimenta de cambios ejecutados.
 - Las fotografías/ediciones hechas en una ejecución antigua no persisten. No se puede prometer recuperarlas desde SQL sin haberlas guardado.
 - No hay versiones antiguas de cuotas ni historial de todas las versiones de términos. Solo se almacena la última aceptación.
-- Hay un nombre de simulación con paréntesis: «Curso de idiomas (10 meses sin interés)». RN-12 permite letras/números/espacios/guion bajo. **Pendiente al integrar**: renombrar a «Curso de idiomas 10 meses sin interés» preservando ID y condiciones. Esta tarea de documentación no modifica ese INSERT.
+- Hay un nombre de simulación con paréntesis: «Curso de idiomas (10 meses sin interés)». RN-12 permite letras/números/espacios/guion bajo. **Decisión del 02/12/2026: se conserva así por indicación del propietario** (para editarla, un administrador debe quitar los paréntesis). Propuesta original: renombrar a «Curso de idiomas 10 meses sin interés» preservando ID y condiciones. Esta tarea de documentación no modifica ese INSERT.
 
 ## 9. Verificación y pendientes de BD
 

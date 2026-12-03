@@ -263,3 +263,53 @@ Resultado: diez suites, 57 casos de prueba y 77 resultados QtTest contando inici
 Lecciones: esperar condiciones reales en pruebas asíncronas en vez de pausas fijas; identificar los datos de cada ejecución sin asumir una base vacía; probar mensajes máximos también sin espacios; no redondear importes antes de aplicar el formato final. Conservar las validaciones y datos originales al corregir presentación.
 
 Estado de continuación: revisión del alcance actual terminada. No iniciar otro módulo ni repetir automáticamente toda la matriz; atender cambios o incidencias nuevas con su plan y nivel recomendado. Mantener estos cinco documentos como memoria y conservar el proyecto anterior como referencia de consulta si el propietario inicia otro en una carpeta distinta.
+
+## Revisión y ajustes con Claude — 02/12/2026
+
+- Los niveles de pensamiento «Astra» de este documento son para Codex. Con Claude se recomienda modelo y esfuerzo de Claude: medio → medium, alto → high, muy alto → xhigh, máximo → max.
+- `explicacion-codigo/` es material de referencia y estudio del código; no contradice la regla de cinco documentos principales.
+- El propietario decidió dejar sin cambios el nombre con paréntesis de la simulación semilla 36.
+- Se retiraron los valores de muestra del perfil y se permitió volver a guardar un cálculo cuya simulación se eliminó desde Historial. Evidencia en 02.
+
+### Pulido visual A/B/C — 02/12/2026
+
+- El propietario aprobó las tres fases («Si, ejecuta todo») con esfuerzo alto de Claude. Se conservó la paleta oscura/cobre: no se añadió modo claro.
+- Antes de la fase C se guardó el estado A+B en `build-revision-claude/antes-fase-c.patch` y `build-revision-claude/antes-fase-c/`, ignorados por git, para poder volver si la fase C no convence (procedimiento en 01).
+- Se respetó el contrato de 01 «aprobar primario, rechazar secundario»: Rechazar no usa el estilo de peligro.
+- Lecciones nuevas:
+  - Esperar a que Qt recalcule el layout antes de capturar: una captura inmediata mostró un distintivo cortado que no existía.
+  - En las líneas compactas con varias instrucciones, un comentario `//` anula el resto de la línea; usar `/* */`.
+  - La jerarquía de botones se marca con una propiedad (`rol`), no con `objectName`, porque las pruebas buscan por nombre.
+  - Los cambios de QSS del registro se limitan a `registroContenido`, siguiendo la lección 1.
+- Pendiente para el propietario: revisar la fase C en su equipo, recompilar el build de Qt Creator y decidir si se conserva. Evidencia en 02.
+- El propietario revisó la fase C y la conservó («Bien, esta perfecto»).
+
+### Mi cuenta y detalle de Acerca de — 02/12/2026
+
+- El propietario aprobó todo el plan, incluido el resumen de actividad opcional («Si, incluye todo todo»), con esfuerzo alto de Claude. Diseño y procedimiento para revertir en 01; evidencia en 02.
+- Respaldo previo en `build-revision-claude/antes-cuenta-ayuda.patch` y `build-revision-claude/antes-cuenta-ayuda/`, ignorados por git.
+- Se mantuvieron estos acuerdos:
+  - El texto educativo no cambió.
+  - Los apellidos van en fichas separadas.
+  - Los estilos nuevos usan `objectName` exclusivos (lección 1).
+  - Las pruebas siguen encontrando un solo «Volver a los temas» y las 8 tarjetas `topicCard`. Las tarjetas de fuentes usan `fuenteCard` para no alterar ese conteo.
+- Lecciones nuevas:
+  - Un `QWidget` contenedor sin nombre hereda el fondo `#08090c` de la regla global `QWidget`. Las rejillas nuevas se nombran (`rejillaAdaptable`, `cuerpoTema`) y se declaran transparentes.
+  - Si un artículo tiene ancho máximo dentro de un `QHBoxLayout`, hay que añadir un estiramiento final para que no quede centrado.
+  - `sed -i` en Git Bash convierte CRLF a LF: en archivos CRLF se edita con Python o con la herramienta de edición.
+- Pendiente para el propietario: revisar Mi cuenta y Acerca de en su equipo y recompilar el build de Qt Creator.
+
+### Fichas y editores de personas — 03/12/2026
+
+- El propietario aprobó las tres fases propuestas («Si, ejecuta todas las propuestas») con esfuerzo alto de Claude. Diseño y procedimiento para revertir en 01; evidencia en 02.
+- Respaldo previo en `build-revision-claude/antes-fichas-editores.patch` y `build-revision-claude/antes-fichas-editores/`, ignorados por git.
+- Decisión actualizada: la nota «Déjala vacía para conservar la actual» ya no se repite en cada campo; aparece una vez en la sección de contraseña.
+- La sección de contraseña plegable quedó como opción para después; no se implementó.
+- Se mantuvieron:
+  - los apellidos en filas separadas;
+  - los `objectName` que usan las pruebas;
+  - el contrato de botones: principal para guardar o editar y peligro para deshabilitar.
+- Lecciones nuevas:
+  - Un `QLabel` vacío sigue ocupando una línea en un layout. `MensajeDialogo` informa tamaño cero mientras no tiene texto.
+  - Las barras invertidas de una expresión regular pueden perder su escape al pasar por un script; esas líneas se editan con la herramienta de edición.
+- Pendiente para el propietario: revisar los cinco diálogos en su equipo y recompilar el build de Qt Creator.

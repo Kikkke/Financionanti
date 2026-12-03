@@ -92,6 +92,10 @@ inline QString temaOscuro()
         /* Controles con indicadores blancos independientes del tema de Windows. */
         QDateEdit { background: #1b1b20; border: 1px solid #484248; border-radius: 8px; padding: 11px; padding-right: 40px; }
         QDateEdit:focus { border-color: #ed916f; }
+        /* Registro compacto: los siete campos, la casilla y «Crear cuenta» caben a 1180 × 820. */
+        QWidget#registroContenido QLineEdit { padding: 8px 11px; }
+        QWidget#registroContenido QDateEdit { padding: 8px 40px 8px 11px; }
+        QWidget#registroContenido QPushButton#link { padding: 4px; }
         QComboBox, QSpinBox, QDoubleSpinBox { padding-right: 40px; }
         QWidget#dashboard QComboBox, QWidget#dashboard QSpinBox, QWidget#dashboard QDoubleSpinBox { padding-right: 40px; }
         QComboBox:hover, QDateEdit:hover { border-color: #a57561; }
@@ -124,5 +128,41 @@ inline QString temaOscuro()
         QListView#selectorOpciones QScrollBar:vertical { background: #242126; width: 12px; margin: 4px 1px; }
         QListView#selectorOpciones QScrollBar::handle:vertical { background: #ed916f; min-height: 28px; border-radius: 5px; }
         QListView#selectorOpciones QScrollBar::handle:vertical:hover { background: #ffab89; }
+
+        /* Jerarquía de botones con la misma paleta: principal cobre y peligro con contorno. */
+        QPushButton[rol="principal"] { background: #ed916f; color: #17100e; border-color: #ed916f; }
+        QPushButton[rol="principal"]:hover { background: #ffab89; border-color: #ffab89; }
+        QPushButton[rol="principal"]:focus { border: 2px solid #ffd2c0; }
+        QPushButton[rol="principal"]:disabled { background: #402c24; color: #d2a28e; border-color: #634535; }
+        QPushButton[rol="peligro"] { background: transparent; color: #f2a48a; border: 1px solid #8c4b3b; }
+        QPushButton[rol="peligro"]:hover { background: #3a2220; color: #ffc1ab; border-color: #e0785c; }
+        QPushButton[rol="peligro"]:focus { border: 1px solid #ed916f; }
+        QPushButton[rol="peligro"]:disabled { background: #242124; color: #aaa0a0; border-color: #3c3432; }
+
+        /* Mi cuenta y Acerca de: nombres exclusivos para no alterar acceso ni otros módulos. */
+        QWidget#rejillaAdaptable, QWidget#cuerpoTema { background: transparent; }
+        QFrame#barraDialogo { background: #141416; border: none; border-top: 1px solid #2e2b2b; }
+        QFrame#barraDialogo QLabel { background: transparent; color: #f2a48a; }
+        QLabel#nombreFicha { font-size: 21px; font-weight: 600; }
+        QFrame#iconTile { background: #241c1b; border: 1px solid #4a372f; border-radius: 12px; }
+        QFrame#infoTile, QFrame#panelCuenta { background: #1c1819; border: 1px solid #382d2b; border-radius: 12px; }
+        QFrame#infoTile QLabel, QFrame#panelCuenta QLabel { background: transparent; border: none; }
+        QLabel#infoValue { font-size: 15px; font-weight: 600; color: #f2ece9; }
+        QFrame#acentoGuia { background: #ed916f; border: none; border-radius: 2px; }
+        QFrame#bloqueGuia { background: rgba(23,23,25,245); border: 1px solid #3a3034; border-radius: 14px; }
+        QFrame#bloqueAviso { background: #261c18; border: 1px solid #7a4b35; border-radius: 14px; }
+        QFrame#bloqueEjemplo { background: #1d1a1e; border: 1px dashed #5d4b52; border-radius: 14px; }
+        QFrame#bloqueGuia QLabel, QFrame#bloqueAviso QLabel, QFrame#bloqueEjemplo QLabel { background: transparent; border: none; }
+        QLabel#numeroSeccion { background: #ed916f; color: #17100e; border-radius: 17px; font-size: 13px; font-weight: 700; }
+        QFrame#bloqueGuia QLabel#numeroSeccion, QFrame#bloqueAviso QLabel#numeroSeccion, QFrame#bloqueEjemplo QLabel#numeroSeccion { background: #ed916f; border-radius: 17px; }
+        QLabel#etiquetaBloque { font-size: 11px; font-weight: 700; letter-spacing: 1px; color: #f6c3ad; background: #3a2820; border-radius: 6px; padding: 3px 8px; }
+        QFrame#bloqueGuia QLabel#etiquetaBloque, QFrame#bloqueAviso QLabel#etiquetaBloque, QFrame#bloqueEjemplo QLabel#etiquetaBloque { background: #3a2820; border-radius: 6px; }
+        QLabel#terminoGlosario { color: #ed916f; font-size: 15px; font-weight: 600; }
+        QPushButton#navTema, QPushButton#fuenteCard { background: rgba(23,23,25,245); border: 1px solid #484248; border-radius: 14px; text-align: left; padding: 0; }
+        QPushButton#navTema:hover, QPushButton#fuenteCard:hover { background: #242022; border-color: #ed916f; }
+        QPushButton#navTema:focus, QPushButton#fuenteCard:focus { border: 2px solid #ed916f; }
+        QPushButton#navTema QLabel, QPushButton#fuenteCard QLabel { background: transparent; border: none; }
+        QPushButton#indiceTema { background: transparent; border: none; border-left: 2px solid #3a3034; border-radius: 0; text-align: left; padding: 7px 12px; color: #cfc4c0; font-weight: 500; }
+        QPushButton#indiceTema:hover, QPushButton#indiceTema:focus { color: #ffb293; border-left: 2px solid #ed916f; background: #221d1e; }
     )");
 }

@@ -12,6 +12,9 @@ class HistorialSimulaciones : public QFrame {
 public:
     explicit HistorialSimulaciones(QWidget *parent=nullptr);
     void recargar(const Sesion &sesion);
+signals:
+    // Se emite solo después de que MySQL confirma la eliminación lógica.
+    void simulacionEliminada(int id);
 private:
     void ejecutar(int eliminarId=0);
     void mostrar(const QVector<RegistroHistorial> &registros);

@@ -1,4 +1,4 @@
-#include "FondoAcceso.h"
+#include "FichaPersona.h"
 #pragma once
 #include "CampoNacimiento.h"
 #include "Acceso.h"
@@ -17,15 +17,8 @@
 #include <QScreen>
 inline bool editarPerfil(QWidget *padre,QString &nombre,QString &paterno,QString &materno,QString &correo,QDate &nacimiento,
                          const std::function<bool(const QString &,const QString &)> &autorizar, Sesion *sesion=nullptr) {
-    DialogoGuardado d(padre);d.setWindowTitle("Editar datos");d.setMinimumWidth(460);
-    auto *raiz=new QVBoxLayout(&d);raiz->setContentsMargins(0,0,0,0);
-    auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    auto *contenido=new FondoAcceso;scroll->setWidget(contenido);raiz->addWidget(scroll);
-    d.resize(600,qMin(780,d.screen()->availableGeometry().height()-80));
-    auto *l=new QVBoxLayout(contenido);l->setContentsMargins(24,24,24,24);l->setSpacing(14);
-    auto *titulo=new QLabel("Editar mi cuenta");titulo->setObjectName("title");l->addWidget(titulo);auto *explicacion=new QLabel("Actualiza tus datos personales. Los cambios se aplican al confirmar el guardado.");explicacion->setWordWrap(true);explicacion->setObjectName("muted");l->addWidget(explicacion);
-    auto *f=new QFormLayout;f->setRowWrapPolicy(QFormLayout::WrapAllRows);f->setSpacing(10);l->addLayout(f);
+    DialogoGuardado d(padre);auto partes=armarDialogoPersona(d,"Editar mi cuenta",640,800);auto *l=partes.contenido;
+    encabezadoPersona(l,avatarPersona(sesion?sesion->fotoRuta:QString(),56),"EDITANDO",nombreCompleto(nombre,paterno,materno),correo);
     auto *n=new QLineEdit(nombre);auto *ap=new QLineEdit(paterno);auto *am=new QLineEdit(materno);auto *c=new QLineEdit(correo);auto *fecha=crearCampoNacimiento();fecha->setDate(nacimiento);
     n->setObjectName("nombrePerfil");ap->setObjectName("paternoPerfil");am->setObjectName("maternoPerfil");c->setObjectName("correoPerfil");
     for(auto *campo:{n,ap,am}) {
@@ -36,15 +29,16 @@ inline bool editarPerfil(QWidget *padre,QString &nombre,QString &paterno,QString
     auto *actual=new QLineEdit;agregarVisibilidad(actual);
     actual->setPlaceholderText("Necesaria solo para cambiar la contraseña");
     auto *clave=new QLineEdit;auto *repetir=new QLineEdit;agregarVisibilidad(clave);agregarVisibilidad(repetir);
-    clave->setPlaceholderText("Deja vacío si deseas conservarla");
-    repetir->setPlaceholderText("Deja vacío si deseas conservarla");
-    f->addRow("Nombre(s)",n);agregarApellidos(f,ap,am);f->addRow("Correo",c);f->addRow("Fecha de nacimiento",fecha);
-    auto *seguridad=new QLabel("Seguridad · Cambiar contraseña");seguridad->setObjectName("section");f->addRow(seguridad);
-    if(sesion) f->addRow("Contraseña actual",actual);
+    // Dos secciones: datos personales y contraseña; "vacía la conserva" se indica una sola vez.
+    auto *f=formularioSeccion(l,11,"Datos personales","Nombre, apellidos, correo y fecha de nacimiento.");
+    f->addRow("Nombre(s)",n);agregarApellidos(f,ap,am);f->addRow("Correo electrónico",c);f->addRow("Fecha de nacimiento",fecha);
+    QVBoxLayout *cajaClave=nullptr;auto *claves=formularioSeccion(l,12,"Contraseña (opcional)","Déjala vacía para conservar la actual. Para cambiarla escribe primero la actual.",&cajaClave);
+    if(sesion) claves->addRow("Contraseña actual",actual);
     else actual->setParent(&d),actual->hide();
-    f->addRow("Nueva contraseña",clave);f->addRow("Confirmar nueva contraseña",repetir);
-    auto *error=new QLabel;error->setWordWrap(true);error->setObjectName("passwordHint");l->addWidget(error);
-    auto *acciones=new QHBoxLayout;l->addLayout(acciones);auto *cancelar=new QPushButton("Cancelar");auto *guardar=new QPushButton("Guardar cambios");guardar->setObjectName("primary");guardar->setDefault(true);cancelar->setAutoDefault(false);acciones->addWidget(cancelar);acciones->addWidget(guardar);
+    claves->addRow("Nueva contraseña",clave);claves->addRow("Confirmar nueva contraseña",repetir);
+    cajaClave->addWidget(textoPersona("8–15 caracteres, con mayúscula, minúscula, número y carácter especial; sin espacios.","caption"));l->addStretch();
+    auto *error=mensajeDialogo(partes,"passwordHint");
+    auto *acciones=partes.acciones;auto *cancelar=new QPushButton("Cancelar");auto *guardar=new QPushButton("Guardar cambios");guardar->setObjectName("primary");usarRol(guardar,"principal");guardar->setDefault(true);cancelar->setAutoDefault(false);acciones->addWidget(cancelar);acciones->addWidget(guardar);
     QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);
     QObject::connect(guardar,&QPushButton::clicked,&d,[&](){
         DatosRegistro datos{n->text(),ap->text(),am->text(),c->text(),clave->text(),repetir->text(),fecha->date()};

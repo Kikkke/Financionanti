@@ -66,12 +66,13 @@ Un fallo de cuota revierte también la cabecera. El servicio permite simulacione
 
 Se crean tres tarjetas de resultados y una tabla con seis columnas y ayudas en encabezados. Al comenzar muestran guiones y Guardar está deshabilitado.
 
-`EstadoCalculo` contiene el último resultado, un `optional` de las últimas condiciones guardadas y banderas `vigente`/`ocupado`. Se comparte entre callbacks con `shared_ptr`.
+`EstadoCalculo` contiene el último resultado, un `optional` de las últimas condiciones guardadas, el ID MySQL de ese guardado (`guardadoId`) y banderas `vigente`/`ocupado`. Se comparte entre callbacks con `shared_ptr`.
 
 - `leer` recoge los cuatro textos.
 - `invalidar` marca el cálculo como obsoleto, vacía tabla/métricas y deshabilita guardar. Se conecta a cualquier cambio de entrada.
 - **Calcular:** evita operar durante un guardado, calcula, invalida la presentación anterior y, si es correcto, rellena resultados y todas las filas. Decide si ese resultado ya se guardó desde este formulario.
 - **Guardar:** verifica estado vigente, vuelve a comparar entradas y condiciones y bloquea dobles envíos. Deshabilita el panel, crea un observador y ejecuta el servicio con conexión propia.
-- **Terminación:** restablece interfaz; en error informa y permite reintentar; en éxito recuerda las condiciones, emite `simulacionGuardada` e informa.
+- **Terminación:** restablece interfaz; en error informa y permite reintentar; en éxito recuerda las condiciones y el ID guardado, emite `simulacionGuardada` e informa.
+- **Eliminación desde Historial:** al recibir `simulacionEliminada(id)`, si el ID coincide con `guardadoId`, olvida ese guardado y, si el cálculo sigue vigente, habilita Guardar con un aviso. Otro ID no cambia nada.
 
 La prevención de guardado repetido es local al estado del formulario y al último guardado recordado. No es una restricción global de unicidad en MySQL. Las pruebas del motor y la pantalla están en `PruebasSimulador.cpp`.

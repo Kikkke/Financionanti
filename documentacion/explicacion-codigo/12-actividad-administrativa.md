@@ -40,7 +40,7 @@ El helper `texto` crea etiquetas y `consultarBD` abre conexión propia y decide 
 
 El constructor prepara tres métricas, búsqueda, actualización con icono, actor, acción, Desde/Hasta, limpiar filtros, tabla de cinco columnas y paginación. Los nombres internos facilitan pruebas. Aunque reutiliza `crearCampoNacimiento` para los controles de fecha, cambia sus nombres accesibles a Desde/Hasta.
 
-`adaptar` coloca filtros en 1, 2 o 5 columnas, apila métricas/pie por debajo de 600 y oculta columnas secundarias de la tabla a anchos menores. El detalle sigue siendo accesible al seleccionar la fila. `resizeEvent` llama a esta adaptación; `minimumSizeHint` propone un mínimo manejable.
+`adaptar` coloca filtros en 1, 2, 4 o 5 columnas (cortes en 600, 880 y 1100), con más ancho para los selectores que para las fechas; en cuatro columnas «Limpiar filtros» baja a la fila siguiente con su ancho natural y sin etiqueta vacía. También apila métricas/pie por debajo de 600 y oculta columnas secundarias de la tabla a anchos menores. El detalle sigue siendo accesible al seleccionar la fila. `resizeEvent` llama a esta adaptación; `minimumSizeHint` propone un mínimo manejable.
 
 `actualizar(reiniciar)` vuelve a página cero si procede, incrementa `version`, vacía resultados y métricas y arranca un timer de **una sola ejecución de 200 ms**. Este pequeño aplazamiento agrupa cambios de filtros; no es un refresco periódico.
 

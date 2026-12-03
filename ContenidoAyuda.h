@@ -9,7 +9,7 @@ inline QList<QPair<QString, QString>> guiaPrestamos()
     return {
         {"1. ¿Qué hace este programa?",
          "Un préstamo es dinero que recibes con el compromiso de devolverlo en un plazo acordado. Normalmente también pagas intereses por usarlo. Este programa busca ayudarte a entender esos pagos y comparar condiciones antes de decidir. No entrega dinero ni contrata préstamos.\n\n"
-         "FUNCIONES DISPONIBLES: calcula y guarda simulaciones, consulta sus pagos, exporta tablas a PDF y compara opciones de tu historial. En Mi cuenta puedes actualizar tus datos y tu foto. Los administradores gestionan cuentas y simulaciones, resuelven apelaciones y consultan la actividad registrada.\n\n"
+         "FUNCIONES DISPONIBLES: Calcula y guarda simulaciones, consulta sus pagos, exporta tablas a PDF y compara opciones de tu historial. En Mi cuenta puedes actualizar tus datos y tu foto. Los administradores gestionan cuentas y simulaciones, resuelven apelaciones y consultan la actividad registrada.\n\n"
          "El modelo usa pesos mexicanos (MXN), tasa fija, pagos mensuales y amortización sobre el saldo pendiente. No contempla comisiones, seguros, impuestos, atrasos ni abonos extraordinarios. Por eso su total no representa necesariamente el costo de un crédito real."},
         {"2. Cómo recorrer el software",
          "ACCESO Y REGISTRO\nIntroduce tu correo y contraseña para iniciar sesión. Si eres administrador, después se solicitará tu folio. Para registrarte completa nombre, ambos apellidos, correo, nacimiento y contraseña con confirmación; debes ser mayor de edad y aceptar los términos tras recorrerlos. Tu cuenta queda registrada. Una cuenta deshabilitada solo entra a su acceso restringido.\n\n"

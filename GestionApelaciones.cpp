@@ -14,7 +14,7 @@
 #include <QTextCursor>
 
 namespace {
-QLabel *etiqueta(const QString &s,const char *nombre="") {auto *l=new QLabel(s);l->setWordWrap(true);l->setTextFormat(Qt::PlainText);l->setObjectName(nombre);return l;}
+QLabel *etiqueta(const QString &s,const char *nombre="") {auto *l=new QLabel(s);l->setWordWrap(qstrcmp(nombre,"badge")!=0);l->setTextFormat(Qt::PlainText);l->setObjectName(nombre);return l;}
 QPushButton *boton(const QString &s,QBoxLayout *l,const char *nombre){auto *b=new QPushButton(s);b->setObjectName(nombre);b->setAutoDefault(false);l->addWidget(b);return b;}
 QString normalizar(const QString &s){QString r;for(auto c:s.normalized(QString::NormalizationForm_D).toCaseFolded())if(c.category()!=QChar::Mark_NonSpacing && c.category()!=QChar::Mark_SpacingCombining)r+=c;return r.trimmed();}
 QString fecha(const QDateTime &d){return d.isValid()?d.toString("dd/MM/yyyy HH:mm"):"Sin fecha";}
@@ -25,6 +25,20 @@ void ejecutar(QWidget *w,Trabajo trabajo,std::function<void(ResultadoApelaciones
     QObject::connect(t,&QFutureWatcher<ResultadoApelaciones>::finished,w,[=]{auto r=t->result();t->deleteLater();w->setEnabled(true);fin(r);});
     t->setFuture(QtConcurrent::run([trabajo]{ConexionBD c;QString error;if(!c.abrir(error)){ResultadoApelaciones r;r.error=error;return r;}ServicioApelaciones servicio(c.base());return trabajo(servicio);}));
 }
+// Para el cliente, la lista mide lo que su contenido (entre 140 y 340 px): con una sola
+// solicitud no queda un hueco vacío antes del formulario. Recalcula al cambiar el contenido.
+class AlturaLista:public QObject{
+    QScrollArea *scroll;
+public:
+    explicit AlturaLista(QScrollArea *s):QObject(s),scroll(s){s->widget()->installEventFilter(this);}
+    bool eventFilter(QObject *o,QEvent *e) override{
+        if(e->type()==QEvent::LayoutRequest || e->type()==QEvent::Resize){
+            const int limite=qBound(140,scroll->widget()->layout()->sizeHint().height()+2*scroll->frameWidth(),340);
+            if(scroll->maximumHeight()!=limite)scroll->setMaximumHeight(limite);
+        }
+        return QObject::eventFilter(o,e);
+    }
+};
 QTextEdit *campoMensaje(QVBoxLayout *l,const char *nombre){
     auto *e=new QTextEdit;e->setObjectName(nombre);e->setStyleSheet("QTextEdit{background:#1b1b20;border:1px solid #51464a;border-radius:8px;padding:12px;}QTextEdit:focus{border-color:#ed916f;}QTextEdit:disabled{color:#a89f9c;background:#19181b;}");e->setAcceptRichText(false);e->setMinimumHeight(90);e->setMaximumHeight(130);e->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);l->addWidget(e);
     auto *contador=etiqueta("0 / 2000 caracteres","caption");l->addWidget(contador);
@@ -37,12 +51,13 @@ QTextEdit *campoMensaje(QVBoxLayout *l,const char *nombre){
 GestionApelaciones::GestionApelaciones(const Sesion &s,QWidget *padre):QWidget(padre),sesion(s){
     const bool admin=s.rol==Rol::Administrador;if(!admin)setMaximumWidth(1100);auto *l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);l->setSpacing(18);
     if(!admin){l->addWidget(etiqueta("Cuenta deshabilitada","title"));l->addWidget(etiqueta(QStringList{s.nombre,s.paterno,s.materno}.join(' '),"section"));suspension=etiqueta("Consultando suspensión…","suspensionApelaciones");suspension->setStyleSheet("background: #27201e; border: 1px solid #594033; border-radius: 10px; padding: 16px; color: #ebc5b5;");l->addWidget(suspension);}
-    else l->addWidget(etiqueta("Revisa las solicitudes y comunica una resolución al cliente.","muted"));
     auto *barra=new QHBoxLayout;l->addLayout(barra);if(!admin){barra->addWidget(etiqueta("Tus solicitudes","section"));barra->addStretch();}
     if(admin){buscar=new QLineEdit;buscar->setObjectName("buscarApelaciones");buscar->setPlaceholderText("Buscar por nombre o correo…");buscar->setClearButtonEnabled(true);barra->addWidget(buscar,1);filtro=new SelectorDesplegable;filtro->setObjectName("filtroApelaciones");filtro->addItems({"Todas","Pendiente","Aprobada","Rechazada"});barra->addWidget(filtro);connect(buscar,&QLineEdit::textChanged,this,[this]{mostrar();});connect(filtro,&QComboBox::currentIndexChanged,this,[this]{mostrar();});}
     auto *actualizar=boton("Actualizar",barra,"actualizarApelaciones");usarIconoActualizar(actualizar);connect(actualizar,&QPushButton::clicked,this,&GestionApelaciones::recargar);
-    resumen=etiqueta("","resumenApelaciones");estado=etiqueta("","estadoApelaciones");l->addWidget(resumen);l->addWidget(estado);
+    resumen=etiqueta("","resumenApelaciones");estado=etiqueta("","estadoApelaciones");estado->setStyleSheet("color:#c7b8b1;background:#1c191b;border:1px dashed #514247;border-radius:10px;padding:18px;");resumen->hide();estado->hide();l->addWidget(resumen);l->addWidget(estado);
     auto *scroll=new QScrollArea;scroll->setObjectName("historialApelaciones");scroll->setWidgetResizable(true);scroll->setMinimumHeight(140);if(!admin)scroll->setMaximumHeight(340);auto *contenido=new QWidget;contenido->setObjectName("page");lista=new QVBoxLayout(contenido);lista->setContentsMargins(0,0,8,0);lista->setSpacing(14);scroll->setWidget(contenido);l->addWidget(scroll,admin?1:0);
+    // Mientras carga, la lista vacía no se muestra: el aviso de estado ocupa su lugar y no queda un bloque negro.
+    scroll->setStyleSheet("QScrollArea#historialApelaciones, QScrollArea#historialApelaciones > QWidget#qt_scrollarea_viewport { background: transparent; }");scroll->hide();if(!admin)new AlturaLista(scroll);
     if(!admin){auto *formulario=new QFrame(this);formulario->setObjectName("card");l->addWidget(formulario);auto *form=new QVBoxLayout(formulario);form->setContentsMargins(22,20,22,20);form->setSpacing(12);form->addWidget(etiqueta("Solicitar una revisión","section"));form->addWidget(etiqueta("Describe tu situación y la información que ayude a revisar tu suspensión.","muted"));mensaje=campoMensaje(form,"mensajeApelacion");mensaje->setPlaceholderText("Explica por qué solicitas la revisión de tu suspensión.");auto *acciones=new QHBoxLayout;form->addLayout(acciones);acciones->addStretch();enviar=boton("Enviar apelación",acciones,"enviarApelacion");enviar->setStyleSheet("QPushButton{background:#ed916f;color:#17100e;}QPushButton:disabled{background:#322825;color:#b9ada9;}");enviar->setEnabled(false);auto *salir=boton("Cerrar sesión",l,"salirApelaciones");l->setAlignment(salir,Qt::AlignLeft);l->addStretch();connect(salir,&QPushButton::clicked,this,&GestionApelaciones::salirSolicitado);
         connect(enviar,&QPushButton::clicked,this,[this]{const QString t=mensaje->toPlainText();const auto error=ServicioApelaciones::validarMensaje(t);if(!error.isEmpty()){estado->show();estado->setText(error);return;}const auto identidad=sesion;const int id=datos.suspensionId;ejecutar(this,[identidad,id,t](ServicioApelaciones &s){return s.enviar(identidad,id,t);},[this](ResultadoApelaciones r){if(!r.correcto()){estado->show();estado->setText(r.error);return;}mensaje->clear();recargar();});});
     }
@@ -62,15 +77,15 @@ void GestionApelaciones::mostrar(){
         if(admin && filtro->currentIndex()!=0 && filtro->currentText()!=estadoVisible(a.estado))continue;
         ++visibles;auto *tarjeta=new QFrame(this);tarjeta->setObjectName("card");auto *l=new QVBoxLayout(tarjeta);l->setContentsMargins(18,16,18,16);l->setSpacing(10);lista->addWidget(tarjeta);
         if(admin){l->addWidget(etiqueta(a.nombre,"section"));l->addWidget(etiqueta(a.correo,"muted"));}
-        l->addWidget(etiqueta(estadoVisible(a.estado)+" · Solicitud del "+fecha(a.creadaEn),"badge"));
+        l->addWidget(etiqueta(estadoVisible(a.estado)+" · Solicitud del "+fecha(a.creadaEn),"badge"),0,Qt::AlignLeft);
         l->addWidget(etiqueta("Suspensión del "+fecha(a.suspendidaEn)+" · "+a.motivo,"caption"));
         l->addWidget(etiqueta("SOLICITUD","eyebrow"));
         auto *solicitud=new DocumentoLectura("<p>"+escaparTexto(a.mensaje)+"</p>");solicitud->setOpenExternalLinks(false);l->addWidget(solicitud);
         if(!a.respuesta.isEmpty()){auto *respuestaMarco=new QFrame(tarjeta);respuestaMarco->setStyleSheet("QFrame{background:#241e1d;border-radius:8px;}QLabel{background:transparent;border:none;}");auto *respuestaLayout=new QVBoxLayout(respuestaMarco);respuestaLayout->setContentsMargins(14,12,14,12);respuestaLayout->addWidget(etiqueta("RESPUESTA · "+fecha(a.resueltaEn),"eyebrow"));auto *respuesta=new DocumentoLectura("<p>"+escaparTexto(a.respuesta)+"</p>");respuesta->setOpenExternalLinks(false);respuestaLayout->addWidget(respuesta);if(admin)respuestaLayout->addWidget(etiqueta("Resolvió: "+a.responsable,"caption"));l->addWidget(respuestaMarco);}
-        if(admin && a.estado=="PENDIENTE" && !a.reactivadaEn.isValid()){auto *acciones=new QHBoxLayout;l->addLayout(acciones);for(bool aprobar:{false,true}){auto *b=boton(aprobar?"Aprobar y reactivar":"Rechazar",acciones,aprobar?"aprobarApelacion":"rechazarApelacion");b->setProperty("apelacionId",a.id);connect(b,&QPushButton::clicked,this,[this,a,aprobar]{resolver(a,aprobar);});}}
+        if(admin && a.estado=="PENDIENTE" && !a.reactivadaEn.isValid()){auto *acciones=filaAcciones(l);for(bool aprobar:{false,true}){auto *b=boton(aprobar?"Aprobar y reactivar":"Rechazar",acciones,aprobar?"aprobarApelacion":"rechazarApelacion");if(aprobar)usarRol(b,"principal"); /* 01: aprobar primario, rechazar secundario. */b->setProperty("apelacionId",a.id);connect(b,&QPushButton::clicked,this,[this,a,aprobar]{resolver(a,aprobar);});}}
     }
-    findChild<QScrollArea*>("historialApelaciones")->setVisible(visibles>0);lista->addStretch();resumen->setText(QString("Pendientes: %1 · Aprobadas: %2 · Rechazadas: %3 · Mostrando: %4").arg(pendientes).arg(aprobadas).arg(rechazadas).arg(visibles));
-    estado->setText(!datos.correcto()?datos.error:!visibles?(admin?"No hay solicitudes que coincidan con tus filtros.":"Todavía no tienes solicitudes registradas. Puedes iniciar una revisión con el formulario de abajo."):QString());estado->setVisible(!estado->text().isEmpty());estado->setStyleSheet("color:#c7b8b1;background:#1c191b;border:1px dashed #514247;border-radius:10px;padding:18px;");
+    findChild<QScrollArea*>("historialApelaciones")->setVisible(visibles>0);lista->addStretch();resumen->show();resumen->setText(QString("Pendientes: %1 · Aprobadas: %2 · Rechazadas: %3 · Mostrando: %4").arg(pendientes).arg(aprobadas).arg(rechazadas).arg(visibles));
+    estado->setText(!datos.correcto()?datos.error:!visibles?(admin?"No hay solicitudes que coincidan con tus filtros.":"Todavía no tienes solicitudes registradas. Puedes iniciar una revisión con el formulario de abajo."):QString());estado->setVisible(!estado->text().isEmpty());
     if(!admin){const bool habilitar=datos.correcto() && datos.suspensionId>0 && !datos.pendiente;enviar->setEnabled(habilitar);mensaje->setEnabled(habilitar);
         suspension->setText(!datos.correcto()?"No se pudo consultar el estado de tu cuenta.":datos.suspensionId==0?"Tu cuenta fue reactivada. Cierra sesión e ingresa nuevamente para continuar.":"Motivo: "+datos.motivo+" · Fecha: "+fecha(datos.suspendidaEn)+(datos.pendiente?"\nYa tienes una apelación pendiente. Pulsa Actualizar para consultar su resolución.":"\nPuedes enviar una solicitud de revisión."));}
 }
@@ -79,8 +94,8 @@ void GestionApelaciones::resolver(const ApelacionGuardada &a,bool aprobar){
     auto *raiz=new QVBoxLayout(&d);auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);auto *fondo=new FondoAcceso;scroll->setWidget(fondo);raiz->addWidget(scroll);auto *l=new QVBoxLayout(fondo);l->setSpacing(12);
     l->addWidget(etiqueta(aprobar?"Aprobar y reactivar cuenta":"Motivo del rechazo","section"));l->addWidget(etiqueta(a.nombre+" · "+a.correo,"muted"));
     auto *respuesta=campoMensaje(l,"respuestaApelacion");if(aprobar)respuesta->setPlainText("Tu solicitud fue aprobada. Puedes volver a iniciar sesión para acceder a tu cuenta.");else respuesta->setPlaceholderText("Explica al cliente por qué se rechaza su solicitud.");
-    l->addWidget(etiqueta("Confirma con el folio del administrador de tu sesión.","caption"));auto *folio=new QLineEdit;folio->setObjectName("folioApelacion");folio->setMaxLength(13);agregarVisibilidad(folio);l->addWidget(folio);auto *error=etiqueta("","errorResolucionApelacion");l->addWidget(error);auto *acciones=new QHBoxLayout;l->addLayout(acciones);
+    l->addWidget(etiqueta("Confirma con el folio del administrador de tu sesión.","caption"));auto *folio=new QLineEdit;folio->setObjectName("folioApelacion");folio->setMaxLength(13);agregarVisibilidad(folio);l->addWidget(folio);auto *error=etiqueta("","errorResolucionApelacion");l->addWidget(error);auto *acciones=filaAcciones(l);
     connect(boton("Cancelar",acciones,"cancelarResolucion"),&QPushButton::clicked,&d,&QDialog::reject);
-    auto *confirmar=boton("Confirmar resolución",acciones,"confirmarResolucion");confirmarConEnter(folio,confirmar);connect(confirmar,&QPushButton::clicked,&d,[&]{const auto t=respuesta->toPlainText();QString e=ServicioApelaciones::validarMensaje(t);if(e.isEmpty() && folio->text().trimmed().isEmpty())e="Ingresa tu folio para continuar.";if(!e.isEmpty()){error->setText(e);return;}const auto identidad=sesion;const auto codigo=folio->text();error->setText("Guardando resolución…");ejecutar(&d,[identidad,codigo,a,aprobar,t](ServicioApelaciones &s){return s.resolver(identidad,codigo,a.id,a.revision,aprobar,t);},[&](ResultadoApelaciones r){if(!r.correcto()){error->setText(r.error);return;}d.accept();});});
+    auto *confirmar=boton("Confirmar resolución",acciones,"confirmarResolucion");usarRol(confirmar,"principal");confirmarConEnter(folio,confirmar);connect(confirmar,&QPushButton::clicked,&d,[&]{const auto t=respuesta->toPlainText();QString e=ServicioApelaciones::validarMensaje(t);if(e.isEmpty() && folio->text().trimmed().isEmpty())e="Ingresa tu folio para continuar.";if(!e.isEmpty()){error->setText(e);return;}const auto identidad=sesion;const auto codigo=folio->text();error->setText("Guardando resolución…");ejecutar(&d,[identidad,codigo,a,aprobar,t](ServicioApelaciones &s){return s.resolver(identidad,codigo,a.id,a.revision,aprobar,t);},[&](ResultadoApelaciones r){if(!r.correcto()){error->setText(r.error);return;}d.accept();});});
     if(d.exec()==QDialog::Accepted)recargar();
 }
