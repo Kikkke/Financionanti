@@ -390,3 +390,203 @@ El propietario pidió mejorar las fichas y los editores de cliente y administrad
 1. Restaurar de esa carpeta `GestionAdministradores.cpp`, `GestionClientes.cpp`, `EditarPerfil.h`, `PanelPrincipal.cpp`, `PantallaAyuda.h`, `Tema.h` y `CMakeLists.txt`.
 2. Borrar `FichaPersona.h` e `IconosVisuales.h`.
 3. Recompilar.
+
+## Fase 0 de la mejora profesional — 04/12/2026
+
+El propietario pidió mejorar Editar simulación, añadir el ojito al folio del login y unificar las confirmaciones con folio. Es la primera de cuatro fases acordadas (Fase 0 a Fase 3), una por entrega.
+
+**Decisión retirada.** El enlace y el aviso «¿Olvidaste tu contraseña?» se quitaron por completo, a petición del propietario. El login vuelve a ser el del commit anterior más el ojito del folio. No hay recuperación de contraseña en la app.
+
+**Editar simulación** (`editorSimulacionCliente`) usa `armarDialogoPersona`:
+- Encabezado «EDITANDO» con el nombre de la simulación y «Simulación de» el cliente.
+- Tarjeta «Condiciones del préstamo»: nombre; monto y tasa lado a lado; plazo con atajos de 3, 6, 12, 24, 36 y 48 meses. Los campos muestran «$ … MXN», «% anual» y «meses» dentro del propio campo.
+- Tarjeta «Vista previa»: primer pago, intereses, total y plazo, guardados frente a los nuevos. Se recalcula al escribir y marca en cobre lo que cambia.
+- Error y botones en la barra fija.
+
+**Confirmaciones con folio** (consultar ficha, editar cliente o administrador, guardar o eliminar simulación, deshabilitar, aprobar o rechazar apelación, eliminar administrador, revelar folio, foto propia):
+- Mismo diálogo compacto: icono, título, explicación, resumen etiqueta/valor, folio con ojito, nota «no se guarda» y barra fija.
+- Eliminar y deshabilitar usan un rojo relleno (`peligroLleno`). El botón sigue diciendo «Confirmar».
+- El motivo de deshabilitación se elige en un paso previo con el mismo estilo.
+- La entrega del folio lo muestra grande y centrado.
+- El diálogo reserva una línea para el mensaje del pie, así no salta cuando aparece «Verificando…» o un error.
+
+**Folio del login.** Sigue siendo un `QInputDialog`, porque la prueba de acceso lo responde directamente. Ahora tiene ojito, botones «Confirmar» (principal) y «Cancelar», y es hijo de la ventana.
+
+**Eliminar simulación (Historial).** El `QMessageBox` usa el icono de papelera de la app, la explicación aparte y el botón «Eliminar» en rojo relleno.
+
+**Comprobación.** Capturas en `build-revision-claude/fase0/` al 100 %, 125 % y 150 % de cada diálogo, incluidos los estados de error.
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-fase0/` y borrar `DialogoConfirmacion.h` (y su línea en `CMakeLists.txt`). `Presentacion.h`, `PantallaLogin.cpp` e `IconosVisuales.h` pueden restaurarse con `git checkout`. El parche de lo retirado está en `build-revision-claude/olvide-retirado.patch`.
+
+## Fase 1 de la mejora profesional — 05/12/2026
+
+El propietario aprobó la Fase 1 («Sí, Fase 1»): piezas comunes que se repiten en todas las pantallas. Referencias usadas: Fluent 2, Material 3, Primer, Radix Colors y Stripe (solo como guía de proporciones y estados; los iconos siguen dibujados a mano).
+
+**Pastillas de estado con color.** El distintivo `badge` ahora es una pastilla redondeada y toma un tono según su primera palabra:
+- Verde: Activo, Aprobada.
+- Ámbar: Inactivo, Pendiente.
+- Rojo: Deshabilitada, Rechazada.
+- Cobre relleno: TU SESIÓN.
+- Neutra: el resto (ADMINISTRADOR, EDITANDO, CLIENTE, MXN · SIMULADOR…).
+
+En Apelaciones, el estado va en su pastilla y «Solicitud del …» queda al lado como texto secundario.
+
+**Avatares con iniciales.** Sin foto, el avatar muestra las iniciales del nombre y el apellido paterno sobre uno de seis tonos cálidos; la misma persona conserva su color en la barra lateral, Mi cuenta, tarjetas y fichas. La silueta queda solo cuando no hay nombre.
+
+**Avisos breves.** Una tarjeta pequeña aparece abajo al centro unos 3 segundos, sin bloquear clics ni quitar el foco. Confirma:
+- Cliente: simulación guardada, simulación eliminada del historial, PDF guardado, datos o foto actualizados, solicitud de revisión enviada.
+- Administración: datos del cliente o del administrador actualizados, cuenta deshabilitada, simulación editada o eliminada, administrador eliminado, foto propia, apelación aprobada o rechazada.
+
+Los mensajes que ya existían en los formularios se conservan.
+
+**Estados vacíos.** Tarjeta punteada con icono, título claro y explicación:
+- Historial sin simulaciones: botón «Crear simulación» que lleva a Inicio. Con una búsqueda sin coincidencias, la tabla se oculta y la tarjeta ocupa su lugar (sin botón).
+- Clientes, Administradores y Apelaciones: tarjeta con lupa cuando la búsqueda o los filtros no encuentran nada. El cliente con cuenta deshabilitada ve un sobre y «Todavía no tienes solicitudes registradas».
+- Los avisos de estado de siempre quedan para «Consultando…» y los errores.
+
+**Tablas uniformes** (simulador, historial, amortización, comparador y actividad): sin rejilla, filas alternas, mismo relleno en celdas y encabezados, y cada encabezado alineado como sus datos (texto a la izquierda, importes a la derecha).
+
+**Foco visible.** Al navegar con Tab, botones, barra lateral, enlaces del acceso y casillas muestran un borde claro. Con el ratón no aparece: así ningún botón parece seleccionado al abrir una pantalla o tras un clic.
+
+**Comprobación.** Capturas en `build-revision-claude/fase1/` al 100 %, 125 % y 150 %.
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-fase1/` y borrar `ComponentesVisuales.h` (y su línea en `CMakeLists.txt`).
+
+## Fase 2 de la mejora profesional — 05/12/2026
+
+El propietario aprobó la Fase 2 con estas decisiones: 25 registros por página, iconos en la navegación, solo la acción principal sube al encabezado, el eslogan va debajo del nombre y las columnas secundarias se ocultan en ventanas angostas. Además reportó un error en Actividad, corregido aquí.
+
+**Barra lateral.** Cliente y administrador comparten la misma estructura:
+- Arriba, el logotipo, «FinancionantiMex» y el eslogan pequeño debajo.
+- En medio, los apartados con icono vectorial (gris; cobre en el apartado activo). El activo lleva además una franja cobre a la izquierda.
+  - Cliente: Inicio · Simulador (calculadora), Historial (reloj), Comparador (balanza), Acerca de (información) y Mi cuenta (persona).
+  - Administración: Clientes (dos personas), Administradores (escudo), Apelaciones (globo de diálogo) y Actividad (registro).
+- Al pie, el bloque del usuario: avatar, «Bienvenido, …», el rol («Cliente» o «Administrador») y «Cerrar sesión» con su icono, separado por una línea fina.
+
+**Encabezado único.** Las nueve páginas (cinco del cliente y cuatro de administración) usan el mismo encabezado: categoría en cobre, título, descripción y el icono del apartado en un recuadro. Las ilustraciones PNG del cliente se sustituyeron por esos iconos. En Administradores, «+ Agregar administrador» (botón principal) queda junto al título; es la única acción que subió.
+
+**Clientes y Administradores en tabla.** Las tarjetas pasan a una lista en filas con encabezado, 25 por página:
+- Clientes: Cliente (avatar, nombre y correo), Estado (pastilla de color), Último acceso, Simulaciones y «Ver información →».
+- Administradores: Administrador, Rol («TU SESIÓN» o «ADMINISTRADOR») y acciones. Tu cuenta va siempre primero, con «Revelar mi folio»; las demás, con «Eliminar» en rojo.
+- Si la ventana es angosta, se ocultan Último acceso, Simulaciones y Rol; el dato sigue en la ficha. Nombres y correos largos terminan en «…» y se leen completos al pasar el ratón.
+- Con más de 25 registros aparece «Página N de M» con «← Anterior» y «Siguiente →», y el contador dice el intervalo («Mostrando 26–50 de 80 clientes»). Buscar o filtrar vuelve a la página 1; tras editar desde la ficha se conserva la página.
+
+**Ficha del cliente compacta.**
+- Los siete datos van en una sola tarjeta «Datos de la cuenta», en dos columnas: correo, nombre(s), fecha de nacimiento, apellido paterno, apellido materno (cada apellido en su renglón), último acceso y simulaciones guardadas.
+- Las simulaciones son filas: nombre con «monto · tasa · plazo», total por pagar con sus intereses y los botones «Editar» y «Eliminar».
+- Sin simulaciones aparece la tarjeta de estado vacío.
+
+**Corrección: detalle de actividad.** En «Detalle de actividad» (por ejemplo, «Administrador creado») el contenido se cortaba sin indicar que había más abajo. Ahora tiene barra de desplazamiento a la derecha. La causa era una hoja de estilo sin selector cuyo relleno también se aplicaba a la barra y la ocultaba.
+
+**Comprobación.** Capturas en `build-revision-claude/fase2/` al 100 %, 125 % y 150 %, también en ventana angosta (920 × 700).
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-fase2/` y borrar `EstructuraPanel.h` (y su línea en `CMakeLists.txt`).
+
+## Pulido global y animaciones (Entrega A) — 05/12/2026
+
+Entre la Fase 2 y la Fase 3 el propietario aprobó un pulido general con animaciones, en dos entregas. Esta es la A: seis correcciones globales y siete animaciones. Las correcciones de una sola pantalla siguen en la Fase 3.
+
+**Correcciones globales.**
+- Encabezado sin repetición: si el título ya empieza con la categoría (por ejemplo «CLIENTES» sobre «Clientes»), la categoría en cobre se omite. La acción principal («+ Agregar administrador») queda a la altura del título, alineada a la derecha.
+- Búsqueda y filtros compactos en Clientes: los filtros ya no llevan etiqueta encima; el nombre va dentro del selector («Estado: Todos», «Orden: …», «Simulaciones: …»). Si hay espacio, la búsqueda, los tres filtros y «Limpiar filtros» van en un renglón; si no, la búsqueda sube y los filtros van juntos en un renglón, de dos en dos o uno por renglón. El acomodo se calcula con lo que mide el filtro más largo («Simulaciones: Con simulaciones»), así nada se recorta a 125 % o 150 %.
+- Filas más bajas: unas 52 px en lugar de 62 (relleno vertical de 8 px); el encabezado de la lista conserva el suyo.
+- Filas «fantasma» de carga: la primera vez que se abre Clientes o Administradores se ven seis filas grises con la forma de la lista (avatar, dos renglones y columnas) mientras responde la base de datos, con un brillo que las recorre. Al recargar después, la lista se queda como está y solo aparece «Consultando…».
+- Texto secundario: 13 px y un gris más claro (#b8adaa) en descripciones, notas y datos secundarios de las filas.
+
+**Animaciones.** Son cortas (150–250 ms; 420 ms las cifras) y solo visuales: el dato cambia al instante y la animación lo acompaña.
+1. Botón ocupado: mientras una operación espera a la base de datos, un círculo gira dentro del botón (Iniciar sesión, Crear cuenta, Guardar cambios del perfil, Guardar simulación, Exportar PDF, Enviar apelación y todos los «Confirmar» con folio).
+2. Cambio de página: la página nueva aparece con un fundido y una leve subida (180 ms). También en las páginas de Acerca de y en las de administración.
+3. Franja de navegación: la franja cobre del apartado activo se desliza hasta el nuevo apartado (220 ms) en lugar de saltar.
+4. Sacudida en error: el campo con el dato incorrecto se sacude brevemente (folio en las confirmaciones, correo o contraseña en el inicio de sesión, respuesta o folio al resolver apelaciones).
+5. Cifras del simulador: los resultados «cuentan» hasta su valor y la tabla aparece con un fundido.
+6. Brillo de las filas fantasma (ver arriba).
+7. Diálogos: aparecen con un fundido corto (160 ms).
+
+**Accesibilidad y pruebas.** Si en Windows están apagados los «Efectos de animación» (Configuración › Accesibilidad › Efectos visuales), la aplicación no anima nada. Las pruebas automáticas también corren sin animaciones; la variable `FINANCIONANTI_ANIMACIONES=1` las fuerza y `=0` las apaga.
+
+**Comprobación.** Capturas en `build-revision-claude/fase2-5/` al 100 %, 125 % y 150 %, en 1180 × 820, 920 × 700 y 1440 × 900.
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-fase2-5/` y borrar `Animaciones.h` y `Animaciones.cpp` (y sus líneas en `CMakeLists.txt`).
+
+## Animaciones (Entrega B) y monto con comas — 05/12/2026
+
+El propietario aprobó la Entrega B («Si, empieza la b») y pidió un detalle más: que el monto del préstamo se escriba de la forma más sencilla, con las comas puestas solas.
+
+**Monto con comas automáticas.** En «Monto solicitado» del simulador (cliente) y en «Editar simulación» (administrador):
+- Se escriben solo números; las comas de miles aparecen solas mientras se teclea (10000 → 10,000).
+- Para centavos basta un punto; se aceptan hasta dos decimales (10000.5 → 10,000.5).
+- Al pegar una cantidad con «$», espacios o «MXN», se limpia sola («$ 10,000.50 MXN» → 10,000.50).
+- Retroceso o Suprimir sobre una coma borran la cifra de al lado, así la tecla nunca «se atora».
+- Se aceptan hasta 8 cifras enteras (el máximo es 10,000,000); una novena no se escribe.
+- El editor del administrador muestra el monto guardado ya con comas (24000.00 → 24,000.00).
+- La nota bajo el campo explica la regla en lugar de «sin separadores de miles».
+
+**Animaciones 8 a 14.**
+8. Aviso breve: además del fundido, sube 14 px desde abajo.
+9. Eliminar con salida suave: la fila se desvanece y se cierra antes de que la lista se actualice (simulación en Historial, administrador y simulación desde la ficha del cliente).
+10. Resaltar lo nuevo: un velo cobre de unos 2 s marca la simulación recién guardada al abrir Historial y el administrador recién creado (la lista abre la página donde quedó).
+11. «Actualizar» con icono que gira: da al menos una vuelta y sigue mientras se consulta.
+12. Acceso: la tarjeta de inicio de sesión aparece con un fundido al abrir la aplicación; «Crear cuenta» entra desde la derecha y «Ya tengo una cuenta» desde la izquierda.
+13. Desplegables y descripciones emergentes con los efectos de Qt (fundido o despliegue).
+14. Desplazamiento suave: al cambiar de página en las listas y al saltar a una sección en Acerca de, la vista se desliza.
+
+Las opcionales 15 a 18 quedan pendientes de elección. Mismas reglas que la Entrega A (cortas, respetan «Efectos de animación» de Windows, pruebas sin animaciones).
+
+**Comprobación.** Capturas en `build-revision-claude/entregaB-capturas/` al 100 %, 125 % y 150 % (1180 × 820 y 920 × 700).
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-entregaB/` y borrar `CampoMonto.h` (y su línea en `CMakeLists.txt`).
+
+## Animaciones opcionales 16 a 18 — 05/12/2026
+
+El propietario eligió las opcionales 16, 17 y 18 («Has la 16,17 y 18»); la 15 no se pidió.
+
+16. **Métricas de Actividad que cuentan.** «Acciones del filtro», «Administradores participantes» y «Apelaciones resueltas» suben desde 0 hasta su valor en 420 ms cada vez que llegan resultados, igual que las cifras del simulador. Durante la cuenta conservan el formato del valor final (sin comas, como «1466»).
+17. **Foto con fundido cruzado.** Al cambiar la foto de perfil, la imagen anterior se desvanece mientras aparece la nueva (300 ms): en el avatar del cliente (perfil y barra lateral), en la barra lateral del administrador y en el editor de foto propia del administrador.
+18. **Cerrar sesión con fundido.** Al cerrar sesión, el panel se funde suavemente con la pantalla de acceso en lugar de cambiar de golpe (300 ms).
+
+Mismas reglas que las Entregas A y B: son cortas, respetan los «Efectos de animación» de Windows y las pruebas corren sin ellas. Los datos cambian al instante; solo el dibujo se anima.
+
+**Comprobación.** Capturas en `build-revision-claude/opcionales-capturas/` al 100 %, 125 % y 150 % (1180 × 820 y 920 × 700): diez cuadros de la cuenta de Actividad, el fundido de la foto y el de cerrar sesión.
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-opcionales/` (o aplicar al revés `build-revision-claude/antes-opcionales.patch`).
+
+## Fase 3: ajustes por pantalla — 05/12/2026
+
+Última de las cuatro fases de mejora. Una sesión anterior había empezado esta fase (simulador, comparador, actividad, apelaciones, acceso); se revisó lo que hizo, se conservó lo correcto y se rehízo lo que no convencía.
+
+**Simulador.**
+- Las tres cifras (cuota mensual, intereses y total) están en un solo panel «RESUMEN · MXN»: la cuota grande y en cobre, las otras dos debajo. Ya no se repite «MXN» bajo cada cifra.
+- El campo de monto muestra «$» dentro y el de tasa «%», como en «Editar simulación». Las comas automáticas siguen igual.
+
+**Comparador.** «Actualizar» ya no ocupa un renglón vacío ni se mete en la tarjeta de la opción A: comparte renglón con el título «Elige dos simulaciones», igual que «Comparación al detalle» más abajo. Las dos tarjetas quedan idénticas y, sin selección, explican «Elige una simulación para consultar sus pagos».
+
+**Historial, Amortización y Comparador.** Los encabezados de las tres tablas miden lo mismo (44 px).
+
+**Apelaciones.**
+- Un mensaje o respuesta largo ya no estira la tarjeta: se muestra hasta 160 px y el resto se desplaza dentro de su propio recuadro.
+- Los contadores son distintivos de color con los tonos de los estados: «PENDIENTES · 122» en ámbar, «APROBADAS · 160» en verde, «RECHAZADAS · 116» en rojo, y «Mostrando: 398» como texto discreto al final. Se ocultan mientras carga.
+
+**Cuenta deshabilitada.**
+- El estado de la cuenta aparece junto al título: «SUSPENDIDA» (rojo), «REVISIÓN PENDIENTE» (ámbar), «REACTIVADA» (verde) o «SIN CONEXIÓN» (neutro).
+- Las tarjetas de solicitudes miden lo mismo que los demás bloques: el margen para la barra de desplazamiento solo aparece cuando la barra existe.
+
+**Actividad.** Las tres tarjetas de métricas son más bajas (márgenes de 10 px y alto fijo); la tabla sube. Siguen contando hasta su valor.
+
+**Detalle de Actividad.** Sin cambios: la tabla de cuotas ya se ocultaba cuando la operación no tiene cuotas.
+
+**Inicio de sesión y registro.** Las etiquetas ya no llevan dos puntos («Correo electrónico», «Contraseña», «Fecha de nacimiento»…), igual que los apellidos, y el espacio entre etiqueta y campo es el mismo (6 px) en ambas pantallas. Se conservan el «:)» y los apellidos en renglones separados.
+
+**Comprobación.** Capturas en `build-revision-claude/fase3-final/` al 100 %, 125 % y 150 % (1180 × 820 y 920 × 700).
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-fase3/` (código previo a toda la Fase 3).
+
+## Ajustes finales tras la revisión — 05/12/2026
+
+Tres detalles que el propietario aprobó después de la Fase 3:
+- **Simulador:** las etiquetas dicen «Monto solicitado» y «Tasa nominal anual», sin «(MXN)» ni «(%)», porque el campo ya muestra «$» y «%». En ventana chica ya caben en un renglón. Los lectores de pantalla siguen oyendo la unidad («Monto solicitado en pesos (MXN)», «Tasa nominal anual en porcentaje»).
+- **Cuenta deshabilitada:** el cliente ya no ve los contadores de solicitudes; su estado está en el distintivo junto al título y en cada tarjeta. El administrador los conserva.
+- **Comparador:** el aviso bajo las tarjetas solo aparece cuando informa algo (consultando, falta de simulaciones, dos opciones iguales, error o resultado). Ya no repite la instrucción «Elige dos simulaciones».
+
+**Comprobación.** Capturas en `build-revision-claude/ajustes-finales/` al 100 %, 125 % y 150 %.
+
+**Volver atrás.** Copiar los tres archivos de `build-revision-claude/antes-ajustes-finales/`.

@@ -1,7 +1,10 @@
 #include "PantallaLogin.h"
 #include "CampoContrasena.h"
 #include "TareaAcceso.h"
+#include "Animaciones.h"
 #include <QInputDialog>
+#include <QDialogButtonBox>
+#include "Presentacion.h"
 
 #include <QFormLayout>
 #include <QLabel>
@@ -31,9 +34,9 @@ PantallaLogin::PantallaLogin(QWidget *parent) : QWidget(parent)
 
     auto *formulario = new QFormLayout;
     formulario->setRowWrapPolicy(QFormLayout::WrapAllRows);
-    formulario->setSpacing(12);
-    formulario->addRow(tr("&Correo electrónico:"), correo);
-    formulario->addRow(tr("C&ontraseña:"), contrasena);
+    formulario->setSpacing(6); // Fase 3: mismo espacio entre etiqueta y campo que en el registro
+    formulario->addRow(tr("&Correo electrónico"), correo);
+    formulario->addRow(tr("C&ontraseña"), contrasena);
     layout->addLayout(formulario);
 
     correo->setObjectName("correoLogin");
@@ -48,28 +51,41 @@ PantallaLogin::PantallaLogin(QWidget *parent) : QWidget(parent)
     iniciarSesion->setObjectName("primary");
     auto enviar = [=]() {
         const QString email=correo->text(), clave=contrasena->text();
-        if(email.trimmed().isEmpty() || clave.isEmpty()) { error->setText("Introduce tu correo y contraseña."); return; }
+        if(email.trimmed().isEmpty() || clave.isEmpty()) { error->setText("Introduce tu correo y contraseña."); sacudir(email.trimmed().isEmpty()?static_cast<QWidget*>(correo):contrasena); return; }
         error->setText("Verificando credenciales…");
         ejecutarAcceso(this,[email,clave](ServicioAcceso &servicio){return servicio.ingresar(email,clave);},
             [=](ResultadoAcceso r) {
                 if(r.requiereFolio) {
-                    bool ok=false;
-                    const QString folio=QInputDialog::getText(this,"Folio administrativo",
-                        "Introduce el folio de tu cuenta para completar el acceso.",QLineEdit::Password,{},&ok);
+                    // Mismo ojito que la contraseña para revisar el folio antes de confirmarlo.
+                    // Hijo de la ventana: dentro de la tarjeta heredaría las reglas authStack/authCard.
+                    QInputDialog pedir(window());
+                    pedir.setObjectName("folioLogin");
+                    pedir.setWindowTitle("Folio administrativo");
+                    pedir.setLabelText("Introduce el folio de tu cuenta para completar el acceso.");
+                    pedir.setTextEchoMode(QLineEdit::Password);
+                    pedir.setOkButtonText("Confirmar");
+                    pedir.setCancelButtonText("Cancelar");
+                    if(auto *campo=pedir.findChild<QLineEdit*>()) { campo->setMaxLength(13); campo->setPlaceholderText("Folio de tu cuenta"); agregarVisibilidad(campo); }
+                    if(auto *botones=pedir.findChild<QDialogButtonBox*>()) usarRol(botones->button(QDialogButtonBox::Ok),"principal");
+                    const bool ok=pedir.exec()==QDialog::Accepted;
+                    const QString folio=pedir.textValue();
                     if(!ok || folio.trimmed().isEmpty()) { contrasena->clear(); error->clear(); return; }
                     error->setText("Validando acceso administrativo…");
                     ejecutarAcceso(this,[email,clave,folio](ServicioAcceso &servicio){return servicio.ingresar(email,clave,folio);},
                         [=](ResultadoAcceso resultado) {
                             contrasena->clear();
-                            if(!resultado.correcto()) { error->setText(resultado.error); return; }
+                            if(!resultado.correcto()) { error->setText(resultado.error); sacudir(contrasena); return; }
                             limpiar(); emit accesoCompletado(resultado.sesion);
                         });
+                    // El círculo se retira solo cuando la pantalla vuelve a habilitarse.
+                    marcarOcupado(iniciarSesion,true);
                 } else {
                     contrasena->clear();
-                    if(!r.correcto()) { error->setText(r.error); return; }
+                    if(!r.correcto()) { error->setText(r.error); sacudir(contrasena); return; }
                     limpiar(); emit accesoCompletado(r.sesion);
                 }
             });
+        marcarOcupado(iniciarSesion,true);
     };
     connect(iniciarSesion,&QPushButton::clicked,this,enviar);
     connect(contrasena,&QLineEdit::returnPressed,this,enviar);

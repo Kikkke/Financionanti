@@ -17,20 +17,27 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 | [assets/controles/arriba.xpm](../../assets/controles/arriba.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
 | [assets/controles/derecha.xpm](../../assets/controles/derecha.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
 | [assets/controles/izquierda.xpm](../../assets/controles/izquierda.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
-| [AvatarUsuario.h](../../AvatarUsuario.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
+| [Animaciones.cpp](../../Animaciones.cpp) | [14-componentes-visuales](14-componentes-visuales.md) | Animaciones de las Entregas A y B y opcionales 16–18 (cifras de Actividad, fundido al cerrar sesión): diálogos, páginas, sacudida, botón ocupado, cifras, salidas, resaltado, icono que gira y desplazamiento suave |
+| [Animaciones.h](../../Animaciones.h) | [14-componentes-visuales](14-componentes-visuales.md) | Interfaz de las animaciones y la clase `CifraAnimada` |
+| [AvatarUsuario.h](../../AvatarUsuario.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar (foto, iniciales o silueta; fundido cruzado al cambiar foto) |
 | [bd/Financionanti.sql](../../bd/Financionanti.sql) | [15-base-de-datos](15-base-de-datos.md) | Cada tabla, columna, relación y grupo de INSERT |
 | [CampoContrasena.h](../../CampoContrasena.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [CampoMonto.h](../../CampoMonto.h) | [14-componentes-visuales](14-componentes-visuales.md) | Monto con comas automáticas (validador que reescribe el texto) |
 | [CampoNacimiento.h](../../CampoNacimiento.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
 | [CamposNombre.h](../../CamposNombre.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
 | [CMakeLists.txt](../../CMakeLists.txt) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
 | [ComparadorSimulaciones.cpp](../../ComparadorSimulaciones.cpp) | [08-comparador](08-comparador.md) | Lectura conjunta, selección, estados y criterios |
 | [ComparadorSimulaciones.h](../../ComparadorSimulaciones.h) | [08-comparador](08-comparador.md) | Lectura conjunta, selección, estados y criterios |
+| [ComponentesVisuales.h](../../ComponentesVisuales.h) | [14-componentes-visuales](14-componentes-visuales.md) | Avisos breves, estados vacíos y tablas uniformes |
+| [EstructuraPanel.h](../../EstructuraPanel.h) | [14-componentes-visuales](14-componentes-visuales.md) | Barra lateral con iconos y bloque del usuario, encabezado único de página, listas en filas y paginación; franja de navegación animada y filas «fantasma» de carga |
 | [ConexionBD.cpp](../../ConexionBD.cpp) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
 | [ConexionBD.h](../../ConexionBD.h) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
 | [ContenidoAyuda.h](../../ContenidoAyuda.h) | [13-ayuda](13-ayuda.md) | Textos, temas, glosario, iconos y navegación interna |
 | [controles.qrc](../../controles.qrc) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
 | [DetalleActividad.h](../../DetalleActividad.h) | [12-actividad-administrativa](12-actividad-administrativa.md) | Consulta, paginación, filtrado de JSON y presentación |
+| [DialogoConfirmacion.h](../../DialogoConfirmacion.h) | [14-componentes-visuales](14-componentes-visuales.md) | Confirmaciones con folio: resumen, folio con ojito y barra fija |
 | [EditarPerfil.h](../../EditarPerfil.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
+| [FichaPersona.h](../../FichaPersona.h) | [14-componentes-visuales](14-componentes-visuales.md) | Fichas, editores, barra de diálogo y unidades en campos |
 | [FiltrosClientes.h](../../FiltrosClientes.h) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros |
 | [FondoAcceso.h](../../FondoAcceso.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
 | [FotoPerfil.h](../../FotoPerfil.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
@@ -42,6 +49,7 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 | [GestionClientes.h](../../GestionClientes.h) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros |
 | [HistorialSimulaciones.cpp](../../HistorialSimulaciones.cpp) | [06-historial](06-historial.md) | Listado, propiedad, ordenación y baja lógica |
 | [HistorialSimulaciones.h](../../HistorialSimulaciones.h) | [06-historial](06-historial.md) | Listado, propiedad, ordenación y baja lógica |
+| [IconosVisuales.h](../../IconosVisuales.h) | [13-ayuda](13-ayuda.md) | Iconos vectoriales (`dibujarIcono`), recuadro de icono e iconos de la barra lateral |
 | [main.cpp](../../main.cpp) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
 | [MarcaFinancionanti.h](../../MarcaFinancionanti.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
 | [PanelAdministrador.h](../../PanelAdministrador.h) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |
@@ -117,4 +125,3 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 | [18-poo-en-la-aplicacion.md](18-poo-en-la-aplicacion.md) | Evidencias de POO en las fuentes originales; distingue lo implementado del ejemplo didáctico. |
 
 Estas diez cabeceras no se añaden a CMake, no incluyen archivos funcionales del programa y no acceden a MySQL. El ejemplo anterior se sustituyó; no hay archivo `.cpp` ni `main` en el material actual de exposición.
-

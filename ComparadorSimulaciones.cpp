@@ -1,4 +1,5 @@
 #include "Presentacion.h"
+#include "ComponentesVisuales.h"
 #include "ComparadorSimulaciones.h"
 #include "SelectorDesplegable.h"
 #include "ConexionBD.h"
@@ -40,7 +41,8 @@ QIcon icono(int tipo) {
 }
 ComparadorSimulaciones::ComparadorSimulaciones(QWidget *parent):QWidget(parent) {
     setObjectName("comparisonContent");auto *raiz=new QVBoxLayout(this);raiz->setContentsMargins(0,0,0,0);raiz->setSpacing(16);
-    auto *barra=new QHBoxLayout;barra->addStretch();actualizar=new QPushButton;usarIconoActualizar(actualizar);actualizar->setObjectName("actualizarComparador");barra->addWidget(actualizar);raiz->addLayout(barra);
+    // Fase 3: «Actualizar» comparte renglón con el título de la sección, como en «Comparación al detalle».
+    auto *barra=new QHBoxLayout;barra->addWidget(etiqueta("Elige dos simulaciones","section"),1);actualizar=new QPushButton;usarIconoActualizar(actualizar);actualizar->setObjectName("actualizarComparador");barra->addWidget(actualizar);raiz->addLayout(barra);
     opciones=new QHBoxLayout;opciones->setSpacing(16);raiz->addLayout(opciones);
     for(int i=0;i<2;++i) {
         auto *c=tarjeta(opciones);c->addWidget(etiqueta(i==0?"OPCIÓN A":"OPCIÓN B","eyebrow"));
@@ -68,13 +70,13 @@ ComparadorSimulaciones::ComparadorSimulaciones(QWidget *parent):QWidget(parent) 
     tabla->setAccessibleName("Detalle de las dos simulaciones seleccionadas");tabla->setHorizontalHeaderLabels({"Concepto","Opción A","Opción B"});
     tabla->verticalHeader()->hide();tabla->verticalHeader()->setDefaultSectionSize(42);tabla->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);tabla->horizontalHeader()->setMinimumSectionSize(180);
     tabla->setEditTriggers(QAbstractItemView::NoEditTriggers);tabla->setSelectionMode(QAbstractItemView::NoSelection);tabla->setFocusPolicy(Qt::NoFocus);
-    tabla->setShowGrid(false);tabla->setAlternatingRowColors(true);tabla->setMinimumHeight(350);
+    tabla->setShowGrid(false);tabla->setAlternatingRowColors(true);tabla->setMinimumHeight(350);pulirTabla(tabla,{1,2});tabla->horizontalHeader()->setFixedHeight(44);
     const QStringList conceptos={"Monto solicitado","Tasa nominal anual","Plazo","Primer pago","Último pago","Intereses totales","Total por pagar"};
     for(int r=0;r<7;++r){tabla->setItem(r,0,new QTableWidgetItem(conceptos[r]));for(int c=1;c<3;++c){auto *item=new QTableWidgetItem("—");item->setTextAlignment(Qt::AlignRight|Qt::AlignVCenter);tabla->setItem(r,c,item);}}
     raiz->addWidget(tabla);raiz->addWidget(etiqueta("MXN · Importes de las cuotas guardadas. Sin comisiones, seguros ni impuestos. Los resultados son informativos; cada criterio se compara por separado.","caption"));
     for(auto *s:selectores){connect(s,&QComboBox::currentTextChanged,this,[this]{seleccionCambiada();});connect(s,qOverload<int>(&QComboBox::currentIndexChanged),this,[this]{seleccionCambiada();});}
     connect(actualizar,&QPushButton::clicked,this,[this]{recargar(sesion);});
-    limpiar("Selecciona dos simulaciones guardadas.");
+    limpiar({}); // Sin aviso: la instrucción ya está en «Elige dos simulaciones».
 }
 void ComparadorSimulaciones::resizeEvent(QResizeEvent *e) {
     QWidget::resizeEvent(e);opciones->setDirection(width()<650?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
@@ -87,8 +89,9 @@ int ComparadorSimulaciones::seleccionado(int i) const {
     auto *s=selectores[i];return s->currentIndex()>=0 && s->currentText()==s->itemText(s->currentIndex())?s->currentData().toInt():0;
 }
 void ComparadorSimulaciones::limpiar(const QString &mensaje) {
-    estado->setText(mensaje);setProperty("comparacionValida",false);
-    for(int i=0;i<2;++i){cuotas[i]->setText("—");detalles[i]->clear();}
+    // Fase 3: el aviso solo aparece cuando informa algo (consulta, error, resultado); no repite la instrucción.
+    estado->setText(mensaje);estado->setVisible(!mensaje.isEmpty());setProperty("comparacionValida",false);
+    for(int i=0;i<2;++i){cuotas[i]->setText("—");detalles[i]->setText("Elige una simulación para consultar sus pagos.");}
     for(int r=0;r<7;++r)for(int c=1;c<3;++c)tabla->item(r,c)->setText("—");
     for(int i=0;i<4;++i){ganadores[i]->setText("Pendiente");diferencias[i]->setText("Elige las dos opciones.");}
 }
@@ -100,7 +103,9 @@ void ComparadorSimulaciones::recargar(const Sesion &identidad) {
     sesion=identidad;++revision;listarPendiente=true;limpiar("Consultando tus simulaciones guardadas…");procesar();
 }
 void ComparadorSimulaciones::seleccionCambiada() {
-    ++revision;limpiar("Selecciona dos simulaciones distintas de la lista o de las sugerencias.");procesar();
+    ++revision;const int a=seleccionado(0);
+    // Si las dos opciones son la misma se avisa al instante, aunque siga una consulta anterior; si no, sin aviso hasta que haya algo que informar.
+    limpiar(a>0 && a==seleccionado(1)?QStringLiteral("Selecciona dos simulaciones distintas."):QString());procesar();
 }
 void ComparadorSimulaciones::poblar(const QVector<RegistroHistorial> &registros) {
     for(int i=0;i<2;++i) {
@@ -126,7 +131,7 @@ void ComparadorSimulaciones::procesar() {
     }
     const int a=seleccionado(0),b=seleccionado(1);actualizar->setEnabled(true);
     if(selectores[0]->count()<2){limpiar(selectores[0]->count()==0?"Aún no tienes simulaciones guardadas. Crea y guarda dos desde Inicio.":"Tienes una simulación guardada. Guarda otra para poder comparar.");return;}
-    if(a<=0 || b<=0){limpiar("Selecciona dos simulaciones de la lista o de las sugerencias.");return;}
+    if(a<=0 || b<=0){limpiar({});return;}
     if(a==b){limpiar("Selecciona dos simulaciones distintas.");return;}
     ocupado=true;actualizar->setEnabled(false);limpiar("Consultando las cuotas de ambas opciones…");
     auto *tarea=new QFutureWatcher<ResultadoComparacion>(this);
@@ -138,6 +143,7 @@ void ComparadorSimulaciones::procesar() {
     tarea->setFuture(QtConcurrent::run([identidad,a,b]{ConexionBD c;QString error;if(!c.abrir(error)){ResultadoComparacion r;r.error=error;return r;}return ServicioComparador(c.base()).comparar(identidad,a,b);}));
 }
 void ComparadorSimulaciones::mostrar(const ResultadoComparacion &r) {
+    estado->show();
     const DetalleAmortizacion *op[]={&r.a,&r.b};
     for(int i=0;i<2;++i) {
         const auto &d=*op[i];cuotas[i]->setText(dinero(d.cuotas.first().pago));

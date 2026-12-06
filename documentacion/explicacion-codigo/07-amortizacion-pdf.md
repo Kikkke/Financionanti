@@ -48,15 +48,17 @@ Las funciones/lambdas internas de dibujo agrupan texto, posiciones y formato; no
 
 | Método | Explicación |
 |---|---|
-| Constructor | Recibe sesión e ID; prepara scroll/fondo, título, condiciones, fechas, tres métricas y tabla de seis columnas, mensajes, ayuda, actualización, PDF y cierre. |
+| Constructor | Recibe sesión e ID; prepara scroll/fondo, título, condiciones, fechas, tres métricas y tabla de seis columnas (con `pulirTabla`: cifras y encabezados a la derecha), mensajes, ayuda, actualización, PDF y cierre. |
 | `resizeEvent` | Llama a la base y coloca las métricas verticales por debajo de 780 de ancho. |
 | `limpiar` | Marca el detalle como no válido, deshabilita PDF, vacía tabla y cifras y muestra indisponibilidad. |
 | `actualizarDatos(silencioso)` | Evita tareas simultáneas; consulta con conexión propia; muestra resultado o limpia si falla. El modo silencioso reduce los mensajes durante las revisiones periódicas. |
 | `mostrar` | Presenta datos y cuotas, agrega una fila de totales, conserva desplazamiento de tabla, informa último pago y habilita exportación. |
-| `exportar` | Selecciona ruta, controla cancelación/sobrescritura y genera el PDF en segundo plano con revalidación del servicio. |
+| `exportar` | Selecciona ruta, controla cancelación/sobrescritura y genera el PDF en segundo plano con revalidación del servicio. Si sale bien, además del mensaje con la ruta muestra el aviso breve «PDF guardado correctamente». |
 
 La ventana usa un `QTimer` de **5000 ms** mientras es visible, además del botón manual. Eso pertenece al detalle de amortización; **el comparador no tiene esta actualización periódica**.
 
 La bandera `ocupado` también protege el tiempo durante el selector de archivo. Si el archivo ya existe se pide reemplazar con No como opción predeterminada. Durante la generación se deshabilita el diálogo; `DialogoGuardado` impide cerrarlo mientras termina. La respuesta actualiza la consulta mostrada o la limpia y explica éxito/error.
 
 El botón de ayuda abre `PantallaAyuda` directamente en la interpretación de la tabla. Las pruebas cubren lectura sin recalcular, permisos, cancelación, registros eliminados y documentos multipágina.
+
+**Fase 3:** el encabezado de la tabla mide 44 px, como en Historial y Comparador.

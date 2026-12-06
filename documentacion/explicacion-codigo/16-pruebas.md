@@ -170,3 +170,5 @@ Los trabajadores de concurrencia abren conexiones distintas. El trigger local de
 ## Qué no debes concluir solo al ver estos archivos
 
 Que existe una prueba no significa que haya pasado en el equipo actual. Tampoco un caso correcto demuestra todos los posibles escenarios. Las pruebas de integración necesitan datos/configuración y algunas escriben archivos. En esta tarea se revisó y documentó su propósito, sin ejecutarlas. Sí se verificaron los documentos, referencias y conservación de fuentes, y se compiló/probó por separado el nuevo ejemplo de consola descrito en [expo-poo.md](expo-poo.md).
+
+**Fase 3 (05/12/2026):** `PruebasApelaciones::mensajesLargos` verifica además que la solicitud y la respuesta de 2000 caracteres miden como máximo 160 px y tienen barra de desplazamiento propia.

@@ -1,29 +1,34 @@
 #pragma once
 #include "ServicioClientes.h"
+#include "EstructuraPanel.h"
 #include <QWidget>
 class QLineEdit;
 class QLabel;
 class QPushButton;
-class QGridLayout;
 class FiltrosClientes;
+class MensajeVacio;
 class GestionClientes : public QWidget {
     Q_OBJECT
 public:
     explicit GestionClientes(const Sesion &s,QWidget *parent=nullptr);
     void recargar();
-protected:
-    void resizeEvent(QResizeEvent *evento) override;
 private:
-    void mostrar();
-    void filtrar();
+    void mostrar();   // Tras consultar: conserva la página vigente.
+    void filtrar();   // Tras cambiar búsqueda o filtros: vuelve a la página 1.
+    void ordenar();
+    void pintar();
     void abrirFicha(int id);
     Sesion sesion;
     QString errorConsulta;
     QVector<ClienteAdministrado> registros;
-    QList<QWidget*> tarjetas;
+    QVector<int> orden;   // Índices de registros que pasan los filtros, ya ordenados.
     QLineEdit *buscar;
     FiltrosClientes *filtros;
     QLabel *estado,*contador;
+    MensajeVacio *vacio;
+    bool cargado=false;
     QPushButton *actualizar;
-    QGridLayout *rejilla;
+    ListaFilas *lista;
+    Paginacion pie;
+    int pagina=0;
 };

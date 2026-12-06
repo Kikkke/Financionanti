@@ -97,6 +97,16 @@ Si la consulta falla, muestra un aviso y deja los datos intactos. Solo lee.
 
 ## AvatarCliente: encapsulación y polimorfismo
 
-`foto` es privada. `setFoto` la sustituye y solicita un repintado con `update()`. El constructor prepara tamaño, estilo y transparencia a eventos del ratón para que el botón superpuesto reciba clics.
+`foto` es privada. `setFoto` la sustituye y solicita un repintado con `update()`. `setIniciales(nombre, paterno)` guarda la primera letra de cada uno, elige uno de seis tonos cálidos a partir de las letras (siempre el mismo para la misma persona) y actualiza el nombre accesible. El constructor prepara tamaño, estilo y transparencia a eventos del ratón para que el botón superpuesto reciba clics.
 
-`paintEvent` usa QPainter con suavizado. Si existe foto, recorta en círculo, dibuja la imagen y el borde. Si falta, escala un sistema de coordenadas de 100 unidades y dibuja círculo, cabeza y cuerpo con el color del proyecto. Qt llama a esta redefinición virtual cuando debe pintar el widget.
+`paintEvent` usa QPainter con suavizado. Si existe foto, recorta en círculo, dibuja la imagen y el borde. Si falta la foto pero hay iniciales, pinta un círculo con el tono elegido y las letras centradas al 36 % del alto. Si tampoco hay iniciales, escala un sistema de coordenadas de 100 unidades y dibuja círculo, cabeza y cuerpo con el color del proyecto. Qt llama a esta redefinición virtual cuando debe pintar el widget.
+
+## Fundido cruzado al cambiar la foto (opcional 17, 05/12/2026)
+
+`AvatarCliente` tiene ahora dos formas de poner foto:
+- `setFoto(imagen)`: cambio inmediato. Se usa al cargar la sesión.
+- `cambiarFoto(imagen)`: si la imagen es distinta (compara `cacheKey`), el avatar está visible y las animaciones están activas, guarda la foto actual en `anterior` y un `QVariantAnimation` sube `mezcla` de 0 a 1 en 300 ms. Si no, se comporta como `setFoto`.
+
+El dibujo de siempre (círculo con foto, iniciales o silueta) se movió a `dibujar(p, imagen)`. `paintEvent` primero dibuja `anterior` con opacidad `1 − mezcla` (entre `save` y `restore`) y luego `dibujar(p, foto)` encima. El resultado: la foto vieja se desvanece mientras aparece la nueva.
+
+Lo usan el botón de cámara de `PanelPrincipal` (avatar del perfil y de la barra lateral), `perfilSesionActualizado` en `PanelAdministrador` y el editor de foto propia de `GestionAdministradores`.

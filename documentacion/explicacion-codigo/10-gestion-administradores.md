@@ -43,22 +43,23 @@ La operación termina con evento y commit. La entrega del folio solo ocurre si l
 
 `texto` y `boton` construyen elementos consistentes; `normalizar` simplifica búsqueda. `ejecutar` adapta una operación al trabajador con conexión propia.
 
-`autorizar` abre diálogo con campo de folio de 13, visibilidad, confirmación con Enter y mensajes. La bandera `tercero` cambia la explicación para revelación. El código acompaña únicamente a la operación autorizada.
+`autorizar` recibe una `Confirmacion` y arma el diálogo compacto de [DialogoConfirmacion.h](../../DialogoConfirmacion.h): icono, título, resumen, folio de 13 con ojito, Enter y mensajes. Con la bandera `tercero` la etiqueta del campo pide el folio de otro administrador (revelación). Eliminar usa el rol `peligroLleno`. El código acompaña únicamente a la operación autorizada.
 
-`mostrarFolio` presenta el valor entregado en campo de solo lectura seleccionable; distingue alta de revelación. `contenido` arma el diálogo desplazable. `editar` reutiliza un formulario para alta y edición: ID cero representa alta; la validación del servicio se ejecuta antes de abrir autorización, y luego el backend la repite.
+`mostrarFolio` usa el mismo diálogo compacto con el icono de candado y presenta el valor en un campo grande de solo lectura (`folioEntregado`), seleccionable; distingue alta de revelación. La foto propia pide el folio con `pedirFolio` (también con ojito) en lugar de `QInputDialog`. `contenido` arma el diálogo desplazable. `editar` reutiliza un formulario para alta y edición: ID cero representa alta; la validación del servicio se ejecuta antes de abrir autorización, y luego el backend la repite.
 
 ## Métodos de GestionAdministradores
 
 | Método | Para qué sirve |
 |---|---|
-| Constructor | Barra de búsqueda, actualización con icono, agregar, contador y tarjetas. Programa la primera consulta. |
+| Constructor | Arma su propio encabezado (`encabezadoPagina`, icono de escudo) con «+ Agregar administrador» como acción principal junto al título; debajo, búsqueda, actualización con icono, contador, la lista en filas, el pie de paginación (`anteriorAdmins`, `siguienteAdmins`) y la nota «Ver, editar y eliminar se confirman con el folio de tu sesión». Programa la primera consulta. |
 | `actualizarSesion` | Si el ID coincide con el actual, copia perfil/foto y emite `perfilSesionActualizado`. |
 | `recargar` | Consulta lista, habilita agregar solo si fue correcta, sincroniza la sesión y llama a mostrar. |
-| `mostrar` | Reconstruye tarjetas con avatar, datos, ver/eliminar (alineados a la derecha; Eliminar con rol de peligro) y, en la cuenta propia, revelar mi folio. |
-| `filtrar` | Busca por nombre/correo; distribuye una, dos o tres columnas (cortes en 760 y 1180); muestra contador, error o aviso si solo queda un administrador. |
-| `resizeEvent` | Invoca filtrado/distribución tras cambiar tamaño. |
+| `mostrar` | Tras una consulta, ordena y pinta conservando la página vigente. |
+| `filtrar` | Al cambiar la búsqueda, vuelve a la página 1, ordena y pinta. |
+| `ordenar` | Busca por nombre/correo y deja tu propia cuenta al inicio (`stable_sort`), así «Revelar mi folio» siempre está en la primera página. |
+| `pintar` | Construye solo las filas de la página visible (25 por página). Columnas: Administrador (avatar con iniciales si no hay foto, nombre y correo recortados), Rol (pastilla «TU SESIÓN» en cobre o «ADMINISTRADOR» neutra; columna secundaria que se oculta en ventanas angostas) y acciones: «Ver información →» y, en tu fila, «Revelar mi folio»; en las demás, «Eliminar» con rol de peligro. Muestra contador, error o aviso si solo queda un administrador. Sin coincidencias, la lista se oculta y aparece `vacioAdmins`. |
 | `alta` | Abre editor, muestra folio tras éxito y recarga. |
-| `eliminar` | Explica pérdida de acceso y conservación de actividad, autoriza y recarga. |
+| `eliminar` | Explica pérdida de acceso y conservación de actividad, autoriza, recarga y muestra el aviso breve «Administrador eliminado». |
 | `revelar` | Solicita autorización de otro administrador y muestra exclusivamente el folio propio. |
 | `ficha` | Consulta con folio. Con `armarDialogoPersona` muestra encabezado (avatar de 80 px, TU SESIÓN/ADMINISTRADOR, nombre, correo), fichas de datos personales y la sección «Seguridad» (contraseña protegida, folio reservado). La barra fija tiene «Cerrar ficha» y «Editar datos» (principal). Permite cambiar únicamente la foto propia. |
 
@@ -67,3 +68,8 @@ El editor (`editar`, en el espacio de nombres anónimo) usa el mismo armado. Tie
 En la ficha de otra persona no aparece una cámara editable. Para la foto propia se solicita el folio y se utiliza el servicio común de foto; el resultado actualiza el lateral. Contraseña y folio no se imprimen como datos de la ficha.
 
 Los botones deshabilitados previenen errores de interacción; las prohibiciones de autoeliminación, rol y vigencia también existen en el backend. La documentación de pruebas incluye fallos de auditoría que deben revertir altas o cambios.
+
+## Cambios de la Entrega B
+
+- **Alta:** `alta` guarda en `porResaltar` el id que devuelve el servicio (`r.ficha.id`). `mostrar` abre la página donde quedó ese administrador y `pintar`, ya dibujadas las filas, lo lleva a la vista (`desplazarHasta`) y lo resalta (`resaltar`).
+- **Eliminar:** tras autorizar, la fila del administrador se desvanece y se cierra (`salidaSuave`) y al terminar se llama a `recargar`.

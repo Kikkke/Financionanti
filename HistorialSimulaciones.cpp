@@ -1,4 +1,5 @@
 #include "Presentacion.h"
+#include "ComponentesVisuales.h"
 #include "HistorialSimulaciones.h"
 #include "VentanaAmortizacion.h"
 #include "ConexionBD.h"
@@ -10,10 +11,12 @@
 #include <QLineEdit>
 #include <QLocale>
 #include <QMessageBox>
+#include "IconosVisuales.h"
 #include <QPainter>
 #include <QPushButton>
 #include <QTableWidget>
 #include <QVBoxLayout>
+#include <QTimer>
 
 namespace {
 QString normalizar(const QString &s) {
@@ -66,10 +69,10 @@ HistorialSimulaciones::HistorialSimulaciones(QWidget *parent):QFrame(parent) {
     tabla->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
     tabla->horizontalHeader()->setMinimumSectionSize(100);
     for(int c=1;c<4;++c)tabla->horizontalHeader()->setSectionResizeMode(c,QHeaderView::ResizeToContents);
-    tabla->horizontalHeader()->setSectionResizeMode(4,QHeaderView::Fixed);tabla->setColumnWidth(4,144);
+    tabla->horizontalHeader()->setSectionResizeMode(4,QHeaderView::Fixed);tabla->setColumnWidth(4,144);pulirTabla(tabla,{1,2,3},{4});tabla->horizontalHeader()->setFixedHeight(44);
     layout->addWidget(tabla,1);
-    vacio=new QLabel;vacio->setObjectName("vacioHistorial");vacio->setWordWrap(true);vacio->setAlignment(Qt::AlignCenter);layout->addWidget(vacio);
-    estado=new QLabel;estado->setObjectName("estadoHistorial");estado->setWordWrap(true);estado->setTextFormat(Qt::PlainText);layout->addWidget(estado);
+    vacio=new MensajeVacio(5);vacio->setObjectName("vacioHistorial");connect(vacio->accion("Crear simulación"),&QPushButton::clicked,this,&HistorialSimulaciones::crearSimulacion);layout->addWidget(vacio);
+    estado=new QLabel;estado->setObjectName("estadoHistorial");estado->setWordWrap(true);estado->setTextFormat(Qt::PlainText);layout->addWidget(estado);layout->addStretch();
     tabla->setSortingEnabled(true);tabla->sortItems(0,Qt::AscendingOrder);
     connect(buscar,&QLineEdit::textChanged,this,[this]{filtrar();});
     connect(tabla->model(),&QAbstractItemModel::layoutChanged,this,[this]{if(!ocupado)filtrar();});
@@ -80,7 +83,7 @@ HistorialSimulaciones::HistorialSimulaciones(QWidget *parent):QFrame(parent) {
     limpiar();
 }
 void HistorialSimulaciones::limpiar() {
-    cargado=false;tabla->setRowCount(0);tabla->setEnabled(false);vacio->hide();contador->setText("Sin cargar");
+    cargado=false;tabla->setRowCount(0);tabla->setEnabled(false);vacio->hide();tabla->show();contador->setText("Sin cargar");
 }
 void HistorialSimulaciones::recargar(const Sesion &actual) {
     const bool otraCuenta=sesion.usuarioId!=actual.usuarioId || sesion.rol!=actual.rol;
@@ -98,15 +101,24 @@ void HistorialSimulaciones::ejecutar(int eliminarId) {
     connect(observador,&QFutureWatcher<ResultadoHistorial>::finished,this,[=] {
         const auto resultado=observador->result();observador->deleteLater();ocupado=false;
         if(solicitud!=revision){ejecutar();return;}
-        actualizar->setEnabled(true);
         if(!resultado.correcto()) {
+            actualizar->setEnabled(true);
             if(!eliminarId || resultado.accesoDenegado)limpiar();
             tabla->setEnabled(cargado);
             estado->setText(resultado.error);return;
         }
-        mostrar(resultado.registros);
-        estado->setText(resultado.eliminadoId?"Simulación eliminada del historial.":QString());
-        if(resultado.eliminadoId)emit simulacionEliminada(resultado.eliminadoId);
+        // Entrega B: la fila eliminada se cierra antes de redibujar la tabla (sin animaciones, en el acto).
+        // «Actualizar» se reactiva junto con la tabla ya redibujada: así nadie ve datos viejos como listos.
+        ocupado=true; // nadie inicia otra consulta mientras la fila se cierra
+        auto aplicar=[this,resultado]{
+            ocupado=false;actualizar->setEnabled(true);
+            mostrar(resultado.registros);
+            estado->setText(resultado.eliminadoId?"Simulación eliminada del historial.":QString());
+            if(resultado.eliminadoId){emit simulacionEliminada(resultado.eliminadoId);avisoBreve(this,"Simulación eliminada del historial.");}
+        };
+        int fila=-1;
+        if(resultado.eliminadoId)for(int i=0;i<tabla->rowCount();++i)if(auto *item=tabla->item(i,0);item && item->data(RolId).toInt()==resultado.eliminadoId){fila=i;break;}
+        colapsarFilaTabla(tabla,fila,aplicar);
     });
     observador->setFuture(QtConcurrent::run([identidad,eliminarId] {
         ConexionBD conexion;QString error;
@@ -140,6 +152,16 @@ void HistorialSimulaciones::mostrar(const QVector<RegistroHistorial> &registros)
         connect(eliminar,&QPushButton::clicked,this,[this,id=r.id]{confirmarEliminacion(id);});
     }
     cargado=true;tabla->setSortingEnabled(true);tabla->sortItems(columna,orden);tabla->setEnabled(true);filtrar();
+    aplicarResalte();
+}
+void HistorialSimulaciones::resaltarAlMostrar(int id){porResaltar=id;}
+// Se espera un ciclo: al abrir Historial el panel pide recargar justo después de mostrarlo.
+void HistorialSimulaciones::showEvent(QShowEvent *e){QFrame::showEvent(e);QTimer::singleShot(0,this,&HistorialSimulaciones::aplicarResalte);}
+// Solo con la tabla cargada y a la vista: si el cliente sigue en Inicio, espera a que abra Historial.
+void HistorialSimulaciones::aplicarResalte(){
+    if(!porResaltar || !cargado || ocupado || !isVisible())return;
+    const int id=porResaltar;porResaltar=0;
+    QTimer::singleShot(0,this,[this,id]{for(int i=0;i<tabla->rowCount();++i)if(auto *item=tabla->item(i,0);item && item->data(RolId).toInt()==id && !tabla->isRowHidden(i)){tabla->scrollToItem(item);resaltarFilaTabla(tabla,i);return;}});
 }
 void HistorialSimulaciones::filtrar() {
     if(!cargado)return;
@@ -149,8 +171,11 @@ void HistorialSimulaciones::filtrar() {
         const bool coincide=normalizar(item->text()).contains(consulta);tabla->setRowHidden(fila,!coincide);if(coincide)++visibles;
     }
     contador->setText(QString("Mostrando %1 de %2").arg(visibles).arg(tabla->rowCount()));
-    vacio->setText(tabla->rowCount()==0?"Aún no tienes simulaciones guardadas.":"No encontramos simulaciones con ese nombre. Prueba otra búsqueda.");
-    vacio->setVisible(visibles==0);
+    // Sin filas visibles, la tarjeta vacía ocupa el lugar de la tabla; la acción solo aparece si no hay ninguna simulación.
+    const bool sinDatos=tabla->rowCount()==0;
+    if(sinDatos)vacio->setMensaje("Aún no tienes simulaciones guardadas.","Calcula un préstamo en Inicio y pulsa Guardar simulación para encontrarlo aquí.");
+    else vacio->setMensaje("No encontramos simulaciones con ese nombre.","Prueba otra búsqueda o borra el texto del buscador.");
+    vacio->mostrarAccion(sinDatos);vacio->setVisible(visibles==0);tabla->setVisible(visibles>0);
 }
 void HistorialSimulaciones::confirmarEliminacion(int id) {
     if(ocupado || confirmando || !cargado)return;
@@ -158,11 +183,14 @@ void HistorialSimulaciones::confirmarEliminacion(int id) {
     for(int fila=0;fila<tabla->rowCount();++fila)if(tabla->item(fila,0)->data(RolId).toInt()==id){nombre=tabla->item(fila,0)->text();encontrado=true;break;}
     if(!encontrado)return;
     confirmando=true;const auto version=revision;
-    QMessageBox dialogo(QMessageBox::Question,"Eliminar simulación",
-        QString("¿Eliminar «%1»?\n\nDejará de aparecer en tu historial. No podrás recuperarla desde la aplicación.").arg(nombre),QMessageBox::NoButton,this);
+    // Confirmación destructiva con el icono de papelera de la app y botón de peligro relleno.
+    QMessageBox dialogo(QMessageBox::NoIcon,"Eliminar simulación",QString("¿Eliminar «%1»?").arg(nombre),QMessageBox::NoButton,this);
     dialogo.setTextFormat(Qt::PlainText);
+    dialogo.setInformativeText("Dejará de aparecer en tu historial y en el comparador. No podrás recuperarla desde la aplicación.");
+    auto *icono=marcoIcono(17,52,30);icono->ensurePolished();icono->layout()->activate();dialogo.setIconPixmap(icono->grab());delete icono;
     auto *cancelar=dialogo.addButton("Cancelar",QMessageBox::RejectRole);
     auto *confirmar=dialogo.addButton("Eliminar",QMessageBox::DestructiveRole);
+    usarRol(confirmar,"peligroLleno");
     dialogo.setDefaultButton(cancelar);dialogo.setEscapeButton(cancelar);dialogo.exec();confirmando=false;
     if(dialogo.clickedButton()==confirmar && revision==version && !ocupado)ejecutar(id);
 }

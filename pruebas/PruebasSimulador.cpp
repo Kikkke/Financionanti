@@ -3,6 +3,7 @@
 #include "PanelPrincipal.h"
 #include "Tema.h"
 #include "SelectorDesplegable.h"
+#include "CampoMonto.h"
 #include <QtTest>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -121,6 +122,24 @@ private slots:
         QTest::qWait(100);w.grab().save(QCoreApplication::applicationDirPath()+"/simulador-tabla-verificada.png");
         w.resize(920,700);monto->setText("10000000");tasa->setText("200");meses->setText("480");calcular->click();QCOMPARE(tabla->rowCount(),480);
         QTest::qWait(100);w.grab().save(QCoreApplication::applicationDirPath()+"/simulador-extremo-verificado.png");
+    }
+    // Campo de monto: comas automáticas al teclear y pegar; el cálculo recibe el número sin comas.
+    void montoConComas() {
+        QLineEdit campo;formatoMonto(&campo);campo.show();QVERIFY(QTest::qWaitForWindowExposed(&campo));
+        QTest::keyClicks(&campo,"10000");QCOMPARE(campo.text(),QString("10,000"));QCOMPARE(campo.cursorPosition(),6);
+        QTest::keyClicks(&campo,".505");QCOMPARE(campo.text(),QString("10,000.50"));QCOMPARE(montoSinComas(&campo),QString("10000.50"));
+        campo.clear();QTest::keyClicks(&campo,"1234567");QCOMPARE(campo.text(),QString("1,234,567"));
+        QTest::keyClicks(&campo,"89");QCOMPARE(campo.text(),QString("12,345,678")); // 8 cifras enteras como máximo
+        campo.setCursorPosition(1);QTest::keyClick(&campo,'5');QCOMPARE(campo.text(),QString("12,345,678"));
+        campo.clear();QTest::keyClicks(&campo,"1000");campo.setCursorPosition(2);QTest::keyClick(&campo,Qt::Key_Backspace);QCOMPARE(campo.text(),QString("000"));
+        QTest::keyClick(&campo,'5');QCOMPARE(campo.text(),QString("5,000"));QCOMPARE(campo.cursorPosition(),1);
+        campo.setCursorPosition(1);QTest::keyClick(&campo,Qt::Key_Delete);QCOMPARE(campo.text(),QString("500"));
+        campo.clear();QTest::keyClicks(&campo,".5");QCOMPARE(campo.text(),QString("0.5"));
+        campo.clear();QTest::keyClicks(&campo,"007");QCOMPARE(campo.text(),QString("7"));
+        campo.clear();campo.insert("$ 10,000.50 MXN");QCOMPARE(campo.text(),QString("10,000.50")); // como pegar
+        campo.setText("24000.00");QCOMPARE(campo.text(),QString("24,000.00"));
+        QVERIFY(MotorPrestamo::calcular(EntradaPrestamo{"Plan",montoSinComas(&campo),"12","12"}).valido());
+        QVERIFY(!MotorPrestamo::calcular(EntradaPrestamo{"Plan",campo.text(),"12","12"}).valido()); // el motor sigue estricto
     }
     void cleanupTestCase() {QThreadPool::globalInstance()->waitForDone();bd=QSqlDatabase();}
 };

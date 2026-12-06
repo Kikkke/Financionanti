@@ -109,9 +109,11 @@ Una función virtual permite que la operación utilizada a través de una interf
 
 ### AvatarCliente::paintEvent
 
-Qt sabe que debe pintar un QWidget. Cuando el objeto real es AvatarCliente, ejecuta nuestro `paintEvent`: dibuja foto circular o silueta predeterminada. Cuando es FondoAcceso, ejecuta su repintado de gradientes y cinta.
+Qt sabe que debe pintar un QWidget. Cuando el objeto real es AvatarCliente, ejecuta nuestro `paintEvent`: dibuja foto circular, iniciales o silueta predeterminada. Cuando es FondoAcceso, ejecuta su repintado de gradientes y cinta.
 
 > Ambos son widgets, pero cada tipo responde de manera diferente al evento de pintura.
+
+Desde el 05/12/2026 el dibujo del avatar está en una función auxiliar privada, `dibujar(p, imagen)`, y `paintEvent` la llama dos veces durante un cambio de foto: una con la foto anterior (semitransparente) y otra con la nueva. La redefinición sigue siendo la misma; solo reutiliza su propio código.
 
 No es necesario que nuestro archivo escriba de nuevo la palabra `virtual` al redefinir una función que ya es virtual en la clase base. `override` le pide al compilador comprobar que la firma realmente corresponde a una operación virtual heredada.
 
@@ -139,7 +141,7 @@ Aquí coinciden dos aspectos: se redefine un operador y esa función además es 
 
 ### Más ejemplos reales
 
-`SelectorDesplegable::showPopup`, `FilaSelector::sizeHint`, `EstiloSelectores::styleHint`, `DocumentoLectura::resizeEvent`, `EnterConfirma::eventFilter` y `DialogoGuardado::reject` especializan operaciones virtuales. `final` en EnterConfirma impide crear derivadas de esa clase, pero no elimina el polimorfismo que ya obtiene de QObject.
+`SelectorDesplegable::showPopup`, `FilaSelector::sizeHint`, `EstiloSelectores::styleHint`, `DocumentoLectura::resizeEvent`, `EnterConfirma::eventFilter` y `DialogoGuardado::reject` especializan operaciones virtuales. En la Fase 2 se sumaron `TextoRecortado` (redefine `paintEvent` para terminar en «…» y `minimumSizeHint` para poder encogerse) y `ListaFilas::resizeEvent`, que oculta las columnas secundarias cuando la lista es angosta ([EstructuraPanel.h](../../EstructuraPanel.h)). En la Entrega A se sumaron `CifraAnimada::paintEvent` (dibuja el valor intermedio mientras `text()` conserva el final, [Animaciones.h](../../Animaciones.h)), `BarraFantasma::paintEvent` e `IndicadorNavegacion::eventFilter` (sigue al botón activo para deslizar la franja) y `SelectorDesplegable::paintEvent` (dibuja «Estado: Todos» sin cambiar `currentText()`). En la Entrega B, `ValidadorMonto::validate` ([CampoMonto.h](../../CampoMonto.h)) es un buen ejemplo para exponer: `QLineEdit` llama a `validate` a través de un puntero a `QValidator` y, gracias al despacho virtual, se ejecuta nuestra versión, que pone las comas del monto. `final` en EnterConfirma impide crear derivadas de esa clase, pero no elimina el polimorfismo que ya obtiene de QObject.
 
 ## 6. Sobrecarga: otra forma de seleccionar comportamiento
 

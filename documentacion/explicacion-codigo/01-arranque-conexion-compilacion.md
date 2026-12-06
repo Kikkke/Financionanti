@@ -6,7 +6,7 @@ Fuentes: [main.cpp](../../main.cpp), [ConexionBD.h](../../ConexionBD.h), [Conexi
 
 1. `QApplication app(argc, argv)` prepara la aplicación gráfica y sus argumentos.
 2. `setApplicationName` establece la identidad de la aplicación. También influye en ubicaciones estándar de datos.
-3. `EstiloSelectores` instala un estilo basado en Fusion; `temaOscuro()` aplica la hoja visual global.
+3. `EstiloSelectores` instala un estilo basado en Fusion; `temaOscuro()` aplica la hoja visual global y `activarFocoTeclado` marca el foco solo cuando llega con el teclado ([14](14-componentes-visuales.md)).
 4. Crea una `ConexionBD` local e intenta abrir MySQL. No basta con que aparezca la ventana: la base debe responder.
 5. Si se ejecutó con `--comprobar-bd`, escribe el resultado en stdout/stderr y termina con 0 o 1. Ese modo no abre el panel.
 6. Si falla la conexión normal, muestra el mensaje crítico y termina con código 1.

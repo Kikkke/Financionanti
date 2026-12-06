@@ -529,3 +529,90 @@ Resultados sobre la base aislada:
 - Administradores, Clientes y `editorPerfilYFotoAdmin` repetidas con `QT_SCALE_FACTOR` 0.8 y 1.2: también sin fallos.
 
 No se modificaron pruebas.
+
+### Fase 0 de la mejora profesional — 04/12/2026
+
+Solo interfaz; servicios, SQL y pruebas sin cambios. Diseño en 01.
+- Nuevo `DialogoConfirmacion.h` (`Confirmacion`, `armarConfirmacion`, `resumenConfirmacion`, `campoFolio`, `botonesConfirmacion`, `ajustarConfirmacion`, `pedirFolio`). `FichaPersona.h` añade `barraDialogo`, `UnidadCampo`/`agregarUnidad` y `campoConEtiqueta`. `IconosVisuales.h` añade los iconos 16 a 18.
+- `conFolio` (clientes) y `autorizar` (administradores) reciben una `Confirmacion` en lugar de un texto. `editarSimulacion` recibe el nombre del cliente.
+- `usarRol` vuelve a pulir el estilo del botón; sin eso, `QMessageBox` y `QInputDialog` ignoraban el rol.
+- Se conservaron los `objectName`, títulos de ventana y textos de botón que usan las pruebas.
+- Resultados sobre la base aislada: compilación sin errores ni avisos; 10 suites, 78 aprobados y 0 fallos. Quedan solo los 6 avisos conocidos de teclado. Los 4 avisos `setGeometry` que aparecieron en la primera corrida desaparecieron al reservar la línea del mensaje.
+
+### Fase 1 de la mejora profesional — 05/12/2026
+
+Solo interfaz; servicios, SQL y pruebas sin cambios. Diseño en 01.
+- Nuevo `ComponentesVisuales.h`: `AvisoBreve`/`avisoBreve`, `MensajeVacio` (`setMensaje`, `accion`, `mostrarAccion`), `pulirTabla` y `FocoTeclado`/`activarFocoTeclado` (instalado en `main.cpp`).
+- `Presentacion.h` añade `Espacio`, `tonoParaEstado` y `tonoDistintivo`. `AvatarUsuario.h` añade `setIniciales`. `avatarPersona` acepta nombre y apellido. `IconosVisuales.h` añade el icono 19 (lupa).
+- `HistorialSimulaciones` emite `crearSimulacion` y su `vacio` pasa a ser `MensajeVacio` (mismo `objectName`). `GestionClientes`, `GestionAdministradores` y `GestionApelaciones` añaden `vacio`; las dos primeras, la bandera `cargado`.
+- Se conservaron los `objectName`, textos y tipos que usan las pruebas; las etiquetas de estado siguen mostrando carga y errores.
+- Resultados sobre la base aislada: compilación sin errores ni avisos; 10 suites, 78 aprobados y 0 fallos, con solo los 6 avisos conocidos de teclado.
+
+### Fase 2 de la mejora profesional — 05/12/2026
+
+Solo interfaz; servicios, SQL y pruebas sin cambios. Diseño en 01.
+- Nuevo `EstructuraPanel.h`:
+  - Navegación: `iconoNavegacion`, `botonNavegacion`, `marcaLateral` y `bloqueUsuario`.
+  - Encabezado: `encabezadoPagina`.
+  - Listas: `TextoRecortado`, `ColumnaLista`/`ListaFilas`, `celdaPersona`, `celdaTextos`, `filasPorPagina`, `textoContador`, `Paginacion`/`paginacion`/`actualizarPaginacion` y `desplazarHasta`.
+- `IconosVisuales.h` separa el dibujo en `dibujarIcono` y añade los iconos 20–24. Se eliminó `IconoAdministracion` de `PanelAdministrador.h`. `FichaPersona.h` añade `datosCompactos` y `agregarPar`.
+- `GestionClientes` y `GestionAdministradores`:
+  - Cambian tarjetas y rejilla por `ListaFilas` con paginación; ya no redefinen `resizeEvent`.
+  - `mostrar` conserva la página; `filtrar` vuelve a la 1; `ordenar` y `pintar` separan el cálculo del dibujo.
+  - `GestionAdministradores` arma su propio encabezado con `agregarAdmin`.
+- `ActividadAdministrativa::detalle`: el estilo del `QTextBrowser` ahora lleva selector (`QTextBrowser#textoDetalleActividad`) y la barra vertical aparece cuando hace falta.
+- Se conservaron los `objectName`, textos y propiedades que usan las pruebas (`verCliente`/`clienteId`, `verAdmin`/`eliminarAdmin`/`adminId`, `agregarAdmin`, `revelarMiFolio`, `editarSimCliente`/`eliminarSimCliente`/`simulacionId`, «Bienvenido, …», «Mostrando N de»).
+- Resultados sobre la base aislada: compilación sin errores ni avisos; 10 suites, 78 aprobados y 0 fallos, con solo los 6 avisos conocidos de teclado. En una corrida previa, con el equipo unas 3 veces más lento, falló una vez `PruebasAmortizacion::ventanaCancelacionYRegistroEliminado` («reemplazoCancelado», depende de tiempos; `VentanaAmortizacion.cpp` no cambió en esta fase); al repetir pasó.
+
+### Pulido global y animaciones (Entrega A) — 05/12/2026
+
+Solo interfaz; servicios, SQL y pruebas sin cambios. Diseño en 01.
+- Nuevos `Animaciones.h` y `Animaciones.cpp` (añadidos a `CMakeLists.txt`): `animacionesActivas`, `activarAnimaciones` (llamada en `main.cpp`), `entradaSuave`, `sacudir`, `ocupableAlPulsar`, `marcarOcupado` y la clase `CifraAnimada`.
+- `EstructuraPanel.h`: `categoriaRepetida`; `encabezadoPagina` pone la acción en la fila del título; nuevas clases `IndicadorNavegacion` y `BarraFantasma`; `ListaFilas::mostrarCarga`; filas con relleno vertical de 8 px.
+- `SelectorDesplegable::setPrefijo` (dibujo «Estado: Todos»; `currentText()` sin cambio). `FiltrosClientes` sin etiquetas, con `incorporarBusqueda` y cuatro modos de acomodo.
+- Ganchos: `botonesConfirmacion` aplica `ocupableAlPulsar` a «Confirmar»; también registro, perfil, enviar apelación y Exportar PDF. El inicio de sesión y «Guardar simulación» usan `marcarOcupado`. `sacudir` en los errores de folio (clientes, administradores, apelaciones) y de inicio de sesión.
+- `GestionClientes::recargar` y `GestionAdministradores::recargar` muestran filas «fantasma» solo en la primera carga.
+- Las pruebas corren sin animaciones (`animacionesActivas` es falso para ejecutables «Pruebas…»). Los `objectName`, textos y tipos que usan las pruebas se conservaron.
+- Resultados sobre la base aislada: compilación sin errores ni avisos; 10 suites, 78 aprobados y 0 fallos, con solo los 6 avisos conocidos de teclado. Se repitieron con `FINANCIONANTI_ANIMACIONES=1` (animaciones activas): también 78 y 0. 126 capturas en `build-revision-claude/fase2-5/` (3 escalas × 3 tamaños).
+
+### Animaciones (Entrega B) y monto con comas — 05/12/2026
+
+Solo interfaz; servicios y SQL sin cambios. `MotorPrestamo` sigue rechazando «1,000.00»: la pantalla le entrega el número sin comas.
+- Nuevo `CampoMonto.h`: `ValidadorMonto` (un `QValidator` que reescribe el texto con comas, limpia lo pegado, limita a 8 cifras enteras y 2 decimales y recoloca el cursor; su `eventFilter` salta la coma con Retroceso/Suprimir), `formatoMonto(campo)` y `montoSinComas(campo)`.
+- `PanelPrincipal.cpp` (`montoSimulacion`) y `GestionClientes.cpp` (`montoSimCliente`, ahora hasta 14 caracteres) usan `formatoMonto` y leen con `montoSinComas`.
+- `Animaciones.h/.cpp`: `entradaLateral`, `salidaSuave`, `colapsarFilaTabla`, `resaltar`, `resaltarFilaTabla`, `girarIconoAlPulsar`, `desplazarSuave`; `activarAnimaciones` habilita `UI_AnimateCombo`, `UI_AnimateTooltip` y `UI_FadeTooltip`.
+- Ganchos: `AvisoBreve` sube al aparecer; `usarIconoActualizar` aplica `girarIconoAlPulsar`; `desplazarHasta` usa `desplazarSuave`; nuevo `filaDeLista` en `EstructuraPanel.h`; `VentanaAcceso` anima la tarjeta y el cambio entre formularios; `PantallaAyuda` desliza el índice.
+- `HistorialSimulaciones`: `resaltarAlMostrar(id)` (lo llama `PanelPrincipal` tras guardar), `showEvent` y `aplicarResalte`; al eliminar, la fila se cierra con `colapsarFilaTabla` y «Actualizar» se reactiva junto con la tabla redibujada.
+- `GestionAdministradores`: `porResaltar` (alta) abre la página del nuevo administrador y lo resalta; `eliminar` usa `salidaSuave` antes de `recargar`.
+- Prueba nueva `PruebasSimulador::montoConComas`: teclear, decimales, límite de cifras, Retroceso/Suprimir sobre la coma, «.5», ceros a la izquierda, pegar con «$» y «MXN», valor inicial y que el motor siga estricto.
+- Resultados sobre la base aislada: compilación sin errores ni avisos; 10 suites, 79 aprobadas (78 de antes y la nueva `montoConComas`) y 0 fallos, con los 6 avisos conocidos de teclado. Con `FINANCIONANTI_ANIMACIONES=1`, las 9 suites de pantallas también pasan. 66 capturas en `build-revision-claude/entregaB-capturas/`.
+
+### Animaciones opcionales 16–18 — 05/12/2026
+
+Solo interfaz; servicios, SQL y pruebas sin cambios.
+- `ActividadAdministrativa.cpp`: las tres métricas (`metricAccent`) son `CifraAnimada` y llaman a `animar()` después de recibir los totales.
+- `CifraAnimada::animar` ([Animaciones.cpp](../Animaciones.cpp)) formatea los valores intermedios con `QLocale(English, UnitedStates)` y, si el valor final no trae comas, con `QLocale::OmitGroupSeparator`. Antes, Actividad mostraba «1,216» a media cuenta aunque el valor final era «1466».
+- Nueva `fundidoAlCambiar(zona, cambio, duracion)` en `Animaciones.h/.cpp`: toma una imagen de la zona (`grab`), ejecuta el cambio y deja encima una capa `capaFundido` (un `QLabel` con esa imagen) cuya opacidad baja de 1 a 0. Sin animaciones, o con la zona oculta, solo ejecuta el cambio. `VentanaAcceso.cpp` envuelve el cuerpo de `salir` con ella.
+- `AvatarCliente` ([AvatarUsuario.h](../AvatarUsuario.h)): nuevos `cambiarFoto(imagen)` (fundido cruzado de 300 ms si la imagen es distinta, por `cacheKey`, y el avatar está visible) y `dibujar(p, imagen)`, que contiene el dibujo de siempre. `paintEvent` dibuja la foto anterior con opacidad `1 − mezcla` y luego la nueva. `setFoto` sigue cambiando en el acto.
+- `cambiarFoto` se usa en `PanelPrincipal.cpp` (botón de cámara: avatar y lateral), `PanelAdministrador.h` (`perfilSesionActualizado`) y `GestionAdministradores.cpp` (editor de foto propia).
+- Resultados sobre la base aislada: compilación sin errores ni avisos; 10 suites, 79 aprobadas y 0 fallos, con los 6 avisos conocidos de teclado, tanto normal como con `FINANCIONANTI_ANIMACIONES=1`. Capturas en `build-revision-claude/opcionales-capturas/`.
+
+### Fase 3: ajustes por pantalla — 05/12/2026
+
+Solo interfaz; servicios y SQL sin cambios. Se conservan los `objectName` que usan las pruebas.
+- `PanelPrincipal.cpp`: panel único `panelResultadosSimulador` con las tres `CifraAnimada`; `agregarUnidad(monto,"$")` y `agregarUnidad(tasa,{},"%")` ([FichaPersona.h](../FichaPersona.h)).
+- `ComparadorSimulaciones.cpp`: renglón superior con la etiqueta «Elige dos simulaciones» y `actualizarComparador` (sigue siendo hijo del comparador, como esperan `PruebasComparador`); tarjetas A y B iguales; texto de ayuda en `detalles` sin selección.
+- `HistorialSimulaciones.cpp`, `VentanaAmortizacion.cpp`, `ComparadorSimulaciones.cpp`: `horizontalHeader()->setFixedHeight(44)`.
+- `Presentacion.h`: `DocumentoLectura::limitarAltura(maximo)`; por encima del límite activa su barra vertical.
+- `GestionApelaciones.h/.cpp`: `textoSolicitudApelacion` y `textoRespuestaApelacion` con `limitarAltura(160)`; contadores en la fila `contadoresApelaciones` (tres `badge` con propiedad `tono` del tema y un `caption`), oculta hasta recibir datos; `resumenApelaciones` sigue existiendo oculto para las pruebas; `estadoCuenta` (`badge` junto al título) toma el tono según el estado; el margen derecho de la lista sigue a `QScrollBar::rangeChanged`.
+- `ActividadAdministrativa.cpp`: tarjetas de métricas con márgenes 16/10, espaciado 4 y alto fijo.
+- `PantallaLogin.cpp`, `PantallaRegistro.cpp`: etiquetas sin dos puntos; espaciado 6.
+- `PruebasApelaciones::mensajesLargos` comprueba que solicitud y respuesta largas miden como máximo 160 px y tienen desplazamiento.
+- Resultados sobre la base aislada: compilación sin errores ni avisos; 10 suites, 79 aprobadas y 0 fallos, con los 6 avisos conocidos de teclado, en modo normal y con `FINANCIONANTI_ANIMACIONES=1`. Capturas en `build-revision-claude/fase3-final/`.
+
+### Ajustes finales tras la revisión — 05/12/2026
+
+- `PanelPrincipal.cpp`: etiquetas sin unidad; `setAccessibleName` en `montoSimulacion` y la tasa con la unidad.
+- `GestionApelaciones.cpp`: `contadoresApelaciones` visible solo si `admin && datos.correcto()`.
+- `ComparadorSimulaciones.cpp`: `limpiar` oculta `estadoComparador` cuando el mensaje está vacío y `mostrar` lo vuelve a mostrar; sin selección completa el mensaje es vacío; `seleccionCambiada` avisa «distintas» al instante si ambas opciones son la misma, aunque siga una consulta anterior (la prueba `interfazSeleccionEmpatesYBusqueda` lo exige).
+- Resultados: compilación sin errores ni avisos; 10 suites, 79 aprobadas y 0 fallos (6 avisos conocidos), normal y con animaciones.

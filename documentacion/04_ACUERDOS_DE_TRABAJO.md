@@ -313,3 +313,126 @@ Estado de continuación: revisión del alcance actual terminada. No iniciar otro
   - Un `QLabel` vacío sigue ocupando una línea en un layout. `MensajeDialogo` informa tamaño cero mientras no tiene texto.
   - Las barras invertidas de una expresión regular pueden perder su escape al pasar por un script; esas líneas se editan con la herramienta de edición.
 - Pendiente para el propietario: revisar los cinco diálogos en su equipo y recompilar el build de Qt Creator.
+
+### Fase 0 de la mejora profesional — 04/12/2026
+
+- El propietario pidió quitar todo lo de «¿Olvidaste tu contraseña?» («quita todo el apartado de olvide mi contraseña») y empezar la mejora visual por fases («Empieza la 0»). Recomendación de esfuerzo: alto para las fases 0 y 3, extra para las fases 1 y 2.
+- Plan acordado:
+  - Fase 0: folio, Editar simulación y confirmaciones.
+  - Fase 1: piezas comunes (estados de color, avatares con iniciales, tablas, avisos breves, estados vacíos, foco).
+  - Fase 2: estructura (barra lateral con iconos, Clientes y Administradores en tabla, ficha compacta).
+  - Fase 3: ajustes por pantalla.
+  - Cada fase se entrega para revisión antes de seguir.
+- Respaldo previo en `build-revision-claude/antes-fase0/` y `build-revision-claude/olvide-retirado.patch`, ignorados por git.
+- Lecciones nuevas:
+  - `QMessageBox` y `QInputDialog` pulen sus botones al crearlos: cambiar una propiedad de estilo después exige volver a pulir (`usarRol` ya lo hace).
+  - Un diálogo de alto justo que crece al mostrar un error provoca avisos `setGeometry` en Windows al 125 %. Reservar la línea del mensaje lo evita.
+  - El folio del login se dejó como `QInputDialog` porque la prueba de acceso depende de ese tipo.
+- Pendiente para el propietario: revisar los diálogos en su equipo, recompilar el build de Qt Creator y aprobar la Fase 1.
+
+### Fase 1 de la mejora profesional — 05/12/2026
+
+- El propietario aprobó continuar («Sí, Fase 1»). Esfuerzo recomendado: extra.
+- Respaldo previo en `build-revision-claude/antes-fase1/` y `build-revision-claude/antes-fase1.patch`, ignorados por git.
+- Hecho: pastillas de estado con color, avatares con iniciales, avisos breves, estados vacíos, tablas uniformes, foco visible y escala de espacios (`Espacio`).
+- Lecciones nuevas:
+  - Un `QLabel` con texto enriquecido conserva las palabras visibles dentro de `text()`. Por eso `vacioHistorial` pudo pasar a título y explicación sin romper la prueba que busca «Aún no tienes».
+  - Las etiquetas `estadoClientes`, `estadoAdmins` y `estadoApelaciones` siguen mostrando carga y errores: las pruebas leen ahí «configuración» y «espacios». Los estados vacíos van en etiquetas nuevas (`vacioClientes`, `vacioAdmins`, `vacioApelaciones`).
+  - `QFrame#card QLabel` es más específica que `QLabel[vacio="true"]`: dentro de una tarjeta, el estado vacío conserva el borde punteado pero con fondo transparente. Por la misma razón, la marca del aviso breve necesita `QFrame#avisoBreve QLabel#marcaAviso`.
+  - QSS no tiene `:focus-visible`. Un borde con `:focus` en la barra lateral aparecía al abrir la ventana y tras cada clic; se cambió por la propiedad `focoTeclado`, que solo pone `FocoTeclado` cuando el foco llega con el teclado.
+- Pendiente para el propietario: revisar las pantallas en su equipo, recompilar el build de Qt Creator y aprobar la Fase 2.
+
+### Fase 2 de la mejora profesional — 05/12/2026
+
+- El propietario aprobó la Fase 2 con sus decisiones: «Si, 25 por página, maneja iconos, sube solo la acción principal, es eslogan debajo del nombre, has las columnas secundarias en ventanas angostas». Esfuerzo recomendado: extra.
+- En el mismo mensaje reportó un error: en Actividad, el detalle de «Administrador creado» no mostraba toda la información. Se agregó la barra de desplazamiento a la derecha.
+- Respaldo previo en `build-revision-claude/antes-fase2/` y `build-revision-claude/antes-fase2.patch`, ignorados por git.
+- Hecho:
+  - barra lateral con iconos, eslogan bajo el nombre y bloque del usuario al pie;
+  - encabezado único en las nueve páginas;
+  - Clientes y Administradores en filas, 25 por página, con columnas secundarias que se ocultan en ventanas angostas;
+  - «+ Agregar administrador» junto al título (única acción que subió);
+  - ficha del cliente compacta;
+  - corrección del detalle de actividad.
+- Decisiones de implementación:
+  - «Revelar mi folio» se quedó en la fila propia (no es la acción principal), y tu cuenta se muestra siempre primero para que esté en la página 1.
+  - Buscar o filtrar regresa a la página 1; recargar tras una edición conserva la página.
+  - Los botones de simulación en la ficha se acortaron a «Editar» y «Eliminar»; el nombre completo va en la descripción emergente.
+- Lecciones nuevas:
+  - Una hoja de estilo sin selector (`widget->setStyleSheet("padding: 8px; …")`) se aplica también a los hijos del widget, incluida su barra de desplazamiento: el relleno la ocultaba. Con selector (`QTextBrowser#nombre { … }`) solo afecta al widget.
+  - `QWidget { background: … }` pinta el fondo de los `QWidget` simples (también los derivados sin `Q_OBJECT`). Los contenedores dentro de filas o tarjetas necesitan un nombre y `background: transparent`.
+  - En un `QButtonGroup` exclusivo, Tab sale del grupo (las flechas recorren sus botones): desde «Clientes», Tab llega a «Cerrar sesión». Es el comportamiento estándar de Qt y ya ocurría antes de la Fase 2.
+  - Construir solo las filas de la página visible mantiene la lista ligera aunque haya cientos de registros (la base de pruebas tiene más de 600 clientes).
+- Comprobado: compilación sin avisos, 78 pruebas aprobadas y 0 fallos (6 avisos de teclado conocidos), y capturas en `build-revision-claude/fase2/`. Una prueba de Amortización que depende de tiempos falló una vez con el equipo lento y pasó al repetir; si vuelve a ocurrir, conviene revisarla aparte.
+- Pendiente para el propietario: revisar las pantallas en su equipo, recompilar el build de Qt Creator y aprobar la Fase 3 (ajustes por pantalla).
+
+### Pulido global y animaciones (Entrega A) — 05/12/2026
+
+- Antes de la Fase 3 el propietario pidió más pulido visual y animaciones. Se acordó hacerlo en dos entregas; aprobó la A con «Sí, empieza la A». Esfuerzo recomendado: alto.
+- Entrega A: seis correcciones globales (encabezado sin repetición, búsqueda y filtros compactos, filas de ~52 px, acción principal a la altura del título, filas «fantasma» de carga, texto secundario de 13 px más claro) y siete animaciones (botón ocupado, cambio de página, franja de navegación, sacudida en error, cifras del simulador, brillo de carga y aparición de diálogos).
+- Entrega B (pendiente de aprobación): animaciones 8–14 y las opcionales 15–18 que elija el propietario.
+- Siguen en la Fase 3: el botón «Actualizar» solo en su renglón del Comparador y las tarjetas grandes de Actividad.
+- Reglas acordadas: duraciones cortas; respetar «Efectos de animación» de Windows; las pruebas corren sin animaciones; las animaciones solo acompañan al dato, que cambia al instante.
+- Respaldo previo en `build-revision-claude/antes-fase2-5/` y `build-revision-claude/antes-fase2-5.patch`, ignorados por git.
+- Lecciones nuevas:
+  - QSS no tiene transiciones: la franja del apartado activo pasó de un borde de hoja de estilo a un widget propio que se anima con `QPropertyAnimation`.
+  - `findChildren<T>()` exige que `T` tenga `Q_OBJECT`; para clases pequeñas sin él se busca por `objectName` y se convierte.
+  - Un `QGraphicsOpacityEffect` permanente vuelve lento el dibujo: se quita al terminar el fundido.
+  - Un botón de un diálogo deshabilitado también cuenta como deshabilitado (`isEnabled()`), así el círculo de ocupado sirve igual para botones y diálogos completos.
+- Comprobado: compilación sin errores ni avisos; 10 suites, 78 aprobados y 0 fallos, con solo los 6 avisos conocidos de teclado. Se repitieron con `FINANCIONANTI_ANIMACIONES=1` (animaciones activas): también 78 y 0. 126 capturas en `build-revision-claude/fase2-5/` (3 escalas × 3 tamaños). En las capturas se detectó que a 150 % los filtros se recortaban («Orden: Nomb…»); se corrigió calculando el acomodo con el ancho real de cada selector.
+- Pendiente para el propietario: revisar las pantallas y las animaciones en su equipo, recompilar el build de Qt Creator y decidir la Entrega B.
+
+### Animaciones (Entrega B) y monto con comas — 05/12/2026
+
+- El propietario aprobó la Entrega B («Si, empieza la b») y pidió que, al escribir el monto (crear simulación como cliente o editarla como administrador), las comas se pongan solas y el punto marque los decimales, «lo menos tedioso posible».
+- Respaldo previo en `build-revision-claude/antes-entregaB/` y `build-revision-claude/antes-entregaB.patch`, ignorados por git.
+- Hecho: animaciones 8–14 y el campo de monto con comas automáticas. Las opcionales 15–18 quedan pendientes de que el propietario las elija.
+- Decisiones de implementación:
+  - El formato vive solo en la pantalla: `MotorPrestamo` sigue exigiendo el número sin comas (su prueba con «1,000.00» se conserva) y la pantalla se lo entrega limpio.
+  - Si se borra la primera cifra de «1,000», quedan «000» para poder escribir otra delante; los ceros sobrantes se quitan al seguir escribiendo.
+  - Una novena cifra entera no se escribe (el máximo permitido es 10,000,000).
+  - El resaltado de la simulación guardada espera a que el cliente abra Historial.
+- Lecciones nuevas:
+  - Correr las pruebas con `FINANCIONANTI_ANIMACIONES=1` detectó que en Historial «Actualizar» se reactivaba antes de redibujar la tabla tras eliminar. Ahora se reactiva junto con la tabla: el estado «listo» nunca muestra datos viejos.
+  - Un `QValidator` puede reescribir el texto (no solo aceptarlo o rechazarlo): Qt aplica el resultado al teclear, al pegar y en `setText`.
+- Comprobado: compilación sin errores ni avisos; 10 suites, 79 aprobadas (78 de antes y la nueva `montoConComas`) y 0 fallos, con los 6 avisos conocidos de teclado. Con `FINANCIONANTI_ANIMACIONES=1`, las 9 suites de pantallas también pasan. 66 capturas en `build-revision-claude/entregaB-capturas/`.
+- Pendiente para el propietario: probar el campo de monto y las animaciones en su equipo, recompilar en Qt Creator y elegir las opcionales 15–18 (o descartarlas) antes de la Fase 3.
+
+### Animaciones opcionales 16–18 — 05/12/2026
+
+- El propietario eligió las opcionales 16, 17 y 18 («Has la 16,17 y 18»). La 15 queda descartada salvo que la pida.
+- Respaldo previo en `build-revision-claude/antes-opcionales/` y `build-revision-claude/antes-opcionales.patch`, ignorados por git.
+- Hecho: métricas de Actividad que cuentan (16), fundido cruzado al cambiar la foto (17) y fundido al cerrar sesión (18).
+- Decisiones de implementación:
+  - La cuenta usa el mismo formato que el valor final: Actividad no lleva comas en sus métricas y la animación tampoco.
+  - `setFoto` (carga inicial) sigue siendo instantánea; solo `cambiarFoto` (cuando el usuario cambia su foto) se anima.
+  - La barra lateral del administrador siempre vuelve a cargar la foto, aunque la ruta no cambie, para no perder una foto nueva guardada con el mismo nombre.
+- Lecciones nuevas:
+  - Una animación que muestra números intermedios debe formatearlos igual que el valor final. Si no, aparecen separadores que el valor final no tiene («1,216» camino de «1466»). Se detectó revisando cuadro por cuadro las capturas.
+  - Ejecutar solo algunas pruebas de `PruebasAcceso` puede fallar: `navegacionYSesion` depende de lo que crea `registroYPersistencia`. Hay que correr la lista completa.
+- Comprobado: compilación sin errores ni avisos; 10 suites, 79 aprobadas y 0 fallos, con los 6 avisos conocidos de teclado, en modo normal y con `FINANCIONANTI_ANIMACIONES=1`. Capturas en `build-revision-claude/opcionales-capturas/`.
+- Pendiente para el propietario: ver las tres animaciones en su equipo, recompilar en Qt Creator y autorizar la Fase 3 (correcciones por pantalla: botón «Actualizar» del Comparador solo en su fila y tarjetas grandes de Actividad).
+
+### Fase 3: ajustes por pantalla — 05/12/2026
+
+- El propietario aprobó el plan completo («Sí, empieza»). Una sesión anterior ya había empezado la fase sin que esta lo supiera; el propietario indicó tomar lo útil y corregir o quitar lo demás.
+- Se conservó: panel único y «$»/«%» del simulador, altura máxima de mensajes en Apelaciones (con su prueba), tarjetas compactas de Actividad, encabezados de tabla de 44 px, etiquetas sin dos puntos y la ayuda de las tarjetas vacías del Comparador.
+- Se rehízo: «Actualizar» del Comparador (estaba solo dentro de la tarjeta A), los contadores de Apelaciones (franjas anchas con colores fijos y el cuarto en otra fila) y el estado de la cuenta deshabilitada (colores fijos, aislado); ahora usan los tonos del tema.
+- Se añadió: tarjetas de la cuenta deshabilitada del mismo ancho que los demás bloques y espaciado de 6 px también en el login.
+- Respaldo: `build-revision-claude/antes-fase3/` lo había creado la sesión anterior; al respaldar, esta sesión sobrescribió por error su código con el estado ya modificado. Se reconstruyó a partir de `antes-opcionales/` más los cambios de las opcionales 16–18 y se verificó que lo único distinto respecto al código actual son los cambios de la Fase 3. Las demás carpetas `fase3-*` de la sesión anterior se dejaron intactas.
+- Lecciones nuevas:
+  - Antes de crear una carpeta de respaldo, comprobar que no exista: `cp` sobre una carpeta ajena sustituye sus archivos sin avisar.
+  - Antes de empezar una fase, revisar si hay cambios recientes que no son propios (fechas de archivos y carpetas de trabajo); dos sesiones sobre los mismos archivos se pisan.
+  - Un `QWidget` contenedor nuevo recibe el fondo global del tema: si debe ser transparente, se le da un estilo con su propio selector.
+  - Las pruebas buscan algunos botones dentro de su componente (`comparador->findChild`): moverlos a otro contenedor las rompería.
+- Comprobado: compilación sin errores ni avisos; 10 suites, 79 aprobadas y 0 fallos, con los 6 avisos conocidos, en modo normal y con animaciones. La prueba de Amortización que falló una vez no volvió a fallar. Capturas en `build-revision-claude/fase3-final/`.
+- Pendiente para el propietario: revisar las pantallas en su equipo, recompilar en Qt Creator y decidir si se hace un commit con todo el trabajo de las fases.
+
+### Ajustes finales tras la revisión — 05/12/2026
+
+- Tras preguntar si convenía alguna mejora, el propietario aprobó tres ajustes («Sí, hazlos»): etiquetas del simulador sin unidad repetida, contadores de apelaciones solo para el administrador y aviso del Comparador sin repetir la instrucción.
+- Respaldo previo en `build-revision-claude/antes-ajustes-finales/`, ignorado por git.
+- Lección nueva: al quitar un aviso hay que revisar qué estados lo usaban. El mensaje de «Selecciona dos simulaciones distintas» también cubría el caso de elegir la misma simulación mientras seguía otra consulta; la prueba del Comparador lo detectó y se conservó ese aviso.
+- Se dejaron como estaban, a propósito: el renglón reservado para errores bajo la contraseña del login y los nombres largos en dos renglones de Actividad en ventana chica.
+- Comprobado: 79 pruebas aprobadas y 0 fallos, normal y con animaciones; capturas en `build-revision-claude/ajustes-finales/`.
+- Pendiente para el propietario: recompilar en Qt Creator y usar la aplicación en su equipo.

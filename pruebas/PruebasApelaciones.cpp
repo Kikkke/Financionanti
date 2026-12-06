@@ -78,12 +78,19 @@ private slots:
         QTRY_VERIFY_WITH_TIMEOUT(vista.isEnabled() && vista.findChild<QLabel*>("resumenApelaciones")->text().endsWith("Mostrando: 1"),10000);
         QTest::qWait(100);auto *historial=vista.findChild<QScrollArea*>("historialApelaciones");
         QVERIFY(historial);QCOMPARE(historial->horizontalScrollBar()->maximum(),0);QVERIFY(vista.width()<=920);
+        auto *solicitud=vista.findChild<QTextBrowser*>("textoSolicitudApelacion");
+        QVERIFY(solicitud);QVERIFY(solicitud->height()<=160);
+        QVERIFY(solicitud->verticalScrollBar()->maximum()>0);
+        QCOMPARE(solicitud->toPlainText().trimmed(),QString(2000,'W'));
         vista.grab().save(QCoreApplication::applicationDirPath()+"/apelacion-texto-maximo.png");
         const QString respuesta="<b>literal</b>"+QString(1986,'R');const auto p=pendiente(cliente);
         QVERIFY(ServicioApelaciones(bd).resolver(admin,folio,p.id,p.revision,false,respuesta).correcto());
         vista.recargar();QTRY_VERIFY_WITH_TIMEOUT(vista.isEnabled(),10000);QTest::qWait(100);
         QCOMPARE(historial->horizontalScrollBar()->maximum(),0);bool literal=false;
         for(auto *texto:vista.findChildren<QTextBrowser*>())literal|=texto->toPlainText().contains(respuesta);
+        auto *respuestaVisible=vista.findChild<QTextBrowser*>("textoRespuestaApelacion");
+        QVERIFY(respuestaVisible);QVERIFY(respuestaVisible->height()<=160);
+        QVERIFY(respuestaVisible->verticalScrollBar()->maximum()>0);
         QVERIFY(literal);historial->verticalScrollBar()->setValue(historial->verticalScrollBar()->maximum());
         vista.grab().save(QCoreApplication::applicationDirPath()+"/apelacion-respuesta-maxima.png");
     }

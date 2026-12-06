@@ -6,6 +6,7 @@
 #include "GestionApelaciones.h"
 #include "FondoAcceso.h"
 #include "MarcaFinancionanti.h"
+#include "Animaciones.h"
 
 #include <QLabel>
 #include <QPushButton>
@@ -71,7 +72,8 @@ VentanaAcceso::VentanaAcceso(QSqlDatabase base, QWidget *parent) : QWidget(paren
     layout->setContentsMargins(0,0,0,0);
     layout->addWidget(pantallas);
 
-    auto salir=[=]() {
+    // Opcional 18: al cerrar sesión, el panel se desvanece sobre la pantalla de acceso.
+    auto salir=[=]() { fundidoAlCambiar(pantallas,[=]() {
         sesion={};
         pantallas->setCurrentWidget(acceso);
         while(pantallas->count()>1) {
@@ -81,7 +83,7 @@ VentanaAcceso::VentanaAcceso(QSqlDatabase base, QWidget *parent) : QWidget(paren
         }
         login->limpiar(); registro->limpiar();
         formularios->setCurrentWidget(login);
-    };
+    }); };
     auto entrar=[=](const Sesion &autenticada) {
         if(!autenticada.valida()) return;
         sesion=autenticada;
@@ -116,10 +118,13 @@ VentanaAcceso::VentanaAcceso(QSqlDatabase base, QWidget *parent) : QWidget(paren
     };
     connect(login,&PantallaLogin::accesoCompletado,this,entrar);
     connect(registro,&PantallaRegistro::accesoCompletado,this,entrar);
+    // Entrega B: crear cuenta entra desde la derecha; volver al inicio de sesión, desde la izquierda.
     connect(login,&PantallaLogin::crearCuentaSolicitada,this,[=]() {
-        login->limpiar(); registro->limpiar(); formularios->setCurrentWidget(registro);
+        login->limpiar(); registro->limpiar(); formularios->setCurrentWidget(registro); entradaLateral(registro,32);
     });
     connect(registro,&PantallaRegistro::volverSolicitado,this,[=]() {
-        registro->limpiar(); login->limpiar(); formularios->setCurrentWidget(login);
+        registro->limpiar(); login->limpiar(); formularios->setCurrentWidget(login); entradaLateral(login,-32);
     });
+    // Entrega B: al abrir la aplicación, la tarjeta de acceso aparece con un fundido y una leve subida.
+    entradaSuave(tarjeta,16,280);
 }

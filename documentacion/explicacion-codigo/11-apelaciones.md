@@ -52,10 +52,19 @@ La lambda Enviar valida, captura identidad/episodio/texto y llama al servicio. E
 
 **`recargar`:** evita doble operación si está deshabilitado, muestra consulta y solicita lista.
 
-**`mostrar`:** retira/oculta tarjetas anteriores y sus elementos de layout; recorre datos, aplica búsqueda y filtro, cuenta pendientes/aprobadas/rechazadas y crea tarjetas. Mensaje y respuesta pasan por `escaparTexto` y `DocumentoLectura`; no interpretan HTML del usuario. Una respuesta tiene fecha y, para administración, responsable.
+**`mostrar`:** retira/oculta tarjetas anteriores y sus elementos de layout; recorre datos, aplica búsqueda y filtro, cuenta pendientes/aprobadas/rechazadas y crea tarjetas. El estado va en una pastilla de color (Pendiente ámbar, Aprobada verde, Rechazada roja) y la fecha «Solicitud del …» al lado como texto secundario. Sin solicitudes visibles aparece `vacioApelaciones`; `estadoApelaciones` queda para errores y avisos del envío. En administración, un estiramiento al final de la página deja el espacio sobrante abajo, así el resumen y el estado vacío no se separan cuando la lista está oculta. Mensaje y respuesta pasan por `escaparTexto` y `DocumentoLectura`; no interpretan HTML del usuario. Una respuesta tiene fecha y, para administración, responsable.
 
 Los botones de aprobar/rechazar solo aparecen para pendientes no reactivadas, alineados a la derecha: aprobar con rol principal y rechazar como secundario, según el contrato de 01. La lista se oculta si no hay elementos y se muestra un estado vacío comprensible. En cliente habilita mensaje/envío solo si la consulta fue correcta, hay suspensión actual y no existe pendiente; si ya se reactivó explica el reingreso.
 
-**`resolver`:** abre diálogo con identidad, campo de respuesta, folio y botones. Aprobar precarga una respuesta editable; rechazar pide explicación. Valida, confirma por botón o Enter en folio, ejecuta el servicio y recarga tras éxito.
+**`resolver`:** abre el diálogo compacto de [DialogoConfirmacion.h](../../DialogoConfirmacion.h) con el resumen del cliente (nombre, correo, suspensión), campo de respuesta, folio con ojito y botones en la barra fija; al rechazar, el foco empieza en la respuesta. Aprobar precarga una respuesta editable; rechazar pide explicación. Valida, confirma por botón o Enter en folio, ejecuta el servicio, recarga tras éxito y muestra un aviso breve con el resultado. El envío del cliente también confirma con un aviso breve.
 
 La señal `salirSolicitado` devuelve el control a la raíz. No hay chat, respuesta encadenada en tiempo real ni aceptación automática: cada solicitud tiene una resolución administrativa.
+
+## Cambios de la Fase 3
+
+- **Mensajes largos:** la solicitud (`textoSolicitudApelacion`) y la respuesta (`textoRespuestaApelacion`) llaman a `DocumentoLectura::limitarAltura(160)`: crecen con su texto hasta 160 px y después muestran su propia barra. `PruebasApelaciones` lo comprueba con 2000 caracteres.
+- **Contadores:** la fila `contadoresApelaciones` (un `QWidget` con fondo transparente) tiene tres distintivos `badge` con la propiedad `tono` del tema (`aviso`, `exito`, `peligro`) y un `caption` «Mostrando: N». `mostrar` les pone el texto y hace visible la fila solo si la consulta fue correcta. `resumenApelaciones` sigue calculándose, oculto, porque las pruebas leen su texto.
+- **Estado de la cuenta (cliente deshabilitado):** `estadoCuenta` es un `badge` junto al título. `mostrar` elige texto y tono: SIN CONEXIÓN (neutro), REACTIVADA (éxito), REVISIÓN PENDIENTE (aviso) o SUSPENDIDA (peligro), y vuelve a pulir el estilo (`unpolish`/`polish`) porque la propiedad cambió después de mostrarse.
+- **Mismo ancho:** la conexión a `QScrollBar::rangeChanged` deja 8 px a la derecha de la lista solo cuando hay barra de desplazamiento; sin barra, las tarjetas se alinean con los demás bloques.
+
+**Ajuste final:** `mostrar` solo enseña `contadoresApelaciones` al administrador; el cliente deshabilitado ve su estado en `estadoCuenta` y en cada tarjeta.

@@ -65,7 +65,7 @@ La cabecera declara las señales `crearCuentaSolicitada` y `accesoCompletado`, e
 
 El constructor crea título, explicación, campos de correo/contraseña, formulario, mensajes y botones. Los nombres internos permiten encontrar controles en pruebas. El correo se limita a 254; el campo de contraseña incorpora la acción de visibilidad.
 
-La lambda de envío comprueba campos vacíos y llama a `ejecutarAcceso`. Si se requiere folio, abre un diálogo protegido; cancelar evita continuar. El segundo intento usa correo, contraseña y folio. El resultado termina en error visible o en `accesoCompletado`. Enter en los campos está conectado al mismo envío. El enlace de registro emite otra señal, sin crear directamente el panel.
+La lambda de envío comprueba campos vacíos y llama a `ejecutarAcceso`. Si se requiere folio, abre un `QInputDialog` (`folioLogin`) protegido, con ojito (`agregarVisibilidad`) en su campo y botones «Cancelar»/«Confirmar»; se conserva `QInputDialog` porque las pruebas lo responden directamente. Cancelar evita continuar. El segundo intento usa correo, contraseña y folio. El resultado termina en error visible o en `accesoCompletado`. Enter en los campos está conectado al mismo envío. El enlace de registro emite otra señal, sin crear directamente el panel.
 
 `restablecer` borra entradas y mensajes y restablece el modo oculto de la contraseña; `limpiar` la invoca.
 
@@ -90,3 +90,11 @@ Los términos son texto informativo; no constituyen un filtro automático de pal
 El botón de regreso empieza deshabilitado. La lambda `revisar` lo habilita cuando la barra llega al final; se llama al desplazar y mediante `singleShot(0)` tras establecer el diseño. Devuelve verdadero solo cuando se acepta ese regreso. Después el usuario decide marcar la casilla del registro. Alcanzar el final permite continuar, pero no demuestra comprensión del texto.
 
 Las cuentas de la semilla se consideran previamente aceptadas por acuerdo del proyecto. Es distinto del procedimiento de un registro nuevo.
+
+## Cambios de la Entrega B
+
+En `VentanaAcceso.cpp`, la tarjeta de acceso entra con `entradaSuave` (fundido y leve subida) al abrir la aplicación. Al pasar a «Crear cuenta» el formulario entra desde la derecha (`entradaLateral(registro, 32)`) y al volver, desde la izquierda (`entradaLateral(login, -32)`).
+
+## Cambios de la Fase 3
+
+Las etiquetas de `PantallaLogin` y `PantallaRegistro` ya no llevan dos puntos («Correo electrónico», «Contraseña», «Fecha de nacimiento», «Confirmar contraseña»), igual que las de los apellidos. Ambos `QFormLayout` usan 6 px entre etiqueta y campo. La etiqueta vacía `passwordHint` del login reserva el renglón del error para que el botón no salte al aparecer un mensaje.

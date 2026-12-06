@@ -43,8 +43,8 @@ Los iconos y las celdas de acciones se construyen para abrir detalle o eliminar.
 | `recargar` | Recibe sesión; detecta cambio de cuenta, invalida resultados anteriores y, cuando corresponde, limpia la búsqueda. Inicia consulta si puede. |
 | `ejecutar` | Deshabilita controles, ejecuta listar/eliminar en trabajador con conexión propia y procesa el resultado. |
 | `mostrar` | Conserva la preferencia de ordenación, suspende el ordenamiento durante el relleno y crea ítems/celdas con ID y dato numérico. |
-| `filtrar` | Oculta localmente filas que no coinciden con el nombre normalizado; actualiza contador y aviso de vacío/sin coincidencias. |
-| `confirmarEliminacion` | Busca nombre por ID, abre confirmación en texto plano y con cancelación predeterminada; comprueba que siga vigente la revisión antes de ejecutar. |
+| `filtrar` | Oculta localmente filas que no coinciden con el nombre normalizado y actualiza el contador. Sin filas visibles, oculta la tabla y muestra `vacioHistorial` (un `MensajeVacio`): «Aún no tienes simulaciones guardadas» con el botón «Crear simulación», o «No encontramos simulaciones con ese nombre» sin botón. |
+| `confirmarEliminacion` | Busca nombre por ID, abre una confirmación `QMessageBox` en texto plano con el icono de papelera de la app, explicación aparte, botón «Eliminar» con rol `peligroLleno` y cancelación predeterminada; comprueba que siga vigente la revisión antes de ejecutar. |
 | `abrirAmortizacion` | Abre `VentanaAmortizacion` para el ID y sesión actuales; recarga al regresar. |
 
 ### Resultado de una tarea
@@ -53,4 +53,12 @@ El observador se elimina con `deleteLater` y libera la condición de ocupado. Si
 
 ## Relación con el resto
 
-El panel solicita recargar al entrar a Historial y tras guardar una simulación. Cuando MySQL confirma una eliminación, `HistorialSimulaciones` emite la señal `simulacionEliminada(id)`; el simulador la usa para permitir volver a guardar el cálculo que se acaba de eliminar. Buscar u ordenar actúa sobre la lista ya recibida. Abrir el detalle vuelve a comprobar propiedad y estado en su servicio. Una simulación eliminada deja de aparecer en historial, comparador y exportación, aunque sus filas físicas se conserven.
+El panel solicita recargar al entrar a Historial y tras guardar una simulación. La señal `crearSimulacion` (botón del estado vacío) lleva a Inicio. Cuando MySQL confirma una eliminación, `HistorialSimulaciones` emite la señal `simulacionEliminada(id)` y muestra el aviso breve «Simulación eliminada del historial»; el simulador la usa para permitir volver a guardar el cálculo que se acaba de eliminar. Buscar u ordenar actúa sobre la lista ya recibida. Abrir el detalle vuelve a comprobar propiedad y estado en su servicio. Una simulación eliminada deja de aparecer en historial, comparador y exportación, aunque sus filas físicas se conserven.
+
+## Cambios de la Entrega B
+
+- **Eliminar:** cuando MySQL confirma, la fila se cierra (`colapsarFilaTabla`) y luego se redibuja la tabla. Mientras se cierra, `ocupado` sigue en verdadero y «Actualizar» se reactiva junto con la tabla nueva, para que nadie vea datos viejos como listos.
+- **Resaltar lo nuevo:** `resaltarAlMostrar(id)` guarda la simulación recién guardada (la llama `PanelPrincipal` al emitirse `simulacionGuardada`). `aplicarResalte` actúa solo con la tabla cargada, sin consulta en curso y a la vista; `showEvent` lo intenta un ciclo después, porque al abrir Historial el panel pide recargar justo después de mostrarlo.
+- **Actualizar:** su icono gira mientras recarga (`girarIconoAlPulsar`, desde `usarIconoActualizar`).
+
+- **Fase 3:** el encabezado de la tabla mide 44 px (`setFixedHeight(44)`), igual que en Amortización y Comparador.

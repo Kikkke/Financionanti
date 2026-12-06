@@ -1,12 +1,17 @@
 #include "Presentacion.h"
+#include "ComponentesVisuales.h"
 #include "GestionClientes.h"
 #include "FiltrosClientes.h"
+#include "CampoMonto.h"
 #include "AvatarUsuario.h"
 #include "FondoAcceso.h"
 #include "CampoNacimiento.h"
 #include "CampoContrasena.h"
 #include "TareaAcceso.h"
 #include "FichaPersona.h"
+#include "DialogoConfirmacion.h"
+#include <QGridLayout>
+#include <QStyle>
 #include <QFormLayout>
 #include <QDialogButtonBox>
 #include <QScrollArea>
@@ -16,7 +21,7 @@
 #include <algorithm>
 
 namespace {
-QLabel *texto(const QString &s,const char *tipo="") {auto *l=new QLabel(s);l->setTextFormat(Qt::PlainText);l->setWordWrap(qstrcmp(tipo,"badge")!=0);l->setObjectName(tipo);return l;}
+QLabel *texto(const QString &s,const char *tipo="") {auto *l=new QLabel(s);l->setTextFormat(Qt::PlainText);l->setWordWrap(qstrcmp(tipo,"badge")!=0);l->setObjectName(tipo);if(qstrcmp(tipo,"badge")==0)l->setProperty("tono",tonoParaEstado(s));return l;}
 QPushButton *boton(const QString &s,QBoxLayout *l,const char *nombre="") {auto *b=new QPushButton(s);b->setObjectName(nombre);b->setAutoDefault(false);l->addWidget(b);return b;}
 // Concordancia en singular y plural: «1 simulación», «2 simulaciones».
 QString cantidadSimulaciones(qsizetype n){return n==1?QString("1 simulación"):QString("%1 simulaciones").arg(n);}
@@ -29,22 +34,18 @@ void ejecutar(QWidget *w,Trabajo trabajo,std::function<void(ResultadoClientes)> 
     tarea->setFuture(QtConcurrent::run([trabajo]{ConexionBD c;QString error;if(!c.abrir(error)){ResultadoClientes r;r.error=error;return r;}ServicioClientes servicio(c.base());return trabajo(servicio);}));
 }
 // La autorización viaja con UNA operación, nunca se conserva en la ficha.
-bool conFolio(QWidget *padre,const QString &titulo,std::function<ResultadoClientes(ServicioClientes &,const QString &)> operacion,ResultadoClientes *salida=nullptr){
-    DialogoGuardado d(padre);d.setObjectName("autorizacionCliente");d.setWindowTitle("Confirmación administrativa");d.setMinimumWidth(430);auto *l=new QVBoxLayout(&d);
-    l->addWidget(texto(titulo,"section"));l->addWidget(texto("Ingresa el folio del administrador de tu sesión para confirmar esta operación.","muted"));
-    auto *folio=new QLineEdit;folio->setObjectName("folioGestionCliente");folio->setMaxLength(13);agregarVisibilidad(folio);l->addWidget(folio);
-    auto *error=texto("","errorAutorizacionCliente");l->addWidget(error);auto *acciones=filaAcciones(l);
-    auto *cancelar=boton("Cancelar",acciones),*aceptar=boton("Confirmar",acciones);cancelar->setDefault(false);usarRol(aceptar,"principal");
-    confirmarConEnter(folio,aceptar);QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);
-    QObject::connect(aceptar,&QPushButton::clicked,&d,[&]{const auto codigo=folio->text().trimmed().toUpper();if(codigo.isEmpty()){error->setText("Ingresa tu folio.");return;}
-        error->setText("Verificando y procesando…");ejecutar(&d,[operacion,codigo](ServicioClientes &s){return operacion(s,codigo);},[&](ResultadoClientes r){if(!r.correcto()){error->setText(r.error);return;}if(salida)*salida=r;d.accept();});});
-    return d.exec()==QDialog::Accepted;
-}
-QVBoxLayout *contenidoDialogo(DialogoGuardado &d,const QString &titulo){
-    d.setWindowTitle(titulo);d.resize(620,680);d.setMinimumSize(460,440);auto *l=new QVBoxLayout(&d);auto *sc=new QScrollArea;sc->setWidgetResizable(true);l->addWidget(sc);auto *f=new FondoAcceso;sc->setWidget(f);auto *c=new QVBoxLayout(f);c->setContentsMargins(20,20,20,20);c->setSpacing(14);c->addWidget(texto(titulo,"title"));return c;
+// Cada confirmación dice qué se hará, sobre quién y con qué datos, antes de pedir el folio.
+bool conFolio(QWidget *padre,const Confirmacion &c,std::function<ResultadoClientes(ServicioClientes &,const QString &)> operacion,ResultadoClientes *salida=nullptr){
+    DialogoGuardado d(padre);d.setObjectName("autorizacionCliente");auto partes=armarConfirmacion(d,"Confirmación administrativa",c.icono,c.titulo,c.explicacion);
+    if(!c.resumen.isEmpty())resumenConfirmacion(partes.contenido,c.resumen);
+    auto *folio=campoFolio(partes.contenido,"folioGestionCliente");auto *error=mensajeDialogo(partes,"errorAutorizacionCliente");auto *aceptar=botonesConfirmacion(d,partes,"Confirmar",c.rol);
+    confirmarConEnter(folio,aceptar);
+    QObject::connect(aceptar,&QPushButton::clicked,&d,[&]{const auto codigo=folio->text().trimmed().toUpper();if(codigo.isEmpty()){error->setText("Ingresa tu folio.");sacudir(folio);return;}
+        error->setText("Verificando y procesando…");ejecutar(&d,[operacion,codigo](ServicioClientes &s){return operacion(s,codigo);},[&](ResultadoClientes r){if(!r.correcto()){error->setText(r.error);sacudir(folio);return;}if(salida)*salida=r;d.accept();});});
+    ajustarConfirmacion(d);return d.exec()==QDialog::Accepted;
 }
 bool editarCliente(QWidget *padre,const Sesion &s,const ClienteAdministrado &c){
-    DialogoGuardado d(padre);d.setObjectName("editorCliente");auto partes=armarDialogoPersona(d,"Editar datos del cliente",640,780);auto *l=partes.contenido;encabezadoPersona(l,avatarPersona(c.foto,56),"EDITANDO",c.completo(),c.correo);
+    DialogoGuardado d(padre);d.setObjectName("editorCliente");auto partes=armarDialogoPersona(d,"Editar datos del cliente",640,780);auto *l=partes.contenido;encabezadoPersona(l,avatarPersona(c.foto,56,c.nombre,c.paterno),"EDITANDO",c.completo(),c.correo);
     auto *n=new QLineEdit(c.nombre),*p=new QLineEdit(c.paterno),*m=new QLineEdit(c.materno),*correo=new QLineEdit(c.correo);n->setObjectName("nombreCliente");p->setObjectName("paternoCliente");m->setObjectName("maternoCliente");correo->setObjectName("correoCliente");
     for(auto *e:{n,p,m}){e->setMaxLength(40);e->setValidator(new QRegularExpressionValidator(QRegularExpression("[\\p{L}\\p{M} ]*"),e));}correo->setMaxLength(254);
     auto *fecha=crearCampoNacimiento();fecha->setDate(c.nacimiento);fecha->setObjectName("nacimientoCliente");auto *clave=new QLineEdit,*repetir=new QLineEdit;clave->setObjectName("claveCliente");repetir->setObjectName("confirmacionCliente");for(auto *e:{clave,repetir}){agregarVisibilidad(e);e->setMaxLength(15);}
@@ -54,61 +55,109 @@ bool editarCliente(QWidget *padre,const Sesion &s,const ClienteAdministrado &c){
     auto *error=mensajeDialogo(partes,"errorEditorCliente");auto *cancelar=boton("Cancelar",partes.acciones),*guardar=boton("Guardar cambios",partes.acciones,"guardarCliente");usarRol(guardar,"principal");
     QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);
     QObject::connect(guardar,&QPushButton::clicked,&d,[&]{DatosRegistro datos{n->text(),p->text(),m->text(),correo->text(),clave->text(),repetir->text(),fecha->date()};QString fallo=Validaciones::perfil(datos);if(fallo.isEmpty() && (!datos.clave.isEmpty() || !datos.confirmacion.isEmpty())){fallo=Validaciones::clave(datos.clave);if(fallo.isEmpty() && datos.clave!=datos.confirmacion)fallo="Las contraseñas no coinciden.";}if(!fallo.isEmpty()){error->setText(fallo);return;}
-        if(conFolio(&d,"Guardar cambios en "+c.completo(),[s,c,datos](ServicioClientes &servicio,const QString &folio){return servicio.editarPerfil(s,folio,c.id,c.revision,datos);}))d.accept();});
+        if(conFolio(&d,Confirmacion{"Guardar cambios del cliente","Los datos se actualizarán al confirmar.",FilasResumen{{"Cliente",c.completo()},{"Correo electrónico",datos.correo.trimmed()},{"Contraseña",datos.clave.isEmpty()?QString("Sin cambios"):QString("Se asignará una nueva")}},18},[s,c,datos](ServicioClientes &servicio,const QString &folio){return servicio.editarPerfil(s,folio,c.id,c.revision,datos);}))d.accept();});
     return d.exec()==QDialog::Accepted;
 }
-bool editarSimulacion(QWidget *padre,const Sesion &s,int cliente,const SimulacionAdministrada &sim){
-    DialogoGuardado d(padre);d.setObjectName("editorSimulacionCliente");auto *l=contenidoDialogo(d,"Editar simulación");auto *f=new QFormLayout;f->setRowWrapPolicy(QFormLayout::WrapAllRows);l->addLayout(f);const auto &anterior=sim.detalle;
+// Formato de presentación de una tasa en centésimas de punto (1550 → «15.50 %»).
+QString tasaTexto(int centesimas){return QString::number(centesimas/100.0,'f',2)+" %";}
+QString plazoTexto(int meses){return QString::number(meses)+(meses==1?" mes":" meses");}
+bool editarSimulacion(QWidget *padre,const Sesion &s,int cliente,const QString &nombreCliente,const SimulacionAdministrada &sim){
+    const auto &anterior=sim.detalle;
+    DialogoGuardado d(padre);d.setObjectName("editorSimulacionCliente");auto partes=armarDialogoPersona(d,"Editar simulación",720,860);auto *l=partes.contenido;
+    encabezadoPersona(l,marcoIcono(8,72,40),"EDITANDO",anterior.nombre,"Simulación de "+nombreCliente);
     auto *n=new QLineEdit(anterior.nombre),*m=new QLineEdit(MotorPrestamo::decimal(anterior.monto)),*t=new QLineEdit(QString::number(anterior.tasaDiezmilesimas/10000.0,'f',anterior.tasaDiezmilesimas%100?4:2)),*p=new QLineEdit(QString::number(anterior.meses));
     n->setObjectName("nombreSimCliente");m->setObjectName("montoSimCliente");t->setObjectName("tasaSimCliente");p->setObjectName("plazoSimCliente");n->setMaxLength(50);n->setValidator(new QRegularExpressionValidator(QRegularExpression("[\\p{L}\\p{M}0-9 _]*"),n));m->setMaxLength(11);t->setMaxLength(8);p->setMaxLength(3);
-    f->addRow("Nombre",n);f->addRow("Monto MXN",m);f->addRow("Tasa nominal anual %",t);f->addRow("Plazo en meses",p);l->addWidget(texto("Monto: 1.00–10,000,000.00 · Tasa: 0.00–200.00 % · Plazo: 1–480 meses. Usa punto decimal, sin separadores de miles. Al guardar se recalculan todas las cuotas.","caption"));
-    auto *error=texto("","errorSimCliente");l->addWidget(error);auto *acciones=filaAcciones(l);auto *cancelar=boton("Cancelar",acciones),*guardar=boton("Guardar cambios",acciones,"guardarSimCliente");usarRol(guardar,"principal");
-    QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);QObject::connect(guardar,&QPushButton::clicked,&d,[&]{auto calculo=MotorPrestamo::calcular(EntradaPrestamo{n->text(),m->text(),t->text(),p->text()});if(!calculo.valido()){error->setText(calculo.error);return;}
-        const auto condiciones=calculo.condiciones;const QString resumen=QString("Guardar %1\nMonto: $%2 MXN · %3 meses\nIntereses: $%4 · Total: $%5").arg(condiciones.nombre,MotorPrestamo::dinero(condiciones.monto)).arg(condiciones.meses).arg(MotorPrestamo::dinero(calculo.intereses),MotorPrestamo::dinero(calculo.total));
-        if(conFolio(&d,resumen,[s,cliente,sim,condiciones](ServicioClientes &servicio,const QString &folio){return servicio.editarSimulacion(s,folio,cliente,sim.detalle.id,sim.revision,condiciones);}))d.accept();});return d.exec()==QDialog::Accepted;
+    m->setPlaceholderText("1.00 a 10,000,000.00");formatoMonto(m); /* comas automáticas: 24000.00 se muestra 24,000.00 */t->setPlaceholderText("0.00 a 200.00");p->setPlaceholderText("1 a 480");
+    agregarUnidad(m,"$","MXN");agregarUnidad(t,{},"% anual");agregarUnidad(p,{},"meses");
+    /* Condiciones: nombre arriba, monto y tasa lado a lado, plazo con atajos como en el simulador. */
+    QVBoxLayout *condiciones=nullptr;l->addWidget(crearSeccion(3,"Condiciones del préstamo","Al guardar se recalculan todas las cuotas de la simulación.",&condiciones));
+    campoConEtiqueta(condiciones,"Nombre de la simulación",n);
+    auto *dinero=new QHBoxLayout;dinero->setSpacing(14);condiciones->addLayout(dinero);campoConEtiqueta(dinero,"Monto solicitado",m,1);campoConEtiqueta(dinero,"Tasa nominal anual",t,1);
+    campoConEtiqueta(condiciones,"Plazo",p);
+    auto *plazos=new QHBoxLayout;plazos->setSpacing(8);condiciones->addLayout(plazos);plazos->addWidget(texto("Atajos:","caption"));
+    for(int plazo:{3,6,12,24,36,48}){auto *rapido=new QPushButton(plazoTexto(plazo));rapido->setObjectName("plazoRapido");rapido->setCheckable(true);rapido->setAutoDefault(false);rapido->setChecked(p->text()==QString::number(plazo));plazos->addWidget(rapido);
+        QObject::connect(rapido,&QPushButton::clicked,p,[p,rapido,plazo]{p->setText(QString::number(plazo));rapido->setChecked(true);});
+        QObject::connect(p,&QLineEdit::textChanged,rapido,[rapido,plazo](const QString &v){rapido->setChecked(v.trimmed()==QString::number(plazo));});}
+    plazos->addStretch();
+    condiciones->addWidget(texto("Monto: 1.00 a 10,000,000.00 · Tasa: 0.00 a 200.00 % · Plazo: 1 a 480 meses. Escribe solo números: las comas se ponen solas; usa punto para los centavos.","caption"));
+    /* Vista previa: lo guardado frente a lo que resultará, recalculado al escribir. */
+    QVBoxLayout *previa=nullptr;l->addWidget(crearSeccion(4,"Vista previa","Lo guardado frente a lo que resultará con los cambios.",&previa));
+    auto *rejilla=new QGridLayout;rejilla->setHorizontalSpacing(24);rejilla->setVerticalSpacing(10);previa->addLayout(rejilla);
+    const QStringList conceptos{"Primer pago","Intereses totales","Total por pagar","Plazo"};
+    auto *cabActual=texto("GUARDADO","encabezadoResumen"),*cabNuevo=texto("CON LOS CAMBIOS","encabezadoResumen");cabActual->setAlignment(Qt::AlignRight);cabNuevo->setAlignment(Qt::AlignRight);
+    rejilla->addWidget(cabActual,0,1);rejilla->addWidget(cabNuevo,0,2);auto *linea=new QFrame;linea->setObjectName("lineaResumen");rejilla->addWidget(linea,1,0,1,3);
+    const QStringList actuales{anterior.cuotas.isEmpty()?QString("—"):"$"+MotorPrestamo::dinero(anterior.cuotas.first().pago),"$"+MotorPrestamo::dinero(anterior.intereses),"$"+MotorPrestamo::dinero(anterior.total),plazoTexto(anterior.meses)};
+    QList<QLabel*> nuevos;
+    for(int i=0;i<conceptos.size();++i){rejilla->addWidget(texto(conceptos[i],"caption"),i+2,0);auto *a=texto(actuales[i],"valorResumen");a->setAlignment(Qt::AlignRight);rejilla->addWidget(a,i+2,1);auto *b=texto("—","valorResumen");b->setAlignment(Qt::AlignRight);rejilla->addWidget(b,i+2,2);nuevos.append(b);}
+    rejilla->setColumnStretch(0,1);rejilla->setColumnMinimumWidth(1,130);rejilla->setColumnMinimumWidth(2,150);
+    auto *avisoPrevia=texto("","caption");previa->addWidget(avisoPrevia);l->addStretch();
+    auto actualizar=[=]{const auto c=MotorPrestamo::calcular(EntradaPrestamo{n->text(),montoSinComas(m),t->text(),p->text()});
+        const QStringList valores=c.valido()?QStringList{"$"+MotorPrestamo::dinero(c.cuotas.first().pago),"$"+MotorPrestamo::dinero(c.intereses),"$"+MotorPrestamo::dinero(c.total),plazoTexto(c.condiciones.meses)}:QStringList{"—","—","—","—"};
+        for(int i=0;i<nuevos.size();++i){nuevos[i]->setText(valores[i]);nuevos[i]->setObjectName(c.valido() && valores[i]!=actuales[i]?"valorCambiado":"valorResumen");nuevos[i]->style()->unpolish(nuevos[i]);nuevos[i]->style()->polish(nuevos[i]);}
+        avisoPrevia->setText(c.valido()?QString("Los valores en cobre cambian respecto a lo guardado."):"Completa las condiciones para ver el resultado: "+c.error);};
+    for(auto *e:{n,m,t,p})QObject::connect(e,&QLineEdit::textChanged,&d,actualizar);actualizar();
+    auto *error=mensajeDialogo(partes,"errorSimCliente");auto *cancelar=boton("Cancelar",partes.acciones),*guardar=boton("Guardar cambios",partes.acciones,"guardarSimCliente");usarRol(guardar,"principal");
+    QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);QObject::connect(guardar,&QPushButton::clicked,&d,[&]{auto calculo=MotorPrestamo::calcular(EntradaPrestamo{n->text(),montoSinComas(m),t->text(),p->text()});if(!calculo.valido()){error->setText(calculo.error);return;}error->clear();
+        const auto condiciones=calculo.condiciones;
+        const Confirmacion confirmacion{"Guardar cambios de la simulación","Se recalcularán todas las cuotas con estas condiciones.",{{"Simulación",condiciones.nombre},{"Cliente",nombreCliente},{"Monto","$"+MotorPrestamo::dinero(condiciones.monto)+" MXN"},{"Tasa anual",tasaTexto(condiciones.tasa)},{"Plazo",plazoTexto(condiciones.meses)},{"Primer pago","$"+MotorPrestamo::dinero(calculo.cuotas.first().pago)},{"Intereses totales","$"+MotorPrestamo::dinero(calculo.intereses)},{"Total por pagar","$"+MotorPrestamo::dinero(calculo.total)}},18};
+        if(conFolio(&d,confirmacion,[s,cliente,sim,condiciones](ServicioClientes &servicio,const QString &folio){return servicio.editarSimulacion(s,folio,cliente,sim.detalle.id,sim.revision,condiciones);}))d.accept();});return d.exec()==QDialog::Accepted;
 }
 }
 GestionClientes::GestionClientes(const Sesion &s,QWidget *padre):QWidget(padre),sesion(s){
-    auto *l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);l->setSpacing(16);auto *barra=new QHBoxLayout;buscar=new QLineEdit;buscar->setObjectName("buscarClientes");buscar->setPlaceholderText("Buscar cliente por nombre o correo…");buscar->setClearButtonEnabled(true);barra->addWidget(buscar,1);actualizar=boton("Actualizar",barra,"actualizarClientes");usarIconoActualizar(actualizar);l->addLayout(barra);
-    filtros=new FiltrosClientes;l->addWidget(filtros);contador=texto("","contadorClientes");estado=texto("","estadoClientes");l->addWidget(contador);l->addWidget(estado);rejilla=new QGridLayout;rejilla->setSpacing(16);l->addLayout(rejilla);l->addStretch();
+    auto *l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);l->setSpacing(16);auto *filaBusqueda=new QWidget;filaBusqueda->setObjectName("page");auto *barra=new QHBoxLayout(filaBusqueda);barra->setContentsMargins(0,0,0,0);buscar=new QLineEdit;buscar->setObjectName("buscarClientes");buscar->setPlaceholderText("Buscar cliente por nombre o correo…");buscar->setClearButtonEnabled(true);barra->addWidget(buscar,1);actualizar=boton("Actualizar",barra,"actualizarClientes");usarIconoActualizar(actualizar);
+    /* Búsqueda y filtros compactos: comparten fila cuando hay espacio (FiltrosClientes.h). */
+    filtros=new FiltrosClientes;filtros->incorporarBusqueda(filaBusqueda);l->addWidget(filtros);contador=texto("","contadorClientes");estado=texto("","estadoClientes");l->addWidget(contador);l->addWidget(estado);vacio=new MensajeVacio(19);vacio->setObjectName("vacioClientes");vacio->hide();l->addWidget(vacio);
+    /* Lista en filas, 25 clientes por página. Último acceso y Simulaciones se ocultan en ventanas angostas; siguen en la ficha. */
+    lista=new ListaFilas({{"Cliente"},{"Estado",130},{"Último acceso",150,true},{"Simulaciones",110,true,Qt::AlignRight},{"",170,false,Qt::AlignRight}});lista->hide();l->addWidget(lista);pie=paginacion(l,"Clientes");pie.fila->hide();l->addStretch();
+    connect(pie.anterior,&QPushButton::clicked,this,[this]{--pagina;pintar();desplazarHasta(contador);});connect(pie.siguiente,&QPushButton::clicked,this,[this]{++pagina;pintar();desplazarHasta(contador);});
     connect(actualizar,&QPushButton::clicked,this,&GestionClientes::recargar);connect(buscar,&QLineEdit::textChanged,this,[this]{filtrar();});for(auto *c:{filtros->estado,filtros->orden,filtros->simulaciones})connect(c,&QComboBox::currentIndexChanged,this,[this]{filtrar();});
     connect(filtros->limpiar,&QPushButton::clicked,this,[this]{buscar->clear();for(auto *c:{filtros->estado,filtros->orden,filtros->simulaciones})c->setCurrentIndex(0);});QTimer::singleShot(0,this,&GestionClientes::recargar);
 }
 void GestionClientes::recargar(){
-    if(!isEnabled())return;estado->show();estado->setText("Consultando clientes…");const auto identidad=sesion;
-    ejecutar(this,[identidad](ServicioClientes &s){return s.listar(identidad);},[this](ResultadoClientes r){registros=r.clientes;errorConsulta=r.error;mostrar();});
+    if(!isEnabled())return;estado->setText("Consultando clientes…");estado->setVisible(cargado);const auto identidad=sesion;
+    // Primera carga: filas «fantasma» en lugar de la lista vacía mientras responde la base de datos.
+    if(!cargado){vacio->hide();pie.fila->hide();lista->mostrarCarga();lista->show();}
+    ejecutar(this,[identidad](ServicioClientes &s){return s.listar(identidad);},[this](ResultadoClientes r){registros=r.clientes;errorConsulta=r.error;cargado=true;mostrar();});
 }
-void GestionClientes::mostrar(){
-    for(auto *t:tarjetas){rejilla->removeWidget(t);t->deleteLater();}tarjetas.clear();
-    for(const auto &c:registros){auto *f=new QFrame(this);f->setObjectName("card");f->setProperty("clienteId",c.id);auto *l=new QVBoxLayout(f);l->setContentsMargins(20,20,20,20);l->setSpacing(12);auto *cabecera=new QHBoxLayout;auto *avatar=new AvatarCliente;avatar->setFixedSize(56,56);avatar->setFoto(QPixmap(c.foto));cabecera->addWidget(avatar);cabecera->addStretch();cabecera->addWidget(texto(c.estado().toUpper(),"badge"),0,Qt::AlignTop);l->addLayout(cabecera);
-        l->addWidget(texto(c.completo(),"section"));l->addWidget(texto(c.correo,"muted"));l->addWidget(texto("Nacimiento: "+c.nacimiento.toString("dd/MM/yyyy"),"caption"));l->addWidget(texto("Último acceso: "+acceso(c)+" · "+cantidadSimulaciones(c.simulaciones),"caption"));auto *ver=boton("Ver información →",l,"verCliente");l->setAlignment(ver,Qt::AlignRight);ver->setProperty("clienteId",c.id);connect(ver,&QPushButton::clicked,this,[this,id=c.id]{abrirFicha(id);});tarjetas.append(f);
-    }filtrar();
+void GestionClientes::mostrar(){ordenar();pintar();}
+void GestionClientes::filtrar(){pagina=0;ordenar();pintar();}
+void GestionClientes::ordenar(){
+    orden.clear();for(int i=0;i<registros.size();++i){const auto &c=registros[i];if(normalizar(c.completo()+" "+c.correo).contains(normalizar(buscar->text())) && (filtros->estado->currentIndex()==0 || filtros->estado->currentText()==c.estado()) && (filtros->simulaciones->currentIndex()==0 || (filtros->simulaciones->currentIndex()==1?c.simulaciones>0:c.simulaciones==0)))orden.append(i);}
+    std::sort(orden.begin(),orden.end(),[&](int x,int y){const auto &a=registros[x],&b=registros[y];int criterio=filtros->orden->currentIndex();if(criterio==2 || criterio==3){if(a.ultimo.isValid()!=b.ultimo.isValid())return a.ultimo.isValid();if(a.ultimo!=b.ultimo)return criterio==2?a.ultimo>b.ultimo:a.ultimo<b.ultimo;}if((criterio==4 || criterio==5) && a.simulaciones!=b.simulaciones)return criterio==4?a.simulaciones>b.simulaciones:a.simulaciones<b.simulaciones;auto na=normalizar(a.completo()),nb=normalizar(b.completo());if(na!=nb)return criterio==1?na>nb:na<nb;return a.id<b.id;});
 }
-void GestionClientes::filtrar(){
-    QList<int> indices;for(int i=0;i<registros.size();++i){const auto &c=registros[i];rejilla->removeWidget(tarjetas[i]);bool ok=normalizar(c.completo()+" "+c.correo).contains(normalizar(buscar->text())) && (filtros->estado->currentIndex()==0 || filtros->estado->currentText()==c.estado()) && (filtros->simulaciones->currentIndex()==0 || (filtros->simulaciones->currentIndex()==1?c.simulaciones>0:c.simulaciones==0));tarjetas[i]->setVisible(ok);if(ok)indices.append(i);}
-    std::sort(indices.begin(),indices.end(),[&](int x,int y){const auto &a=registros[x],&b=registros[y];int orden=filtros->orden->currentIndex();if(orden==2 || orden==3){if(a.ultimo.isValid()!=b.ultimo.isValid())return a.ultimo.isValid();if(a.ultimo!=b.ultimo)return orden==2?a.ultimo>b.ultimo:a.ultimo<b.ultimo;}if((orden==4 || orden==5) && a.simulaciones!=b.simulaciones)return orden==4?a.simulaciones>b.simulaciones:a.simulaciones<b.simulaciones;auto na=normalizar(a.completo()),nb=normalizar(b.completo());if(na!=nb)return orden==1?na>nb:na<nb;return a.id<b.id;});
-    const int columnas=width()<760?1:width()<1180?2:3;for(int i=0;i<indices.size();++i)rejilla->addWidget(tarjetas[indices[i]],i/columnas,i%columnas);for(int c=0;c<3;++c)rejilla->setColumnStretch(c,c<columnas?1:0);
-    contador->setText(QString("Mostrando %1 de %2 clientes").arg(indices.size()).arg(registros.size()));estado->setText(!errorConsulta.isEmpty()?errorConsulta:indices.isEmpty()?"No hay clientes que coincidan con estos filtros.":"");estado->setVisible(!estado->text().isEmpty());
+// Solo se construyen las filas de la página visible.
+void GestionClientes::pintar(){
+    lista->limpiar();const int primero=actualizarPaginacion(pie,pagina,orden.size(),filasPorPagina);
+    for(int k=primero;k<qMin(primero+filasPorPagina,int(orden.size()));++k){const auto &c=registros[orden[k]];
+        auto *ver=new QPushButton("Ver información →");ver->setObjectName("verCliente");ver->setAutoDefault(false);ver->setCursor(Qt::PointingHandCursor);ver->setProperty("clienteId",c.id);connect(ver,&QPushButton::clicked,this,[this,id=c.id]{abrirFicha(id);});
+        auto *ultimo=texto(acceso(c),"detalleFila"),*cuantas=texto(QString::number(c.simulaciones));ultimo->setWordWrap(false);cuantas->setWordWrap(false);
+        lista->agregarFila({celdaPersona(c.foto,c.nombre,c.paterno,c.completo(),c.correo),texto(c.estado().toUpper(),"badge"),ultimo,cuantas,ver});
+    }
+    contador->setText(textoContador(primero,orden.size(),registros.size(),"clientes"));lista->setVisible(cargado && !orden.isEmpty());if(!cargado)return;estado->setText(errorConsulta);estado->setVisible(!errorConsulta.isEmpty());
+    if(registros.isEmpty())vacio->setMensaje("Aún no hay clientes registrados.","Las cuentas aparecerán aquí en cuanto alguien se registre.");else vacio->setMensaje("No hay clientes que coincidan con estos filtros.","Prueba con otro nombre o correo, o pulsa Limpiar filtros.");vacio->setVisible(errorConsulta.isEmpty() && orden.isEmpty());
 }
-void GestionClientes::resizeEvent(QResizeEvent *e){QWidget::resizeEvent(e);filtrar();}
 void GestionClientes::abrirFicha(int id){
     const auto identidad=sesion;ResultadoClientes datos;
-    if(!conFolio(this,"Consultar información del cliente",[identidad,id](ServicioClientes &s,const QString &folio){return s.consultar(identidad,folio,id);},&datos))return;
+    if(!conFolio(this,Confirmacion{"Consultar ficha del cliente","Verás sus datos personales y sus simulaciones guardadas."},[identidad,id](ServicioClientes &s,const QString &folio){return s.consultar(identidad,folio,id);},&datos))return;
     const auto cliente=datos.ficha;DialogoGuardado d(this);d.setObjectName("fichaCliente");auto partes=armarDialogoPersona(d,"Ficha del cliente",820,800);auto *l=partes.contenido;
-    encabezadoPersona(l,avatarPersona(cliente.foto,80),cliente.estado().toUpper(),cliente.completo(),cliente.correo);
+    encabezadoPersona(l,avatarPersona(cliente.foto,80,cliente.nombre,cliente.paterno),cliente.estado().toUpper(),cliente.completo(),cliente.correo);
     if(cliente.suspendidoEn.isValid())l->addWidget(avisoPersona("CUENTA DESHABILITADA","Desde el "+cliente.suspendidoEn.toString("dd/MM/yyyy HH:mm")+" · Motivo: "+cliente.motivo));
-    tituloSeccion(l,"Datos personales");auto *personales=rejillaDatos(l);agregarDato(personales,10,"Correo electrónico",cliente.correo,true);agregarDato(personales,11,"Nombre(s)",cliente.nombre);agregarDato(personales,9,"Fecha de nacimiento",fechaLarga(cliente.nacimiento));agregarDato(personales,14,"Apellido paterno",cliente.paterno);agregarDato(personales,14,"Apellido materno",cliente.materno);
-    tituloSeccion(l,"Actividad");auto *actividad=rejillaDatos(l);agregarDato(actividad,13,"Último acceso",acceso(cliente));agregarDato(actividad,3,"Simulaciones guardadas",QString::number(datos.simulaciones.size()));
+    /* Ficha compacta: los datos en una sola tarjeta de pares (apellidos por separado) y las simulaciones en filas. */
+    auto *cuenta=datosCompactos(l,11,"Datos de la cuenta");agregarPar(cuenta,"Correo electrónico",cliente.correo,true);agregarPar(cuenta,"Nombre(s)",cliente.nombre);agregarPar(cuenta,"Fecha de nacimiento",fechaLarga(cliente.nacimiento));agregarPar(cuenta,"Apellido paterno",cliente.paterno);agregarPar(cuenta,"Apellido materno",cliente.materno);agregarPar(cuenta,"Último acceso",acceso(cliente));agregarPar(cuenta,"Simulaciones guardadas",QString::number(datos.simulaciones.size()));
     /* Barra fija: Deshabilitar (peligro) a la izquierda, separado de Cerrar y Editar a la derecha. */
     auto *suspender=new QPushButton("Deshabilitar cuenta");suspender->setObjectName("deshabilitarCliente");suspender->setAutoDefault(false);partes.acciones->insertWidget(0,suspender);
-    auto *cerrar=boton("Cerrar ficha",partes.acciones),*editar=boton("Editar datos",partes.acciones,"editarCliente");usarRol(editar,"principal");suspender->setEnabled(!cliente.suspendidoEn.isValid());usarRol(suspender,"peligro");bool cambio=false;
-    connect(editar,&QPushButton::clicked,&d,[&]{if(editarCliente(&d,identidad,cliente)){cambio=true;d.accept();}});
-    connect(suspender,&QPushButton::clicked,&d,[&]{DialogoGuardado motivo(&d);motivo.setWindowTitle("Deshabilitar cuenta");auto *ml=new QVBoxLayout(&motivo);ml->addWidget(texto("Selecciona el motivo para "+cliente.completo(),"section"));auto *opcion=new SelectorDesplegable;opcion->addItems({"Inactividad","Uso inapropiado"});ml->addWidget(opcion);auto *fila=filaAcciones(ml);auto *cancelar=boton("Cancelar",fila),*confirmar=boton("Continuar",fila);usarRol(confirmar,"peligro");connect(cancelar,&QPushButton::clicked,&motivo,&QDialog::reject);connect(confirmar,&QPushButton::clicked,&motivo,&QDialog::accept);if(motivo.exec()!=QDialog::Accepted)return;const auto razon=opcion->currentText();
-        if(conFolio(&d,"Deshabilitar a "+cliente.completo()+"\nMotivo: "+razon,[identidad,id,razon](ServicioClientes &s,const QString &f){return s.deshabilitar(identidad,f,id,razon);})){cambio=true;d.accept();}});
+    auto *cerrar=boton("Cerrar ficha",partes.acciones),*editar=boton("Editar datos",partes.acciones,"editarCliente");usarRol(editar,"principal");suspender->setEnabled(!cliente.suspendidoEn.isValid());usarRol(suspender,"peligro");bool cambio=false;QString avisoFinal;
+    connect(editar,&QPushButton::clicked,&d,[&]{if(editarCliente(&d,identidad,cliente)){cambio=true;avisoFinal="Datos del cliente actualizados.";d.accept();}});
+    connect(suspender,&QPushButton::clicked,&d,[&]{DialogoGuardado motivo(&d);motivo.setObjectName("motivoDeshabilitar");auto pm=armarConfirmacion(motivo,"Deshabilitar cuenta",16,"Deshabilitar cuenta",cliente.completo()+" no podrá iniciar sesión hasta que su cuenta se reactive.");auto *opcion=new SelectorDesplegable;opcion->setObjectName("motivoSuspension");opcion->addItems({"Inactividad","Uso inapropiado"});campoConEtiqueta(pm.contenido,"Motivo",opcion);pm.contenido->addWidget(texto("En el siguiente paso confirmarás con tu folio.","caption"));auto *confirmar=botonesConfirmacion(motivo,pm,"Continuar","peligro");connect(confirmar,&QPushButton::clicked,&motivo,&QDialog::accept);ajustarConfirmacion(motivo);if(motivo.exec()!=QDialog::Accepted)return;const auto razon=opcion->currentText();
+        if(conFolio(&d,Confirmacion{"Deshabilitar cuenta","El cliente no podrá usar su cuenta hasta que se reactive. Podrá enviar una apelación.",{{"Cliente",cliente.completo()},{"Motivo",razon}},16,"peligroLleno"},[identidad,id,razon](ServicioClientes &s,const QString &f){return s.deshabilitar(identidad,f,id,razon);})){cambio=true;avisoFinal="Cuenta deshabilitada.";d.accept();}});
     tituloSeccion(l,cantidadSimulaciones(datos.simulaciones.size())+(datos.simulaciones.size()==1?" guardada":" guardadas"),"Condiciones guardadas por el cliente.");
-    for(const auto &sim:datos.simulaciones){const auto &s=sim.detalle;QVBoxLayout *c=nullptr;l->addWidget(crearSeccion(8,s.nombre,QString("Monto: $%1 MXN · Tasa anual: %2 % · %3 meses").arg(MotorPrestamo::dinero(s.monto)).arg(s.tasaDiezmilesimas/10000.0,0,'f',s.tasaDiezmilesimas%100?4:2).arg(s.meses),&c));c->addWidget(texto("Intereses: $"+MotorPrestamo::dinero(s.intereses)+" · Total: $"+MotorPrestamo::dinero(s.total),"caption"));auto *fila=filaAcciones(c);auto *editar=boton("Editar condiciones",fila,"editarSimCliente"),*eliminar=boton("Eliminar simulación",fila,"eliminarSimCliente");usarRol(eliminar,"peligro");for(auto *b:{editar,eliminar})b->setProperty("simulacionId",s.id);
-        connect(editar,&QPushButton::clicked,&d,[&,sim]{if(editarSimulacion(&d,identidad,id,sim)){cambio=true;d.accept();}});
-        connect(eliminar,&QPushButton::clicked,&d,[&,sim]{if(conFolio(&d,"Eliminar la simulación «"+sim.detalle.nombre+"» de "+cliente.completo()+". Dejará de estar disponible; sus cuotas se conservarán.",[identidad,id,sim](ServicioClientes &s,const QString &f){return s.eliminarSimulacion(identidad,f,id,sim.detalle.id,sim.revision);})){cambio=true;d.accept();}});
+    ListaFilas *filas=nullptr;if(!datos.simulaciones.isEmpty()){filas=new ListaFilas({{"Simulación"},{"Total por pagar",160,false,Qt::AlignRight},{"",190,false,Qt::AlignRight}},0);l->addWidget(filas);}
+    for(const auto &sim:datos.simulaciones){const auto &s=sim.detalle;const QString condiciones=QString("$%1 MXN · %2 % anual · %3").arg(MotorPrestamo::dinero(s.monto)).arg(s.tasaDiezmilesimas/10000.0,0,'f',s.tasaDiezmilesimas%100?4:2).arg(plazoTexto(s.meses));
+        auto *acciones=new QWidget;acciones->setObjectName("accionesFila");auto *fila=new QHBoxLayout(acciones);fila->setContentsMargins(0,0,0,0);fila->setSpacing(Espacio::s);auto *editar=boton("Editar",fila,"editarSimCliente"),*eliminar=boton("Eliminar",fila,"eliminarSimCliente");usarRol(eliminar,"peligro");
+        editar->setToolTip("Editar las condiciones de «"+s.nombre+"»");eliminar->setToolTip("Eliminar la simulación «"+s.nombre+"»");for(auto *b:{editar,eliminar}){b->setProperty("simulacionId",s.id);b->setAccessibleName(b->toolTip());b->setCursor(Qt::PointingHandCursor);}
+        filas->agregarFila({celdaTextos(s.nombre,condiciones),celdaTextos("$"+MotorPrestamo::dinero(s.total),"Intereses $"+MotorPrestamo::dinero(s.intereses),Qt::AlignRight),acciones});
+        connect(editar,&QPushButton::clicked,&d,[&,sim]{if(editarSimulacion(&d,identidad,id,cliente.completo(),sim)){cambio=true;avisoFinal="Simulación actualizada.";d.accept();}});
+        connect(eliminar,&QPushButton::clicked,&d,[&,sim,eliminar]{if(conFolio(&d,Confirmacion{"Eliminar simulación","Dejará de estar disponible para el cliente. Sus cuotas se conservan en el registro de actividad.",{{"Simulación",sim.detalle.nombre},{"Cliente",cliente.completo()}},17,"peligroLleno"},[identidad,id,sim](ServicioClientes &s,const QString &f){return s.eliminarSimulacion(identidad,f,id,sim.detalle.id,sim.revision);})){cambio=true;avisoFinal="Simulación eliminada.";/* Entrega B: la fila sale suave antes de cerrar la ficha. */salidaSuave(filaDeLista(eliminar),[&d]{d.accept();});}});
     }
-    if(datos.simulaciones.isEmpty())l->addWidget(texto("Este cliente no tiene simulaciones guardadas.","muted"));l->addStretch();connect(cerrar,&QPushButton::clicked,&d,&QDialog::reject);d.exec();if(cambio){recargar();}
+    if(datos.simulaciones.isEmpty()){auto *sin=new MensajeVacio(8);sin->setObjectName("vacioSimCliente");sin->setMensaje("Este cliente no tiene simulaciones guardadas.","Cuando guarde una, aparecerá aquí con sus condiciones.");l->addWidget(sin);}l->addStretch();connect(cerrar,&QPushButton::clicked,&d,&QDialog::reject);d.exec();if(cambio){recargar();avisoBreve(this,avisoFinal);}
 }

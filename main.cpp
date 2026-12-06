@@ -6,6 +6,8 @@
 #include "VentanaAcceso.h"
 #include "Tema.h"
 #include "SelectorDesplegable.h"
+#include "ComponentesVisuales.h"
+#include "Animaciones.h"
 
 int main(int argc, char *argv[])
 {
@@ -13,6 +15,8 @@ int main(int argc, char *argv[])
     app.setApplicationName("FinancionantiMex");
     app.setStyle(new EstiloSelectores);
     app.setStyleSheet(temaOscuro());
+    activarFocoTeclado(app);
+    activarAnimaciones(app);
     ConexionBD base;
     QString error;
     const bool conectado = base.abrir(error);

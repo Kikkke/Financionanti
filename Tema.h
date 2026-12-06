@@ -19,7 +19,6 @@ inline QString temaOscuro()
         QWidget#dashboard QPushButton#quickTerm { padding: 7px 6px; font-size: 12px; }
         QWidget#dashboard QPushButton#helpLink { background: transparent; border: none; color: #ed916f; text-align: left; padding: 8px 0; }
         QWidget#dashboard QPushButton#helpLink:focus { border: 1px solid #ed916f; }
-        QTableWidget#amortizationTable::item { padding: 0 8px; }
         QLabel#muted { color: #b9ada9; }
         QLabel#metric { font-size: 25px; font-weight: 600; }
         QLineEdit, QComboBox, QSpinBox, QDoubleSpinBox { background: #1b1b20; border: 1px solid #484248; border-radius: 8px; padding: 11px; selection-background-color: #eeeeee; selection-color: #111111; }
@@ -32,7 +31,7 @@ inline QString temaOscuro()
         QPushButton#primary:hover { background: #ffab89; }
         QPushButton:disabled { background: #242124; color: #aaa0a0; border-color: #3c3432; }
         QTableWidget { background: #111116; alternate-background-color: #1b181c; border: 1px solid #302e31; border-radius: 8px; gridline-color: #352d31; selection-background-color: #633e31; selection-color: #ffffff; }
-        QHeaderView::section { background: #222124; color: #c4b9b5; padding: 10px; border: none; border-bottom: 1px solid #353033; }
+        QHeaderView::section { background: #1d1b1e; color: #b3a7a3; padding: 10px 12px; border: none; border-bottom: 1px solid #353033; font-size: 12px; font-weight: 600; }
         QLabel { background: transparent; }
         QLabel#eyebrow { color: #ed916f; font-size: 12px; font-weight: 600; letter-spacing: 2px; }
         QFrame#sidebar QPushButton { text-align: left; background: transparent; border: 1px solid transparent; padding: 12px; }
@@ -45,7 +44,6 @@ inline QString temaOscuro()
         QWidget#comparisonContent { background: transparent; }
         QLabel#comparisonNotice, QLabel#estadoComparador { background: #27201e; color: #d4afa0; border: 1px solid #49362e; border-radius: 8px; padding: 12px; }
         QWidget#comparisonContent QComboBox QLineEdit { background: transparent; border: none; padding: 0; }
-        QWidget#comparisonContent QTableWidget::item { padding: 0 10px; }
         QPushButton#topicCard { background: rgba(23,23,25,245); border: 1px solid #484248; border-radius: 16px; text-align: left; }
         QPushButton#topicCard:hover { background: #242022; border-color: #ed916f; }
         QPushButton#topicCard:focus { border: 2px solid #ed916f; }
@@ -59,7 +57,7 @@ inline QString temaOscuro()
         QFrame#topbar { background: #141416; border-bottom: 1px solid #2b292a; }
         QLabel#section, QLabel#resultadoComparador0, QLabel#resultadoComparador1, QLabel#resultadoComparador2, QLabel#resultadoComparador3 { font-size: 17px; font-weight: 600; }
         QLabel#caption { font-size: 12px; color: #a89f9c; }
-        QLabel#badge { font-size: 11px; color: #d4afa0; background: #27201e; border: 1px solid #49362e; border-radius: 6px; padding: 5px 8px; }
+        QLabel#badge { font-size: 11px; font-weight: 600; color: #d4afa0; background: #27201e; border: 1px solid #49362e; border-radius: 11px; padding: 4px 10px; }
         QLabel#metricAccent { font-size: 29px; font-weight: 600; color: #ed916f; }
         QFrame#card QPushButton#primary:disabled { background: #402c24; color: #d2a28e; border-color: #634535; }
         QWidget#dashboard QLineEdit, QWidget#dashboard QComboBox,
@@ -148,6 +146,17 @@ inline QString temaOscuro()
         QFrame#infoTile, QFrame#panelCuenta { background: #1c1819; border: 1px solid #382d2b; border-radius: 12px; }
         QFrame#infoTile QLabel, QFrame#panelCuenta QLabel { background: transparent; border: none; }
         QLabel#infoValue { font-size: 15px; font-weight: 600; color: #f2ece9; }
+        QPushButton[rol="peligroLleno"] { background: #b8533d; color: #fff4ef; border-color: #b8533d; }
+        QPushButton[rol="peligroLleno"]:hover { background: #cf6249; border-color: #cf6249; }
+        QPushButton[rol="peligroLleno"]:focus { border: 2px solid #ffc1ab; }
+        QPushButton[rol="peligroLleno"]:disabled { background: #3a2622; color: #c79a8c; border-color: #553229; }
+        QLabel#valorResumen { font-size: 14px; font-weight: 600; color: #f2ece9; }
+        QLabel#valorCambiado { font-size: 14px; font-weight: 600; color: #ed916f; }
+        QLabel#encabezadoResumen { font-size: 11px; font-weight: 600; color: #a89f9c; letter-spacing: 1px; }
+        QFrame#lineaResumen { background: #2e2b2b; border: none; max-height: 1px; min-height: 1px; }
+        QLabel#unidadCampo { background: transparent; color: #a89f9c; font-size: 13px; }
+        QPushButton#plazoRapido { padding: 7px 14px; font-size: 12px; border-radius: 15px; }
+        QLineEdit#folioEntregado { font-size: 20px; font-weight: 600; letter-spacing: 3px; color: #ed916f; padding: 14px; }
         QFrame#acentoGuia { background: #ed916f; border: none; border-radius: 2px; }
         QFrame#bloqueGuia { background: rgba(23,23,25,245); border: 1px solid #3a3034; border-radius: 14px; }
         QFrame#bloqueAviso { background: #261c18; border: 1px solid #7a4b35; border-radius: 14px; }
@@ -164,5 +173,57 @@ inline QString temaOscuro()
         QPushButton#navTema QLabel, QPushButton#fuenteCard QLabel { background: transparent; border: none; }
         QPushButton#indiceTema { background: transparent; border: none; border-left: 2px solid #3a3034; border-radius: 0; text-align: left; padding: 7px 12px; color: #cfc4c0; font-weight: 500; }
         QPushButton#indiceTema:hover, QPushButton#indiceTema:focus { color: #ffb293; border-left: 2px solid #ed916f; background: #221d1e; }
+
+        /* Fase 1 — piezas comunes. Estados semánticos en tonos apagados que conviven con el cobre. */
+        QLabel#badge[tono="exito"] { color: #8fdcab; background: #15261c; border-color: #2d5a3f; }
+        QLabel#badge[tono="aviso"] { color: #f0c97c; background: #2a2214; border-color: #6a5427; }
+        QLabel#badge[tono="peligro"] { color: #ff9d8c; background: #2c1614; border-color: #763a30; }
+        QLabel#badge[tono="acento"] { color: #17100e; background: #ed916f; border-color: #ed916f; }
+        QFrame#avisoBreve { background: #1f1b1d; border: 1px solid #4a3a35; border-radius: 12px; }
+        QFrame#avisoBreve[tono="exito"] { border-color: #2d5a3f; }
+        QFrame#avisoBreve[tono="peligro"] { border-color: #763a30; }
+        QFrame#avisoBreve QLabel { background: transparent; border: none; }
+        QLabel#textoAviso { font-size: 14px; font-weight: 600; color: #f4f4f5; }
+        QFrame#avisoBreve QLabel#marcaAviso { background: #2d5a3f; color: #e6fff0; border-radius: 13px; font-size: 14px; font-weight: 700; }
+        QFrame#avisoBreve[tono="peligro"] QLabel#marcaAviso { background: #763a30; color: #fff0ec; }
+        QLabel[vacio="true"] { background: rgba(20,18,21,235); border: 1px dashed #4a3c3a; border-radius: 16px; color: #c9bdb9; font-size: 14px; }
+        /* Tablas: mismo relleno en celdas y encabezados; la selección conserva el cobre. */
+        QTableWidget { outline: 0; }
+        QTableWidget:focus { border-color: #6e5148; }
+        QTableWidget::item { padding: 0 12px; border: none; }
+        QTableWidget::item:selected { background: #4a2e25; color: #ffffff; }
+        /* Foco visible solo al navegar con teclado (FocoTeclado en ComponentesVisuales.h), también donde el estilo base quita el borde. */
+        QPushButton[focoTeclado="true"] { border: 1px solid #ffc7b0; outline: none; }
+        QFrame#sidebar QPushButton[focoTeclado="true"] { border: 1px solid #ffc7b0; }
+        QFrame#authCard QPushButton[focoTeclado="true"] { border: 1px solid #ffc7b0; }
+        QFrame#authCard QPushButton#link[focoTeclado="true"] { border: 1px solid #ed916f; border-radius: 6px; }
+        QCheckBox[focoTeclado="true"] { color: #ffc7b0; outline: none; }
+
+        /* Fase 2 — estructura de los paneles (EstructuraPanel.h). */
+        /* Barra lateral: la franja cobre del apartado activo la dibuja IndicadorNavegacion (EstructuraPanel.h), que se desliza entre botones. */
+        QFrame#sidebar QPushButton { padding: 10px 12px; }
+        QLabel#esloganLateral { font-size: 11px; color: #8f8480; }
+        QFrame#bloqueUsuario { background: transparent; border: none; border-top: 1px solid #2c2729; }
+        QLabel#usuarioLateral { font-size: 14px; font-weight: 600; color: #f4f4f5; }
+        QLabel#rolLateral { font-size: 12px; color: #9d918d; }
+        /* Listas en filas: el mismo aspecto que las tablas, con widgets dentro de cada celda. */
+        QFrame#listaFilas { background: #111116; border: 1px solid #302e31; border-radius: 8px; }
+        QFrame#cabeceraLista { background: #1d1b1e; border: none; border-bottom: 1px solid #353033; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        QLabel#encabezadoLista { background: transparent; color: #b3a7a3; font-size: 12px; font-weight: 600; }
+        QFrame#filaLista { background: transparent; border: none; border-bottom: 1px solid #262224; }
+        QFrame#filaLista:hover { background: #1d1a1c; }
+        QWidget#celdaLista, QWidget#paginacionLista, QWidget#personaFila, QWidget#accionesFila { background: transparent; }
+        QFrame#filaLista QPushButton { padding: 7px 12px; }
+        QWidget#textosFila, QWidget#parDato, QFrame#panelCuenta QWidget#rejillaAdaptable { background: transparent; }
+
+        /* Entrega A — pulido global y animaciones (Animaciones.h). */
+        /* Texto secundario un poco más grande y claro: se lee mejor al 100 %. */
+        QLabel#caption { font-size: 13px; color: #b8adaa; }
+        /* Botón ocupado: espacio a la izquierda para el círculo que gira. */
+        QPushButton[ocupado="true"] { padding-left: 38px; }
+        /* Widgets dibujados a mano: sin el fondo general de QWidget detrás. */
+        QWidget#barraFantasma, QWidget#indicadorNavegacion, QWidget#giroOcupado, QWidget#veloResalte { background: transparent; }
+        QLabel#nombreFila { font-size: 14px; font-weight: 600; color: #f4f4f5; background: transparent; }
+        QLabel#detalleFila { font-size: 13px; color: #b8adaa; background: transparent; }
     )");
 }

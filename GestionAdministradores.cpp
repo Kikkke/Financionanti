@@ -1,21 +1,23 @@
 #include "Presentacion.h"
+#include "ComponentesVisuales.h"
 #include "GestionAdministradores.h"
 #include "TareaAcceso.h"
 #include "FondoAcceso.h"
 #include "FotoPerfil.h"
 #include "FichaPersona.h"
+#include "DialogoConfirmacion.h"
 #include "CampoContrasena.h"
 #include "CampoNacimiento.h"
-#include <QInputDialog>
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QTimer>
 #include <QRegularExpressionValidator>
 #include <QResizeEvent>
 #include <QApplication>
+#include <algorithm>
 
 namespace {
-QLabel *texto(const QString &s,const char *tipo=""){auto *l=new QLabel(s);l->setTextFormat(Qt::PlainText);l->setWordWrap(qstrcmp(tipo,"badge")!=0);l->setObjectName(tipo);return l;}
+QLabel *texto(const QString &s,const char *tipo=""){auto *l=new QLabel(s);l->setTextFormat(Qt::PlainText);l->setWordWrap(qstrcmp(tipo,"badge")!=0);l->setObjectName(tipo);if(qstrcmp(tipo,"badge")==0)l->setProperty("tono",tonoParaEstado(s));return l;}
 QPushButton *boton(const QString &s,QBoxLayout *l,const char *nombre=""){auto *b=new QPushButton(s);b->setObjectName(nombre);b->setAutoDefault(false);l->addWidget(b);return b;}
 QString normalizar(const QString &s){QString r;for(auto c:s.normalized(QString::NormalizationForm_D).toCaseFolded())if(c.category()!=QChar::Mark_NonSpacing && c.category()!=QChar::Mark_SpacingCombining)r+=c;return r.trimmed();}
 using Trabajo=std::function<ResultadoAdministradores(ServicioAdministradores &)>;
@@ -24,18 +26,22 @@ void ejecutar(QWidget *w,Trabajo operacion,std::function<void(ResultadoAdministr
     QObject::connect(t,&QFutureWatcher<ResultadoAdministradores>::finished,w,[=]{auto r=t->result();t->deleteLater();w->setEnabled(true);fin(r);});
     t->setFuture(QtConcurrent::run([operacion]{ConexionBD c;QString error;if(!c.abrir(error)){ResultadoAdministradores r;r.error=error;return r;}ServicioAdministradores servicio(c.base());return operacion(servicio);}));
 }
-bool autorizar(QWidget *padre,const QString &titulo,std::function<ResultadoAdministradores(ServicioAdministradores &,const QString &)> operacion,ResultadoAdministradores *salida=nullptr,bool tercero=false){
-    DialogoGuardado d(padre);d.setObjectName("autorizacionAdmin");d.setWindowTitle("Confirmación administrativa");d.setMinimumWidth(440);auto *l=new QVBoxLayout(&d);l->addWidget(texto(titulo,"section"));l->addWidget(texto(tercero?"Otro administrador vigente debe introducir su folio para autorizar que veas el tuyo.":"Introduce el folio del administrador de tu sesión para confirmar.","muted"));
-    auto *campo=new QLineEdit;campo->setObjectName("folioGestionAdmin");campo->setMaxLength(13);agregarVisibilidad(campo);l->addWidget(campo);auto *error=texto("","errorAutorizacionAdmin");l->addWidget(error);auto *fila=filaAcciones(l);auto *cancelar=boton("Cancelar",fila),*aceptar=boton("Confirmar",fila);cancelar->setDefault(false);usarRol(aceptar,"principal");
-    confirmarConEnter(campo,aceptar);QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);QObject::connect(aceptar,&QPushButton::clicked,&d,[&]{const auto codigo=campo->text().trimmed().toUpper();if(codigo.isEmpty()){error->setText("Ingresa el folio para continuar.");return;}error->setText("Verificando y procesando…");ejecutar(&d,[codigo,operacion](ServicioAdministradores &s){return operacion(s,codigo);},[&](ResultadoAdministradores r){if(!r.correcto()){error->setText(r.error);return;}if(salida)*salida=r;d.accept();});});return d.exec()==QDialog::Accepted;
+// Toda operación administrativa muestra qué hará y pide el folio en el mismo diálogo compacto.
+bool autorizar(QWidget *padre,const Confirmacion &c,std::function<ResultadoAdministradores(ServicioAdministradores &,const QString &)> operacion,ResultadoAdministradores *salida=nullptr,bool tercero=false){
+    DialogoGuardado d(padre);d.setObjectName("autorizacionAdmin");auto partes=armarConfirmacion(d,"Confirmación administrativa",c.icono,c.titulo,c.explicacion);if(!c.resumen.isEmpty())resumenConfirmacion(partes.contenido,c.resumen);
+    auto *campo=campoFolio(partes.contenido,"folioGestionAdmin",tercero?"Folio de otro administrador":"Folio administrativo");if(tercero)campo->setPlaceholderText("Folio del administrador que autoriza");auto *error=mensajeDialogo(partes,"errorAutorizacionAdmin");auto *aceptar=botonesConfirmacion(d,partes,"Confirmar",c.rol);
+    confirmarConEnter(campo,aceptar);QObject::connect(aceptar,&QPushButton::clicked,&d,[&]{const auto codigo=campo->text().trimmed().toUpper();if(codigo.isEmpty()){error->setText("Ingresa el folio para continuar.");sacudir(campo);return;}error->setText("Verificando y procesando…");ejecutar(&d,[codigo,operacion](ServicioAdministradores &s){return operacion(s,codigo);},[&](ResultadoAdministradores r){if(!r.correcto()){error->setText(r.error);sacudir(campo);return;}if(salida)*salida=r;d.accept();});});ajustarConfirmacion(d);return d.exec()==QDialog::Accepted;
 }
+// Entrega del folio: grande, seleccionable y con la indicación de guardarlo en privado.
 void mostrarFolio(QWidget *padre,const QString &folio,bool alta){
-    QDialog d(padre);d.setObjectName("entregaFolio");d.setWindowTitle(alta?"Administrador creado":"Tu folio administrativo");auto *l=new QVBoxLayout(&d);l->addWidget(texto(alta?"La cuenta se guardó correctamente.":"Revelación autorizada.","section"));auto *valor=new QLineEdit(folio);valor->setObjectName("folioEntregado");valor->setReadOnly(true);l->addWidget(valor);l->addWidget(texto(alta?"Entrega este folio al titular junto con el correo y la contraseña que estableciste. Puede seleccionarse y copiarse; no aparecerá en el directorio.":"Este es únicamente el folio de tu cuenta. Consérvalo en un lugar privado.","muted"));QObject::connect(boton("Cerrar",filaAcciones(l)),&QPushButton::clicked,&d,&QDialog::accept);d.exec();
+    DialogoGuardado d(padre);d.setObjectName("entregaFolio");auto partes=armarConfirmacion(d,alta?"Administrador creado":"Tu folio administrativo",15,alta?"La cuenta se guardó correctamente":"Este es tu folio",alta?"Entrega este folio al titular junto con el correo y la contraseña que estableciste.":"Es únicamente el folio de tu cuenta. Consérvalo en un lugar privado.");
+    auto *valor=new QLineEdit(folio);valor->setObjectName("folioEntregado");valor->setReadOnly(true);valor->setAlignment(Qt::AlignCenter);partes.contenido->addWidget(valor);partes.contenido->addWidget(texto(alta?"Puede seleccionarse y copiarse. No aparecerá en el directorio de administradores.":"Puede seleccionarse y copiarse. No lo compartas con nadie.","caption"));
+    auto *cerrar=boton("Cerrar",partes.acciones);usarRol(cerrar,"principal");QObject::connect(cerrar,&QPushButton::clicked,&d,&QDialog::accept);ajustarConfirmacion(d);d.exec();
 }
 bool editar(QWidget *padre,const Sesion &sesion,const AdministradorGestion &a,ResultadoAdministradores &salida){
     const bool alta=a.id==0;DialogoGuardado d(padre);d.setObjectName("editorAdmin");auto partes=armarDialogoPersona(d,alta?"Nuevo administrador":"Editar administrador",640,780);auto *l=partes.contenido;
     if(alta)l->addWidget(texto("Mismos permisos que el resto del equipo. El folio se genera una sola vez al guardar. Nombres: mínimo tres letras normalizables a A–Z.","muted"));
-    else encabezadoPersona(l,avatarPersona(a.foto,56),"EDITANDO",a.completo(),"El folio y la foto no se modifican desde este formulario.");
+    else encabezadoPersona(l,avatarPersona(a.foto,56,a.nombre,a.paterno),"EDITANDO",a.completo(),"El folio y la foto no se modifican desde este formulario.");
     auto *n=new QLineEdit(a.nombre),*p=new QLineEdit(a.paterno),*m=new QLineEdit(a.materno),*c=new QLineEdit(a.correo);n->setObjectName("nombreAdmin");p->setObjectName("paternoAdmin");m->setObjectName("maternoAdmin");c->setObjectName("correoAdmin");for(auto *e:{n,p,m}){e->setMaxLength(40);e->setValidator(new QRegularExpressionValidator(QRegularExpression("[\\p{L}\\p{M} ]*"),e));}c->setMaxLength(254);
     auto *fecha=crearCampoNacimiento();fecha->setObjectName("nacimientoAdmin");if(a.nacimiento.isValid())fecha->setDate(a.nacimiento);auto *clave=new QLineEdit,*repetir=new QLineEdit;clave->setObjectName("claveAdmin");repetir->setObjectName("confirmacionAdmin");for(auto *e:{clave,repetir}){agregarVisibilidad(e);e->setMaxLength(15);}
     /* Dos secciones: datos personales y contraseña; el aviso de "vacía la conserva" aparece una sola vez. */
@@ -44,36 +50,60 @@ bool editar(QWidget *padre,const Sesion &sesion,const AdministradorGestion &a,Re
     cajaClave->addWidget(texto("8–15 caracteres, con mayúscula, minúscula, número y carácter especial.","caption"));l->addStretch();
     auto *error=mensajeDialogo(partes,"errorEditorAdmin");auto *cancelar=boton("Cancelar",partes.acciones),*guardar=boton("Guardar cambios",partes.acciones,"guardarAdmin");usarRol(guardar,"principal");
     QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);QObject::connect(guardar,&QPushButton::clicked,&d,[&]{DatosRegistro datos{n->text(),p->text(),m->text(),c->text(),clave->text(),repetir->text(),fecha->date()};QString fallo=ServicioAdministradores::validarDatos(datos,alta);if(!fallo.isEmpty()){error->setText(fallo);return;}
-        if(autorizar(&d,(alta?"Crear administrador: ":"Guardar cambios de ")+n->text().trimmed(),[sesion,a,datos,alta](ServicioAdministradores &s,const QString &folio){return alta?s.crear(sesion,folio,datos):s.editar(sesion,folio,a.id,a.revision,datos);},&salida))d.accept();});return d.exec()==QDialog::Accepted;
+        if(autorizar(&d,Confirmacion{alta?"Crear administrador":"Guardar cambios del administrador",alta?"Se creará la cuenta y se generará su folio administrativo.":"Los datos se actualizarán al confirmar.",FilasResumen{{"Administrador",(n->text().simplified()+" "+p->text().simplified()+" "+m->text().simplified()).simplified()},{"Correo electrónico",c->text().trimmed()}},alta?11:18},[sesion,a,datos,alta](ServicioAdministradores &s,const QString &folio){return alta?s.crear(sesion,folio,datos):s.editar(sesion,folio,a.id,a.revision,datos);},&salida))d.accept();});return d.exec()==QDialog::Accepted;
 }
 }
 GestionAdministradores::GestionAdministradores(const Sesion &s,QWidget *padre):QWidget(padre),sesion(s){
-    auto *l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);l->setSpacing(16);auto *barra=new QHBoxLayout;l->addLayout(barra);buscar=new QLineEdit;buscar->setObjectName("buscarAdmins");buscar->setPlaceholderText("Buscar administrador por nombre o correo…");buscar->setClearButtonEnabled(true);barra->addWidget(buscar,1);actualizar=boton("Actualizar",barra,"actualizarAdmins");usarIconoActualizar(actualizar);agregar=boton("+ Agregar administrador",barra,"agregarAdmin");
-    contador=texto("","contadorAdmins");estado=texto("","estadoAdmins");l->addWidget(contador);l->addWidget(estado);rejilla=new QGridLayout;rejilla->setSpacing(16);l->addLayout(rejilla);l->addStretch();
+    auto *l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);l->setSpacing(16);
+    /* Encabezado propio (el panel no dibuja otro aquí) para que la acción principal quede junto al título. */
+    auto *principal=encabezadoPagina(l,"ADMINISTRADORES","Administradores","Equipo de administración · Mismos permisos para todas las cuentas.",12);
+    agregar=boton("+ Agregar administrador",principal,"agregarAdmin");usarRol(agregar,"principal");agregar->setCursor(Qt::PointingHandCursor);
+    auto *barra=new QHBoxLayout;l->addLayout(barra);buscar=new QLineEdit;buscar->setObjectName("buscarAdmins");buscar->setPlaceholderText("Buscar administrador por nombre o correo…");buscar->setClearButtonEnabled(true);barra->addWidget(buscar,1);actualizar=boton("Actualizar",barra,"actualizarAdmins");usarIconoActualizar(actualizar);
+    contador=texto("","contadorAdmins");estado=texto("","estadoAdmins");l->addWidget(contador);l->addWidget(estado);vacio=new MensajeVacio(19);vacio->setObjectName("vacioAdmins");vacio->setMensaje("No hay administradores que coincidan con la búsqueda.","Prueba con otro nombre o correo.");vacio->hide();l->addWidget(vacio);
+    /* Lista en filas, 25 por página. El rol se oculta en ventanas angostas; tu fila se reconoce por «Revelar mi folio». */
+    lista=new ListaFilas({{"Administrador"},{"Rol",150,true},{"",310,false,Qt::AlignRight}});lista->hide();l->addWidget(lista);pie=paginacion(l,"Admins");pie.fila->hide();
+    avisoFolio=texto("Ver, editar y eliminar se confirman con el folio de tu sesión.","caption");avisoFolio->hide();l->addWidget(avisoFolio);l->addStretch();
+    connect(pie.anterior,&QPushButton::clicked,this,[this]{--pagina;pintar();desplazarHasta(contador);});connect(pie.siguiente,&QPushButton::clicked,this,[this]{++pagina;pintar();desplazarHasta(contador);});
     connect(actualizar,&QPushButton::clicked,this,&GestionAdministradores::recargar);connect(agregar,&QPushButton::clicked,this,&GestionAdministradores::alta);connect(buscar,&QLineEdit::textChanged,this,[this]{filtrar();});QTimer::singleShot(0,this,&GestionAdministradores::recargar);
 }
 void GestionAdministradores::actualizarSesion(const AdministradorGestion &a){if(a.id!=sesion.usuarioId)return;sesion.nombre=a.nombre;sesion.paterno=a.paterno;sesion.materno=a.materno;sesion.correo=a.correo;sesion.nacimiento=a.nacimiento;sesion.fotoRuta=a.foto;emit perfilSesionActualizado(sesion);}
-void GestionAdministradores::recargar(){if(!isEnabled())return;estado->show();estado->setText("Consultando administradores…");auto identidad=sesion;ejecutar(this,[identidad](ServicioAdministradores &s){return s.listar(identidad);},[this](ResultadoAdministradores r){registros=r.registros;errorConsulta=r.error;agregar->setEnabled(r.correcto());for(const auto &a:registros)actualizarSesion(a);mostrar();});}
-void GestionAdministradores::mostrar(){
-    for(auto *t:tarjetas){rejilla->removeWidget(t);t->deleteLater();}tarjetas.clear();
-    for(const auto &a:registros){auto *f=new QFrame(this);f->setObjectName("card");f->setProperty("adminId",a.id);auto *l=new QVBoxLayout(f);l->setContentsMargins(20,20,20,20);l->setSpacing(12);auto *fila=new QHBoxLayout;auto *avatar=new AvatarCliente;avatar->setFixedSize(56,56);avatar->setFoto(QPixmap(a.foto));fila->addWidget(avatar);fila->addStretch();fila->addWidget(texto(a.id==sesion.usuarioId?"TU SESIÓN":"ADMINISTRADOR","badge"),0,Qt::AlignTop);l->addLayout(fila);l->addWidget(texto(a.completo(),"section"));l->addWidget(texto(a.correo,"muted"));l->addWidget(texto("Consulta protegida por el folio de tu sesión.","caption"));auto *acciones=filaAcciones(l);auto *ver=boton("Ver información →",acciones,"verAdmin"),*quitar=boton("Eliminar",acciones,"eliminarAdmin");usarRol(quitar,"peligro");for(auto *b:{ver,quitar})b->setProperty("adminId",a.id);quitar->setEnabled(a.id!=sesion.usuarioId && registros.size()>1);
-        connect(ver,&QPushButton::clicked,this,[this,id=a.id]{ficha(id);});connect(quitar,&QPushButton::clicked,this,[this,a]{eliminar(a.id,a.completo());});
-        if(a.id==sesion.usuarioId){auto *revelar=boton("Revelar mi folio",l,"revelarMiFolio");l->setAlignment(revelar,Qt::AlignRight);revelar->setEnabled(registros.size()>1);revelar->setToolTip("Requiere la autorización de otro administrador vigente.");connect(revelar,&QPushButton::clicked,this,&GestionAdministradores::revelar);}tarjetas.append(f);
-    }filtrar();
+void GestionAdministradores::recargar(){if(!isEnabled())return;estado->setText("Consultando administradores…");estado->setVisible(cargado);/* Primera carga: filas «fantasma» mientras responde la base de datos. */if(!cargado){vacio->hide();pie.fila->hide();lista->mostrarCarga();lista->show();}auto identidad=sesion;ejecutar(this,[identidad](ServicioAdministradores &s){return s.listar(identidad);},[this](ResultadoAdministradores r){registros=r.registros;errorConsulta=r.error;cargado=true;agregar->setEnabled(r.correcto());for(const auto &a:registros)actualizarSesion(a);mostrar();});}
+void GestionAdministradores::mostrar(){ordenar();/* Recién creado: se abre la página donde quedó. */if(porResaltar){for(int k=0;k<orden.size();++k)if(registros[orden[k]].id==porResaltar){pagina=k/filasPorPagina;break;}}pintar();}
+void GestionAdministradores::filtrar(){pagina=0;ordenar();pintar();}
+// Coincidencias con la búsqueda, en el orden del servicio, con tu propia cuenta al inicio.
+void GestionAdministradores::ordenar(){
+    orden.clear();for(int i=0;i<registros.size();++i)if(normalizar(registros[i].completo()+" "+registros[i].correo).contains(normalizar(buscar->text())))orden.append(i);
+    std::stable_sort(orden.begin(),orden.end(),[this](int x,int y){return (registros[x].id==sesion.usuarioId)>(registros[y].id==sesion.usuarioId);});
 }
-void GestionAdministradores::filtrar(){int visibles=0;int columnas=width()<760?1:width()<1180?2:3;for(int i=0;i<registros.size();++i){rejilla->removeWidget(tarjetas[i]);bool ok=normalizar(registros[i].completo()+" "+registros[i].correo).contains(normalizar(buscar->text()));tarjetas[i]->setVisible(ok);if(ok){rejilla->addWidget(tarjetas[i],visibles/columnas,visibles%columnas);++visibles;}}for(int i=0;i<3;++i)rejilla->setColumnStretch(i,i<columnas?1:0);contador->setText(QString("Mostrando %1 de %2 administradores").arg(visibles).arg(registros.size()));estado->setText(!errorConsulta.isEmpty()?errorConsulta:!visibles?"No hay administradores que coincidan con la búsqueda.":registros.size()==1?"Solo queda un administrador vigente. Conserva tu folio: revelarlo requiere otro administrador.":"");estado->setVisible(!estado->text().isEmpty());}
-void GestionAdministradores::resizeEvent(QResizeEvent *e){QWidget::resizeEvent(e);filtrar();}
-void GestionAdministradores::alta(){ResultadoAdministradores r;if(editar(this,sesion,{},r)){mostrarFolio(this,r.folioEntregado,true);recargar();}}
-void GestionAdministradores::eliminar(int id,const QString &nombre){auto identidad=sesion;if(autorizar(this,"Eliminar a "+nombre+". Perderá el acceso administrativo; su actividad se conservará.",[identidad,id](ServicioAdministradores &s,const QString &folio){return s.eliminar(identidad,folio,id);}))recargar();}
-void GestionAdministradores::revelar(){auto identidad=sesion;ResultadoAdministradores r;if(autorizar(this,"Revelar únicamente mi folio",[identidad](ServicioAdministradores &s,const QString &folio){return s.revelarPropio(identidad,folio);},&r,true))mostrarFolio(this,r.folioEntregado,false);}
+// Solo se construyen las filas de la página visible.
+void GestionAdministradores::pintar(){
+    lista->limpiar();const int primero=actualizarPaginacion(pie,pagina,orden.size(),filasPorPagina);
+    for(int k=primero;k<qMin(primero+filasPorPagina,int(orden.size()));++k){const auto a=registros[orden[k]];const bool propio=a.id==sesion.usuarioId;
+        auto *acciones=new QWidget;acciones->setObjectName("accionesFila");auto *h=new QHBoxLayout(acciones);h->setContentsMargins(0,0,0,0);h->setSpacing(Espacio::s);
+        auto *ver=boton("Ver información →",h,"verAdmin");ver->setProperty("adminId",a.id);ver->setCursor(Qt::PointingHandCursor);connect(ver,&QPushButton::clicked,this,[this,id=a.id]{ficha(id);});
+        if(propio){auto *revelar=boton("Revelar mi folio",h,"revelarMiFolio");revelar->setEnabled(registros.size()>1);revelar->setToolTip("Requiere la autorización de otro administrador vigente.");revelar->setCursor(Qt::PointingHandCursor);connect(revelar,&QPushButton::clicked,this,&GestionAdministradores::revelar);}
+        else{auto *quitar=boton("Eliminar",h,"eliminarAdmin");usarRol(quitar,"peligro");quitar->setProperty("adminId",a.id);quitar->setCursor(Qt::PointingHandCursor);quitar->setEnabled(registros.size()>1);connect(quitar,&QPushButton::clicked,this,[this,a]{eliminar(a.id,a.completo());});}
+        lista->agregarFila({celdaPersona(a.foto,a.nombre,a.paterno,a.completo(),a.correo),texto(propio?"TU SESIÓN":"ADMINISTRADOR","badge"),acciones});
+    }
+    const bool conFilas=cargado && !orden.isEmpty();contador->setText(textoContador(primero,orden.size(),registros.size(),"administradores"));lista->setVisible(conFilas);avisoFolio->setVisible(conFilas);if(!cargado)return;
+    vacio->setVisible(errorConsulta.isEmpty() && orden.isEmpty());estado->setText(!errorConsulta.isEmpty()?errorConsulta:orden.isEmpty()?QString():registros.size()==1?"Solo queda un administrador vigente. Conserva tu folio: revelarlo requiere otro administrador.":"");estado->setVisible(!estado->text().isEmpty());
+    // Entrega B: el administrador recién creado se resalta (y se lleva a la vista) cuando ya está dibujado.
+    if(porResaltar && cargado){const int id=porResaltar;porResaltar=0;QTimer::singleShot(0,this,[this,id]{for(auto *b:findChildren<QPushButton*>("verAdmin"))if(b->property("adminId").toInt()==id){if(auto *f=filaDeLista(b)){desplazarHasta(f);resaltar(f);}return;}});}
+}
+void GestionAdministradores::alta(){ResultadoAdministradores r;if(editar(this,sesion,{},r)){mostrarFolio(this,r.folioEntregado,true);porResaltar=r.ficha.id;recargar();}}
+void GestionAdministradores::eliminar(int id,const QString &nombre){auto identidad=sesion;if(autorizar(this,Confirmacion{"Eliminar administrador","Perderá el acceso administrativo. Su actividad se conserva en el registro.",{{"Administrador",nombre}},17,"peligroLleno"},[identidad,id](ServicioAdministradores &s,const QString &folio){return s.eliminar(identidad,folio,id);})){
+    // Entrega B: la fila se desvanece y se cierra antes de recargar la lista.
+    QWidget *fila=nullptr;for(auto *b:findChildren<QPushButton*>("eliminarAdmin"))if(b->property("adminId").toInt()==id)fila=filaDeLista(b);
+    avisoBreve(this,"Administrador eliminado.");salidaSuave(fila,[this]{recargar();});}}
+void GestionAdministradores::revelar(){auto identidad=sesion;ResultadoAdministradores r;if(autorizar(this,Confirmacion{"Revelar mi folio","Otro administrador vigente debe introducir su folio para autorizar que veas el tuyo.",{},15},[identidad](ServicioAdministradores &s,const QString &folio){return s.revelarPropio(identidad,folio);},&r,true))mostrarFolio(this,r.folioEntregado,false);}
 void GestionAdministradores::ficha(int id){
-    auto identidad=sesion;ResultadoAdministradores r;if(!autorizar(this,"Consultar información del administrador",[identidad,id](ServicioAdministradores &s,const QString &folio){return s.consultar(identidad,folio,id);},&r))return;auto a=r.ficha;actualizarSesion(a);
+    auto identidad=sesion;ResultadoAdministradores r;if(!autorizar(this,Confirmacion{"Consultar ficha del administrador","Verás sus datos personales y de seguridad."},[identidad,id](ServicioAdministradores &s,const QString &folio){return s.consultar(identidad,folio,id);},&r))return;auto a=r.ficha;actualizarSesion(a);
     DialogoGuardado d(this);d.setObjectName("fichaAdmin");auto partes=armarDialogoPersona(d,"Información del administrador",680,780);auto *l=partes.contenido;
-    auto *avatar=avatarPersona(a.foto,80);QPixmap foto(a.foto);QWidget *imagen=avatar;
-    if(id==sesion.usuarioId){auto *camara=botonFoto();camara->setObjectName("fotoAdminPropia");usarRol(camara,"principal");imagen=avatarEditable(avatar,camara);connect(camara,&QPushButton::clicked,&d,[&]{if(editarFoto(&d,foto,[]{return true;},&sesion,[&]{bool ok=false;const QString f=QInputDialog::getText(QApplication::activeModalWidget(),"Autorizar foto","Ingresa el folio de tu sesión",QLineEdit::Password,{},&ok);return ok?f.trimmed():QString();})){avatar->setFoto(foto);emit perfilSesionActualizado(sesion);}});}
+    auto *avatar=avatarPersona(a.foto,80,a.nombre,a.paterno);QPixmap foto(a.foto);QWidget *imagen=avatar;
+    if(id==sesion.usuarioId){auto *camara=botonFoto();camara->setObjectName("fotoAdminPropia");usarRol(camara,"principal");imagen=avatarEditable(avatar,camara);connect(camara,&QPushButton::clicked,&d,[&]{if(editarFoto(&d,foto,[]{return true;},&sesion,[]{return pedirFolio(QApplication::activeModalWidget(),"Cambiar foto de perfil","Confirma con tu folio para guardar la nueva foto.");})){avatar->cambiarFoto(foto);emit perfilSesionActualizado(sesion);avisoBreve(&d,"Foto de perfil actualizada.");}});}
     encabezadoPersona(l,imagen,id==sesion.usuarioId?"TU SESIÓN":"ADMINISTRADOR",a.completo(),a.correo);
     tituloSeccion(l,"Datos personales");auto *datos=rejillaDatos(l);agregarDato(datos,10,"Correo electrónico",a.correo,true);agregarDato(datos,11,"Nombre(s)",a.nombre);agregarDato(datos,9,"Fecha de nacimiento",fechaLarga(a.nacimiento));agregarDato(datos,14,"Apellido paterno",a.paterno);agregarDato(datos,14,"Apellido materno",a.materno);
     tituloSeccion(l,"Seguridad","La contraseña y el folio nunca se muestran en la ficha.");auto *seguridad=rejillaDatos(l);agregarDato(seguridad,12,"Contraseña","Protegida");agregarDato(seguridad,15,"Folio","Reservado");l->addStretch();
     auto *cerrar=boton("Cerrar ficha",partes.acciones),*editarDatos=boton("Editar datos",partes.acciones,"editarAdmin");usarRol(editarDatos,"principal");
-    connect(editarDatos,&QPushButton::clicked,&d,[&]{ResultadoAdministradores cambio;if(editar(&d,sesion,a,cambio)){actualizarSesion(cambio.ficha);d.accept();}});connect(cerrar,&QPushButton::clicked,&d,&QDialog::reject);d.exec();recargar();
+    connect(editarDatos,&QPushButton::clicked,&d,[&]{ResultadoAdministradores cambio;if(editar(&d,sesion,a,cambio)){actualizarSesion(cambio.ficha);d.accept();}});connect(cerrar,&QPushButton::clicked,&d,&QDialog::reject);const bool editado=d.exec()==QDialog::Accepted;recargar();if(editado)avisoBreve(this,"Datos del administrador actualizados.");
 }

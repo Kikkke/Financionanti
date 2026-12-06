@@ -1,6 +1,8 @@
 #include "Presentacion.h"
+#include "ComponentesVisuales.h"
 #include "VentanaAmortizacion.h"
 #include "FondoAcceso.h"
+#include "Animaciones.h"
 #include "PantallaAyuda.h"
 #include <QLabel>
 #include <QPushButton>
@@ -38,7 +40,7 @@ VentanaAmortizacion::VentanaAmortizacion(const Sesion &identidad,int id,QWidget 
     }
     tabla=new QTableWidget(0,6);tabla->setObjectName("detalleAmortizacion");tabla->setMouseTracking(true);
     tabla->setStyleSheet("QTableWidget::item:hover { background: #33241f; }");tabla->setHorizontalHeaderLabels({"Pago","Saldo inicial","Mensualidad","Intereses","Abono a capital","Saldo final"});
-    tabla->verticalHeader()->hide();tabla->setEditTriggers(QAbstractItemView::NoEditTriggers);tabla->setAlternatingRowColors(true);tabla->setShowGrid(false);
+    tabla->verticalHeader()->hide();tabla->setEditTriggers(QAbstractItemView::NoEditTriggers);tabla->setAlternatingRowColors(true);tabla->setShowGrid(false);pulirTabla(tabla,{0,1,2,3,4,5});tabla->horizontalHeader()->setFixedHeight(44);
     tabla->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);tabla->horizontalHeader()->setMinimumSectionSize(130);tabla->setMinimumHeight(260);
     tabla->horizontalHeaderItem(3)->setToolTip("Interés guardado para ese periodo.");tabla->horizontalHeaderItem(4)->setToolTip("Parte del pago que reduce la deuda.");tabla->horizontalHeaderItem(5)->setToolTip("Deuda pendiente después del abono.");l->addWidget(tabla,1);
     nota=texto({},"caption");l->addWidget(nota);estado=texto({},"estadoAmortizacion");l->addWidget(estado);
@@ -48,7 +50,7 @@ VentanaAmortizacion::VentanaAmortizacion(const Sesion &identidad,int id,QWidget 
     auto *cerrar=new QPushButton("Cerrar");acciones->addWidget(cerrar);
     for(auto *b:{ayuda,actualizar,pdf,cerrar})b->setAutoDefault(false);
     connect(cerrar,&QPushButton::clicked,this,&QDialog::reject);connect(actualizar,&QPushButton::clicked,this,[this]{actualizarDatos();});
-    connect(pdf,&QPushButton::clicked,this,[this]{exportar();});
+    connect(pdf,&QPushButton::clicked,this,[this]{exportar();});ocupableAlPulsar(pdf);
     connect(ayuda,&QPushButton::clicked,this,[this]{QDialog d(this);d.resize(800,650);auto *l=new QVBoxLayout(&d);auto *a=new PantallaAyuda;l->addWidget(a);a->mostrarTablaAmortizacion();d.exec();});
     auto *revisar=new QTimer(this);revisar->setInterval(5000);
     connect(revisar,&QTimer::timeout,this,[this]{if(isVisible())actualizarDatos(true);});revisar->start();
@@ -107,6 +109,7 @@ void VentanaAmortizacion::exportar() {
         const auto r=observador->result();observador->deleteLater();ocupado=false;setEnabled(true);
         if(r.consulta.correcto())mostrar(r.consulta.detalle);else limpiar();
         estado->setText(r.correcto()?"PDF guardado correctamente en: "+ruta:r.error);
+        if(r.correcto())avisoBreve(this,"PDF guardado correctamente.");
     });
     const auto identidad=sesion;const int id=simulacionId;
     observador->setFuture(QtConcurrent::run([identidad,id,ruta]{

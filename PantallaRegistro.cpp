@@ -4,6 +4,7 @@
 #include "CamposNombre.h"
 #include "TerminosRegistro.h"
 #include "TareaAcceso.h"
+#include "Animaciones.h"
 #include <QCheckBox>
 #include <QMessageBox>
 #include <QScrollArea>
@@ -81,10 +82,10 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
     auto *formulario = new QFormLayout;
     formulario->setRowWrapPolicy(QFormLayout::WrapAllRows);
     formulario->setHorizontalSpacing(6);
-    formulario->setVerticalSpacing(4);
-    formulario->addRow(tr("&Nombre(s):"), nombre);
+    formulario->setVerticalSpacing(6);
+    formulario->addRow(tr("&Nombre(s)"), nombre);
     agregarApellidos(formulario, paterno, materno);
-    formulario->addRow(tr("&Correo electrónico:"), correo);
+    formulario->addRow(tr("&Correo electrónico"), correo);
     auto *avisoCorreo = new QLabel;
     avisoCorreo->setObjectName("passwordHint");
     avisoCorreo->setWordWrap(true);
@@ -103,9 +104,9 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
             avisoCorreo->setVisible(!error.isEmpty());
         }
     });
-    formulario->addRow(tr("Fecha de &nacimiento:"), nacimiento);
-    formulario->addRow(tr("C&ontraseña:"), contrasena);
-    formulario->addRow(tr("Con&firmar contraseña:"), confirmacion);
+    formulario->addRow(tr("Fecha de &nacimiento"), nacimiento);
+    formulario->addRow(tr("C&ontraseña"), contrasena);
+    formulario->addRow(tr("Con&firmar contraseña"), confirmacion);
     layout->addLayout(formulario);
 
     auto *coincidencia = new QLabel(this);
@@ -155,6 +156,7 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
                 emit accesoCompletado(resultado.sesion);
             });
     });
+    ocupableAlPulsar(registrar);
     restablecer=[=]() {
         for(auto *campo:{nombre,paterno,materno,correo,contrasena,confirmacion}) campo->clear();
         for(auto *campo:{contrasena,confirmacion})

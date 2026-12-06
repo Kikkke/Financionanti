@@ -1,10 +1,13 @@
 #include <memory>
 #include <optional>
 #include "Simulador.h"
+#include "ComponentesVisuales.h"
+#include "EstructuraPanel.h"
 #include "AvatarUsuario.h"
 #include "FotoPerfil.h"
 #include "EditarPerfil.h"
 #include "FichaPersona.h"
+#include "CampoMonto.h"
 #include <QCryptographicHash>
 #include "PanelPrincipal.h"
 #include "FondoAcceso.h"
@@ -38,26 +41,14 @@ QLabel *texto(const QString &contenido, const char *tipo = "")
         label->setWordWrap(false);
     return label;
 }
-QVBoxLayout *pagina(QStackedWidget *stack, const QString &titulo, const QString &descripcion,
-                    const QString &imagen = {})
+QVBoxLayout *pagina(QStackedWidget *stack, const QString &titulo, const QString &descripcion, int icono)
 {
     // El mismo fondo del acceso, compartido por todos los apartados.
     auto *contenido = new FondoAcceso;
     contenido->setObjectName("page");
     auto *layout = columnaCentrada(contenido);
-    auto *cabecera = new QHBoxLayout;
-    auto *titulos = new QVBoxLayout;
-    titulos->setSpacing(12);
-    titulos->addWidget(texto(descripcion.section("  /  ", 0, 0), "eyebrow"));
-    titulos->addWidget(texto(titulo, "title"));
-    titulos->addWidget(texto(descripcion.section("  /  ", 1), "muted"));
-    cabecera->addLayout(titulos, 1);
-    if (!imagen.isEmpty()) {
-        auto *ilustracion = new IlustracionAcceso(imagen);
-        ilustracion->setFixedSize(64, 64);
-        cabecera->addWidget(ilustracion);
-    }
-    layout->addLayout(cabecera);
+    // Encabezado único (EstructuraPanel.h): el mismo en las páginas del cliente y del administrador.
+    encabezadoPagina(layout, descripcion.section("  /  ", 0, 0), titulo, descripcion.section("  /  ", 1), icono);
     auto *scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setWidget(contenido);
@@ -121,29 +112,32 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     lateral->setFixedWidth(206);
     auto *menu = new QVBoxLayout(lateral);
     menu->setContentsMargins(16, 24, 16, 20);
-    menu->setSpacing(12);
-    menu->addWidget(logoFinancionanti(64));
-    menu->addWidget(texto("FinancionantiMex", "brandSidebar"));
-    menu->addWidget(texto("Una forma impresionanti de obtener un préstamo", "caption"));
-    auto *avatarLateral=new AvatarCliente;avatarLateral->setFixedSize(56,56);menu->addWidget(avatarLateral);
-    auto *saludoLateral=texto("Bienvenido, Usuario","section");menu->addWidget(saludoLateral);
-    menu->addSpacing(8);
+    menu->setSpacing(Espacio::s);
+    // Marca arriba (logotipo, nombre y eslogan debajo), apartados con icono y el usuario al pie.
+    marcaLateral(menu, logoFinancionanti(56));
+    menu->addSpacing(Espacio::l);
     menu->addWidget(texto("ESPACIO DE TRABAJO", "eyebrow"));
     auto *pantallas = new QStackedWidget;
     auto *grupo = new QButtonGroup(this);
     const QStringList nombres = {"Inicio · Simulador", "Historial", "Comparador", "Acerca de", "Mi cuenta"};
+    const QList<int> iconos = {3, 13, 24, 0, 11};
     for (int i = 0; i < nombres.size(); ++i) {
-        auto *b = boton(menu, nombres[i]);
-        b->setCheckable(true);
+        auto *b = botonNavegacion(menu, nombres[i], iconos[i]);
         grupo->addButton(b, i);
         connect(b, &QPushButton::clicked, this, [pantallas, i]() { pantallas->setCurrentIndex(i); });
     }
+    new IndicadorNavegacion(grupo, lateral);
     grupo->button(0)->setChecked(true);
-    connect(pantallas, &QStackedWidget::currentChanged, this, [grupo](int i) {
+    connect(pantallas, &QStackedWidget::currentChanged, this, [grupo, pantallas](int i) {
         if (auto *b = grupo->button(i)) b->setChecked(true);
+        entradaSuave(pantallas->currentWidget());
     });
     menu->addStretch();
-    connect(boton(menu, "Cerrar sesión"), &QPushButton::clicked, this, [this, pantallas]() {
+    const BloqueUsuario usuario = bloqueUsuario(menu, "Cliente");
+    auto *avatarLateral = usuario.avatar;
+    auto *saludoLateral = usuario.saludo;
+    saludoLateral->setText("Bienvenido, Usuario");
+    connect(usuario.salir, &QPushButton::clicked, this, [this, pantallas]() {
         pantallas->setCurrentIndex(0);
         emit salirSolicitado();
     });
@@ -166,7 +160,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     cuerpo->addWidget(pantallas, 1);
     raiz->addLayout(cuerpo, 1);
 
-    auto *sim = pagina(pantallas, "Simula tu próximo paso", "INICIO  /  Define tu préstamo y consulta su desglose en una sola vista.", "simulador.png");
+    auto *sim = pagina(pantallas, "Simula tu próximo paso", "INICIO  /  Define tu préstamo y consulta su desglose en una sola vista.", 3);
     auto *zona = new QHBoxLayout;
     zona->setSpacing(18);
     sim->addLayout(zona);
@@ -198,13 +192,18 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     };
     auto *monto = new QLineEdit;
     monto->setObjectName("montoSimulacion");monto->setMaxLength(32);
-    monto->setPlaceholderText("1.00 a 10000000.00");
+    monto->setPlaceholderText("Ej. 10,000 o 10,000.50");
+    formatoMonto(monto); // las comas de miles se ponen solas mientras se escribe
     monto->setMinimumWidth(0);monto->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
-    campoIcono(colMonto, "Monto solicitado (MXN)", monto, 8);
+    campoIcono(colMonto, "Monto solicitado", monto, 8); // «$» va dentro del campo
+    monto->setAccessibleName("Monto solicitado en pesos (MXN)");
+    agregarUnidad(monto,"$");
     auto *tasa = new QLineEdit;
     tasa->setObjectName("tasaSimulacion");tasa->setMaxLength(32);tasa->setPlaceholderText("0.00 a 200.00");
-    campoIcono(colTasa, "Tasa nominal anual (%)", tasa, 2);
-    form->addWidget(texto("Usa punto decimal, sin separadores de miles. Escribe 12 para 12 % anual; no introduzcas el CAT.", "caption"));
+    campoIcono(colTasa, "Tasa nominal anual", tasa, 2); // «%» va dentro del campo
+    tasa->setAccessibleName("Tasa nominal anual en porcentaje");
+    agregarUnidad(tasa,{},"%");
+    form->addWidget(texto("En el monto escribe solo números: las comas se ponen solas y el punto marca los centavos. Escribe 12 para 12 % anual; no introduzcas el CAT.", "caption"));
     form->addSpacing(8);
     form->addWidget(texto("03 · ELIGE EL PLAZO", "eyebrow"));
     auto *meses = new QLineEdit;
@@ -228,17 +227,26 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     auto *metricas = new QVBoxLayout;
     metricas->setSpacing(12);
     zona->addLayout(metricas, 2);
-    QList<QLabel*> cifras;
+    QList<CifraAnimada*> cifras;
     const QStringList titulos = {"Cuota mensual regular", "Intereses totales", "Total por pagar"};
     const QStringList valores = {"—", "—", "—"};
+    auto *panelResultados=tarjeta(metricas);
+    panelResultados->parentWidget()->setObjectName("panelResultadosSimulador");
+    panelResultados->parentWidget()->setProperty("class","card");
+    panelResultados->parentWidget()->setStyleSheet("QFrame#panelResultadosSimulador{background:#171719;border:1px solid #494044;border-radius:14px;}");
+    panelResultados->addWidget(texto("RESUMEN · MXN","eyebrow"));
     for (int i = 0; i < 3; ++i) {
-        auto *c = tarjeta(metricas);
-        c->setSpacing(5);
+        auto *c = new QVBoxLayout;panelResultados->addLayout(c);
+        c->setSpacing(5);if(i>0)c->addSpacing(14);
         c->addWidget(texto(titulos[i], "muted"));
-        auto *valor = texto(valores[i], i == 0 ? "metricAccent" : "metric");
+        // Cifra que cuenta hasta su valor al calcular (Animaciones.h); text() siempre es el valor final.
+        auto *valor = new CifraAnimada(valores[i]);
+        valor->setObjectName(i == 0 ? "metricAccent" : "metric");
+        valor->setWordWrap(true);
         cifras.append(valor);c->addWidget(valor);
-        c->addWidget(texto("MXN", "caption"));
+        if(i>0)valor->setStyleSheet("font-size:24px;font-weight:600;");
     }
+    metricas->addStretch();
     auto *detalle = tarjeta(sim);
     auto *encabezado = new QHBoxLayout;
     detalle->addLayout(encabezado);
@@ -251,6 +259,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     amortizacion->setObjectName("amortizationTable");
     amortizacion->setShowGrid(false);
     amortizacion->setSelectionMode(QAbstractItemView::NoSelection);
+    pulirTabla(amortizacion,{1,2,3,4,5},{0});
     for(int r=0;r<amortizacion->rowCount();++r)
         for(int c=0;c<amortizacion->columnCount();++c)
             amortizacion->item(r,c)->setTextAlignment((c==0?Qt::AlignCenter:Qt::AlignRight)|Qt::AlignVCenter);
@@ -271,7 +280,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
         bool vigente=false,ocupado=false;
     };
     auto calculo=std::make_shared<EstadoCalculo>();
-    auto leer=[=](){return EntradaPrestamo{nombre->text(),monto->text(),tasa->text(),meses->text()};};
+    auto leer=[=](){return EntradaPrestamo{nombre->text(),montoSinComas(monto),tasa->text(),meses->text()};};
     auto invalidar=[=]() {
         calculo->vigente=false;guardar->setEnabled(false);
         for(auto *valor:cifras)valor->setText("—");
@@ -286,7 +295,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
         if(!resultado.valido()){estado->setText(resultado.error);return;}
         calculo->resultado=resultado;calculo->vigente=true;
         const QList<qint64> valores{resultado.regular,resultado.intereses,resultado.total};
-        for(int i=0;i<3;++i)cifras[i]->setText("$"+MotorPrestamo::dinero(valores[i]));
+        for(int i=0;i<3;++i){cifras[i]->setText("$"+MotorPrestamo::dinero(valores[i]));cifras[i]->animar();}
         resumen->setText(QString::number(resultado.condiciones.meses)+" MESES · "+MotorPrestamo::decimal(resultado.condiciones.tasa)+" % ANUAL");
         amortizacion->setRowCount(resultado.cuotas.size());
         for(int fila=0;fila<resultado.cuotas.size();++fila) {
@@ -298,6 +307,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
                 amortizacion->setItem(fila,col,item);
             }
         }
+        entradaSuave(amortizacion,0,220);
         const bool repetido=calculo->guardado && *calculo->guardado==resultado.condiciones;
         guardar->setEnabled(!repetido);
         estado->setText(resultado.aviso+(repetido?" Esta simulación ya se guardó.":""));
@@ -308,17 +318,18 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
         const auto actual=MotorPrestamo::calcular(leer());
         if(!actual.valido() || !(actual.condiciones==datos)){invalidar();return;}
         if(calculo->guardado && *calculo->guardado==datos)return;
-        calculo->ocupado=true;setEnabled(false);guardar->setEnabled(false);
+        calculo->ocupado=true;setEnabled(false);guardar->setEnabled(false);marcarOcupado(guardar,true);
         estado->setText("Guardando la simulación y todas sus cuotas…");
         const Sesion identidad=sesionActual;
         auto *observador=new QFutureWatcher<GuardadoSimulacion>(this);
         connect(observador,&QFutureWatcher<GuardadoSimulacion>::finished,this,[=]() {
             const auto resultado=observador->result();observador->deleteLater();
-            calculo->ocupado=false;setEnabled(true);
+            calculo->ocupado=false;setEnabled(true);marcarOcupado(guardar,false);
             if(!resultado.correcto()){estado->setText(resultado.error);guardar->setEnabled(calculo->vigente);return;}
             calculo->guardado=datos;calculo->guardadoId=resultado.id;guardar->setEnabled(false);
             emit simulacionGuardada();
             estado->setText("Simulación guardada correctamente con todas sus cuotas. "+calculo->resultado.aviso);
+            avisoBreve(this,"Simulación guardada en tu historial.");
         });
         observador->setFuture(QtConcurrent::run([identidad,datos]() {
             ConexionBD conexion;QString error;
@@ -328,13 +339,14 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     });
     sim->addStretch();
 
-    auto *hist = pagina(pantallas, "Historial de simulaciones", "HISTORIAL  /  Consulta y organiza tus simulaciones guardadas.", "historial.png");
+    auto *hist = pagina(pantallas, "Historial de simulaciones", "HISTORIAL  /  Consulta y organiza tus simulaciones guardadas.", 13);
     auto *historial=new HistorialSimulaciones;
     hist->addWidget(historial,1);
+    connect(historial,&HistorialSimulaciones::crearSimulacion,this,[pantallas]{pantallas->setCurrentIndex(0);});
     connect(pantallas,&QStackedWidget::currentChanged,this,[this,historial](int pagina){
         if(pagina==1)historial->recargar(sesionActual);
     });
-    connect(this,&PanelPrincipal::simulacionGuardada,this,[this,historial]{historial->recargar(sesionActual);});
+    connect(this,&PanelPrincipal::simulacionGuardada,this,[this,historial,calculo]{historial->resaltarAlMostrar(calculo->guardadoId);historial->recargar(sesionActual);});
     // Si se elimina justo la simulación guardada desde Inicio, el mismo cálculo puede guardarse otra vez.
     connect(historial,&HistorialSimulaciones::simulacionEliminada,this,[calculo,guardar,estado](int id){
         if(!calculo->guardadoId || id!=calculo->guardadoId)return;
@@ -345,14 +357,14 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
         }
     });
 
-    auto *comp = pagina(pantallas, "Compara tus opciones", "COMPARADOR  /  Compara pagos, intereses y plazos de tus simulaciones guardadas.", "comparador.png");
+    auto *comp = pagina(pantallas, "Compara tus opciones", "COMPARADOR  /  Compara pagos, intereses y plazos de tus simulaciones guardadas.", 24);
     auto *comparador=new ComparadorSimulaciones;comp->addWidget(comparador);
     connect(pantallas,&QStackedWidget::currentChanged,this,[this,comparador](int pagina){if(pagina==2)comparador->iniciar(sesionActual);});
 
     comp->addStretch();
     auto *ayuda = new PantallaAyuda;
     pantallas->addWidget(ayuda);
-    auto *cuenta=pagina(pantallas,"Mi cuenta","PERFIL  /  Consulta y edita tus datos.");
+    auto *cuenta=pagina(pantallas,"Mi cuenta","PERFIL  /  Consulta y edita tus datos.",11);
     // La tarjeta usa toda la columna centrada: sin ancho máximo propio ni huecos a la derecha.
     auto *marco=new QFrame;marco->setObjectName("card");cuenta->addWidget(marco);
     auto *perfil=new QVBoxLayout(marco);perfil->setContentsMargins(28,28,28,28);perfil->setSpacing(22);
@@ -427,9 +439,10 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     // Se llena con la sesión real mediante cargarPerfilSesion antes de mostrar el panel.
     struct PerfilCuenta {QString nombre,correo,paterno,materno;QDate nacimiento;QByteArray clave;QPixmap foto;};
     auto modelo=std::make_shared<PerfilCuenta>();
-    connect(camara,&QPushButton::clicked,this,[this,modelo,avatar,avatarLateral](){if(editarFoto(this,modelo->foto,[](){return true;},&sesionActual)){avatar->setFoto(modelo->foto);avatarLateral->setFoto(modelo->foto);}});
+    connect(camara,&QPushButton::clicked,this,[this,modelo,avatar,avatarLateral](){if(editarFoto(this,modelo->foto,[](){return true;},&sesionActual)){/* Opcional 17: fundido entre la foto anterior y la nueva. */avatar->cambiarFoto(modelo->foto);avatarLateral->cambiarFoto(modelo->foto);avisoBreve(this,"Foto de perfil actualizada.");}});
 
-    auto actualizar=[modelo,nombrePerfil,correoCabecera,correoPerfil,nombresPerfil,paternoPerfil,maternoPerfil,fechaPerfil,saludoLateral](){
+    auto actualizar=[modelo,nombrePerfil,correoCabecera,correoPerfil,nombresPerfil,paternoPerfil,maternoPerfil,fechaPerfil,saludoLateral,avatar,avatarLateral](){
+        avatar->setIniciales(modelo->nombre,modelo->paterno);avatarLateral->setIniciales(modelo->nombre,modelo->paterno);
         saludoLateral->setText("Bienvenido, "+(modelo->nombre.isEmpty()?QString("Usuario"):modelo->nombre));
         nombrePerfil->setText(nombreCompleto(modelo->nombre,modelo->paterno,modelo->materno));
         correoCabecera->setText(modelo->correo);correoPerfil->setText(modelo->correo);
@@ -443,7 +456,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     });
     // "Cambiar contraseña" abre el mismo editor: la contraseña se cambia ahí con la actual.
     auto abrirEditor=[this,modelo,actualizar](){
-        if(editarPerfil(this,modelo->nombre,modelo->paterno,modelo->materno,modelo->correo,modelo->nacimiento,[](const QString &,const QString &){return true;},&sesionActual))actualizar();
+        if(editarPerfil(this,modelo->nombre,modelo->paterno,modelo->materno,modelo->correo,modelo->nacimiento,[](const QString &,const QString &){return true;},&sesionActual)){actualizar();avisoBreve(this,"Tus datos se actualizaron.");}
     };
     connect(editar,&QPushButton::clicked,this,abrirEditor);
     connect(cambiarClave,&QPushButton::clicked,this,abrirEditor);

@@ -25,7 +25,7 @@ Desde el 03/12/2026 vive en [IconosVisuales.h](../../IconosVisuales.h), junto co
 
 Hereda QWidget. Su constructor almacena `tipo`, prepara tamaño y deja pasar eventos del ratón hacia la tarjeta. El único atributo propio es ese tipo.
 
-`paintEvent` escala un lienzo de 40 unidades y elige una figura:
+`paintEvent` escala un lienzo de 40 unidades y llama a la función libre `dibujarIcono(painter, tipo, color, grosor)`, que elige la figura. Desde la Fase 2 el dibujo está separado del widget para reutilizarlo en los iconos de la barra lateral (`iconoNavegacion`, en gris y en cobre, ver [14](14-componentes-visuales.md)):
 
 | Caso | Dibujo y uso |
 |---|---|
@@ -44,6 +44,12 @@ Hereda QWidget. Su constructor almacena `tipo`, prepara tamaño y deja pasar eve
 | 13 | Reloj para el resumen de actividad (Mi cuenta). |
 | 14 | Credencial para los apellidos (Mi cuenta y fichas). |
 | 15 | Candado para el folio reservado (ficha de administrador). |
+| 16–19 | Alerta, papelera, lápiz y lupa (confirmaciones y estados vacíos, ver [14](14-componentes-visuales.md)). |
+| 20 | Dos personas: Clientes (barra lateral y encabezado). |
+| 21 | Globo de diálogo: Apelaciones. |
+| 22 | Registro con renglones: Actividad. |
+| 23 | Puerta y flecha: Cerrar sesión. |
+| 24 | Balanza: Comparador. |
 | Otro, incluido 7 | Eslabones para fuentes y enlaces. |
 
 Usa líneas, elipses, rectángulos y polígonos; el switch cambia el dibujo, no el resultado financiero. Como el lienzo se escala, el mismo icono sirve a 28 px dentro de una ficha o a 40 px en un encabezado.
@@ -58,7 +64,7 @@ El constructor crea QGridLayout sin imponer un mínimo de ancho excesivo. `agreg
 
 Crea un QStackedWidget. La lambda `nuevaPagina` construye fondo, columna centrada (`columnaCentrada`) y scroll, los añade al stack y devuelve dónde colocar contenido.
 
-La página cero es el índice. Las ocho entradas son Sobre el simulador, Cómo usar el software, Tasa de interés, Ejemplo de préstamo, Monto/tasa/plazo, Tabla de amortización, Glosario y Fuentes.
+La página cero es el índice. Su encabezado usa el mismo `encabezadoPagina` que el resto de las páginas (Fase 2): «ACERCA DE», «Aprende sobre tu préstamo», la indicación de pulsar una tarjeta y el icono de información en recuadro. Las ocho entradas son Sobre el simulador, Cómo usar el software, Tasa de interés, Ejemplo de préstamo, Monto/tasa/plazo, Tabla de amortización, Glosario y Fuentes.
 
 Por cada entrada crea un QPushButton tipo tarjeta con título, icono, resumen y enlace visual. Sus elementos interiores son transparentes a eventos del ratón para que pulsar cualquier zona active el botón. Los nombres y descripciones accesibles identifican la acción.
 
@@ -99,3 +105,7 @@ Hereda `QWidget` y recibe dos punteros: el artículo y el índice lateral, que p
 **`label`:** crea etiqueta ajustable con nombre de estilo. **`parrafo`:** añade texto plano seleccionable por ratón/teclado.
 
 El formato enriquecido, espaciado y altura del documento se resuelven en `DocumentoLectura`, explicado en [14](14-componentes-visuales.md). Los enlaces externos son recursos de consulta del usuario; esta tarea de documentación describe su presencia, no ha vuelto a verificar su contenido.
+
+## Cambios de la Entrega B
+
+Los botones del índice lateral de un tema ya no saltan: llaman a `desplazarSuave` con la misma posición de antes (la sección menos 16 px) y la lectura se desliza en 260 ms.

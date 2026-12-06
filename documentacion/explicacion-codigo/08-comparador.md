@@ -22,7 +22,7 @@ Los helpers `etiqueta` y `tarjeta` crean elementos consistentes; `dinero` y `tas
 
 Crea botón de actualización con icono y dos tarjetas de selección. Los selectores son editables para buscar, pero `NoInsert` impide agregar productos inventados. El autocompletado encuentra coincidencias dentro del nombre sin distinguir mayúsculas.
 
-Después crea cuatro tarjetas: menor primer pago, menores intereses, menor total y menor plazo. La tabla tiene siete conceptos: monto, tasa anual, plazo, primer pago, último pago, intereses y total. Es de lectura.
+Después crea cuatro tarjetas: menor primer pago, menores intereses, menor total y menor plazo. La tabla tiene siete conceptos: monto, tasa anual, plazo, primer pago, último pago, intereses y total. `pulirTabla` deja los conceptos a la izquierda y las dos opciones a la derecha, con su encabezado alineado igual. Es de lectura.
 
 Los cambios de texto/índice llaman a `seleccionCambiada`. El botón de actualización llama a `recargar`. No existe temporizador periódico.
 
@@ -53,3 +53,9 @@ Con lista disponible, distingue cero, una o al menos dos simulaciones. Valida se
 Si los montos son distintos, advierte que un total menor no demuestra por sí solo una mejor alternativa. Si todos los conceptos comparados coinciden informa igualdad. No declara un ganador global ni analiza capacidad de pago.
 
 La lista muestra únicamente nombres, sin agregar `#ID`. El identificador sigue existiendo internamente, necesario para distinguir simulaciones con el mismo nombre. Cambiar la selección sí recalcula la comparación consultando sus datos; refrescar el **catálogo** después de cambios se hace mediante el icono.
+
+## Cambios de la Fase 3
+
+El constructor crea primero un renglón con la etiqueta «Elige dos simulaciones» (estilo `section`) y el botón `actualizarComparador` a la derecha, igual que el título «Comparación al detalle» de abajo. El botón sigue siendo hijo del comparador porque las pruebas lo buscan con `comparador->findChild`. Las tarjetas A y B son iguales (solo «OPCIÓN A/B», el selector y el primer pago). `limpiar` deja en `detalles` la ayuda «Elige una simulación para consultar sus pagos». La tabla tiene encabezado de 44 px.
+
+**Ajuste final:** `limpiar(mensaje)` oculta el aviso si `mensaje` está vacío y `mostrar` lo vuelve a mostrar con el resultado. Sin las dos opciones elegidas no hay aviso (la instrucción ya está en el título). `seleccionCambiada` avisa «Selecciona dos simulaciones distintas.» en el acto cuando ambas opciones son la misma, incluso si `procesar` sale antes porque sigue otra consulta.

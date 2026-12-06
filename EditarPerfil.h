@@ -3,6 +3,7 @@
 #include "CampoNacimiento.h"
 #include "Acceso.h"
 #include "TareaAcceso.h"
+#include "Animaciones.h"
 #include <QRegularExpressionValidator>
 #include "CamposNombre.h"
 #include "CampoContrasena.h"
@@ -18,7 +19,7 @@
 inline bool editarPerfil(QWidget *padre,QString &nombre,QString &paterno,QString &materno,QString &correo,QDate &nacimiento,
                          const std::function<bool(const QString &,const QString &)> &autorizar, Sesion *sesion=nullptr) {
     DialogoGuardado d(padre);auto partes=armarDialogoPersona(d,"Editar mi cuenta",640,800);auto *l=partes.contenido;
-    encabezadoPersona(l,avatarPersona(sesion?sesion->fotoRuta:QString(),56),"EDITANDO",nombreCompleto(nombre,paterno,materno),correo);
+    encabezadoPersona(l,avatarPersona(sesion?sesion->fotoRuta:QString(),56,nombre,paterno),"EDITANDO",nombreCompleto(nombre,paterno,materno),correo);
     auto *n=new QLineEdit(nombre);auto *ap=new QLineEdit(paterno);auto *am=new QLineEdit(materno);auto *c=new QLineEdit(correo);auto *fecha=crearCampoNacimiento();fecha->setDate(nacimiento);
     n->setObjectName("nombrePerfil");ap->setObjectName("paternoPerfil");am->setObjectName("maternoPerfil");c->setObjectName("correoPerfil");
     for(auto *campo:{n,ap,am}) {
@@ -65,5 +66,6 @@ inline bool editarPerfil(QWidget *padre,QString &nombre,QString &paterno,QString
         }
         nombre=n->text().trimmed();paterno=ap->text().trimmed();materno=am->text().trimmed();correo=c->text().trimmed();nacimiento=fecha->date();d.accept();
     });
+    ocupableAlPulsar(guardar);
     return d.exec()==QDialog::Accepted;
 }

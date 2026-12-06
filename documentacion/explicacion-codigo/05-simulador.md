@@ -64,7 +64,7 @@ Un fallo de cuota revierte también la cabecera. El servicio permite simulacione
 
 `campoIcono` une icono, etiqueta y entrada. El formulario define nombre y límites visibles, monto, tasa y meses. Los botones rápidos 3/6/12/24 rellenan el plazo y sincronizan su marca incluso al pulsar el que ya estaba activo.
 
-Se crean tres tarjetas de resultados y una tabla con seis columnas y ayudas en encabezados. Al comenzar muestran guiones y Guardar está deshabilitado.
+Se crean tres tarjetas de resultados y una tabla con seis columnas y ayudas en encabezados; `pulirTabla` centra «Mes» y alinea los importes (y sus encabezados) a la derecha. Al comenzar muestran guiones y Guardar está deshabilitado.
 
 `EstadoCalculo` contiene el último resultado, un `optional` de las últimas condiciones guardadas, el ID MySQL de ese guardado (`guardadoId`) y banderas `vigente`/`ocupado`. Se comparte entre callbacks con `shared_ptr`.
 
@@ -72,7 +72,16 @@ Se crean tres tarjetas de resultados y una tabla con seis columnas y ayudas en e
 - `invalidar` marca el cálculo como obsoleto, vacía tabla/métricas y deshabilita guardar. Se conecta a cualquier cambio de entrada.
 - **Calcular:** evita operar durante un guardado, calcula, invalida la presentación anterior y, si es correcto, rellena resultados y todas las filas. Decide si ese resultado ya se guardó desde este formulario.
 - **Guardar:** verifica estado vigente, vuelve a comparar entradas y condiciones y bloquea dobles envíos. Deshabilita el panel, crea un observador y ejecuta el servicio con conexión propia.
-- **Terminación:** restablece interfaz; en error informa y permite reintentar; en éxito recuerda las condiciones y el ID guardado, emite `simulacionGuardada` e informa.
+- **Monto con comas (Entrega B):** `formatoMonto(monto)` ([CampoMonto.h](../../CampoMonto.h)) pone las comas al escribir y `leer` entrega `montoSinComas(monto)` al motor, que conserva su formato estricto.
+- **Animaciones (Entrega A):** las cifras de resultados son `CifraAnimada`: `setText` deja el valor final (las pruebas lo leen al instante) y `animar()` lo hace «contar» en 420 ms; la tabla entra con `entradaSuave`. Durante el guardado, `marcarOcupado(guardar, true)` muestra el círculo en «Guardar simulación» y se retira al terminar, porque el botón sigue deshabilitado tras un guardado correcto.
+- **Terminación:** restablece interfaz; en error informa y permite reintentar; en éxito recuerda las condiciones y el ID guardado, emite `simulacionGuardada`, informa en el formulario y muestra el aviso breve «Simulación guardada en tu historial».
 - **Eliminación desde Historial:** al recibir `simulacionEliminada(id)`, si el ID coincide con `guardadoId`, olvida ese guardado y, si el cálculo sigue vigente, habilita Guardar con un aviso. Otro ID no cambia nada.
 
 La prevención de guardado repetido es local al estado del formulario y al último guardado recordado. No es una restricción global de unicidad en MySQL. Las pruebas del motor y la pantalla están en `PruebasSimulador.cpp`.
+
+## Cambios de la Fase 3
+
+- **Panel único de resultados:** `tarjeta(metricas)` crea un solo marco `panelResultadosSimulador` con el encabezado «RESUMEN · MXN». Dentro, cada cifra va en su propio `QVBoxLayout`; la primera (cuota) conserva el estilo grande y cobre, las otras dos usan 24 px. `metricas->addStretch()` deja el panel arriba de la columna.
+- **Unidades dentro del campo:** `agregarUnidad(monto,"$")` y `agregarUnidad(tasa,{},"%")` (de [FichaPersona.h](../../FichaPersona.h)) dibujan etiquetas encima del `QLineEdit` y reservan su espacio con `setTextMargins`; el texto del campo no cambia, así que `ValidadorMonto` y `leer` funcionan igual.
+
+- **Ajuste final:** las etiquetas ya no repiten «(MXN)» ni «(%)»; la unidad se conserva en el nombre accesible de cada campo (`setAccessibleName`).

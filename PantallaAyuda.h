@@ -3,6 +3,7 @@
 #include "ContenidoAyuda.h"
 #include "FondoAcceso.h"
 #include "IconosVisuales.h"
+#include "EstructuraPanel.h"
 #include <QGridLayout>
 #include <QLabel>
 #include <QPushButton>
@@ -74,6 +75,7 @@ public:
         raiz->setContentsMargins(0,0,0,0);
         vistas = new QStackedWidget;
         raiz->addWidget(vistas);
+        connect(vistas, &QStackedWidget::currentChanged, this, [this]{ entradaSuave(vistas->currentWidget()); });
         auto nuevaPagina = [this]() {
             auto *fondo = new FondoAcceso;
             fondo->setObjectName("page");
@@ -96,9 +98,8 @@ public:
             "Consulta 32 conceptos explicados con lenguaje sencillo y ejemplos.",
             "Amplía tus conocimientos con materiales de Banxico y CONDUSEF."};
         auto *indice = nuevaPagina();
-        indice->addWidget(label("ACERCA DE", "eyebrow"));
-        indice->addWidget(label("Aprende sobre tu préstamo", "title"));
-        indice->addWidget(label("Elige un tema para consultar su explicación. Puedes pulsar cualquier parte de la tarjeta.", "muted"));
+        encabezadoPagina(indice, "ACERCA DE", "Aprende sobre tu préstamo",
+                         "Elige un tema para consultar su explicación. Puedes pulsar cualquier parte de la tarjeta.", 0);
         auto *rejilla = new RejillaTemas;
         indice->addWidget(rejilla);
         indice->addStretch();
@@ -172,7 +173,8 @@ public:
                     indiceLateral->addWidget(ir);
                     connect(ir,&QPushButton::clicked,this,[this,i,bloque]() {
                         auto *scroll = qobject_cast<QScrollArea *>(vistas->widget(i+1));
-                        scroll->verticalScrollBar()->setValue(bloque->mapTo(scroll->widget(),QPoint(0,0)).y()-16);
+                        // Entrega B: la lectura se desliza hasta la sección en lugar de saltar.
+                        desplazarSuave(scroll->verticalScrollBar(),bloque->mapTo(scroll->widget(),QPoint(0,0)).y()-16);
                     });
                 }
             } else if (i==6) {
