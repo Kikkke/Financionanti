@@ -42,7 +42,7 @@ inline const char *tonoParaEstado(const QString &texto){
     if(t=="ACTIVO"||t=="ACTIVA"||t=="APROBADA")return "exito";
     if(t=="INACTIVO"||t=="INACTIVA"||t=="PENDIENTE")return "aviso";
     if(t=="DESHABILITADA"||t=="DESHABILITADO"||t=="RECHAZADA")return "peligro";
-    if(texto.toUpper()=="TU SESIÓN")return "acento";
+    if(texto.toUpper()=="TU SESIÓN")return "exito"; // verde, como el estado activo
     return "neutro";
 }
 inline void tonoDistintivo(QWidget *w,const QString &texto){w->setProperty("tono",tonoParaEstado(texto));w->style()->unpolish(w);w->style()->polish(w);}

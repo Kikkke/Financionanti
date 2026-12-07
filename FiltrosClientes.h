@@ -1,53 +1,117 @@
 #pragma once
-#include "SelectorDesplegable.h"
+#include "EstructuraPanel.h"
 #include <QWidget>
-#include <QGridLayout>
 #include <QComboBox>
 #include <QPushButton>
-#include <QLabel>
-#include <QResizeEvent>
-#include <QVBoxLayout>
-// Filtros de Clientes, compactos (Entrega A): sin etiquetas encima; el nombre del filtro va dentro
-// del desplegable («Estado: Todos»). Con espacio, la búsqueda comparte la fila con los filtros.
+#include <QHBoxLayout>
+#include <QMenu>
+#include <QActionGroup>
+#include <QPainter>
+#include <QPainterPath>
+#include <QStyle>
+// Filtros de Clientes dentro de la tabla (06/12/2026), como el Historial: se ordena pulsando el
+// encabezado («Cliente», «Último acceso», «Simulaciones»; flecha ↑/↓) y se filtra desde «Estado ▾»
+// y el embudo de «Simulaciones». El estado vive en tres QComboBox ocultos (filtroEstadoClientes,
+// ordenClientes, filtroSimulacionesClientes): las pruebas y la página los siguen usando igual.
+// En ventana angosta «Último acceso» y «Simulaciones» se ocultan; entonces «Cliente ▾» abre un
+// menú con todos los órdenes y el filtro de simulaciones, así no se pierde ninguna opción.
 class FiltrosClientes : public QWidget {
-    QGridLayout *rejilla;QList<QWidget*> grupos;QWidget *busqueda=nullptr;int modo=-1;
-    void adaptar(int ancho){
-        // 0: todo en una fila · 1: búsqueda arriba y los filtros en una fila · 2: dos por fila · 3: uno por fila.
-        // Los cortes salen del ancho que necesita el selector más largo para mostrar «Nombre: opción más larga»
-        // (así no se recorta a 125 % o 150 %), no de cifras fijas.
-        int selector=0;const QStringList prefijos={"Estado","Orden","Simulaciones"};const QList<QComboBox*> combos={estado,orden,simulaciones};
-        for(int i=0;i<3;++i){int largo=0;for(int k=0;k<combos[i]->count();++k)largo=qMax(largo,combos[i]->fontMetrics().horizontalAdvance(prefijos[i]+": "+combos[i]->itemText(k)));selector=qMax(selector,largo+64);}
-        const int boton=limpiar->sizeHint().width(),espacio=rejilla->spacing();
-        const int unaFila=3*selector+boton+3*espacio,conBusqueda=boton+4*espacio+selector*9/2;
-        const int n=busqueda && ancho>=conBusqueda?0:ancho>=unaFila?1:ancho>=2*selector+espacio?2:3;if(n==modo)return;modo=n;
-        if(busqueda)rejilla->removeWidget(busqueda);for(auto *g:grupos)rejilla->removeWidget(g);
-        for(int c=0;c<5;++c)rejilla->setColumnStretch(c,0);
-        int fila=0;
-        if(n==0){rejilla->addWidget(busqueda,0,0);rejilla->setColumnStretch(0,3);for(int i=0;i<grupos.size();++i){rejilla->addWidget(grupos[i],0,i+1);rejilla->setColumnStretch(i+1,i<3?2:0);}return;}
-        const int columnas=n==1?4:n==2?2:1;
-        if(busqueda)rejilla->addWidget(busqueda,fila++,0,1,columnas);
-        for(int i=0;i<grupos.size();++i)rejilla->addWidget(grupos[i],fila+i/columnas,i%columnas);
-        for(int c=0;c<columnas;++c)rejilla->setColumnStretch(c,n==1 && c==3?0:1);
-    }
-protected:
-    void resizeEvent(QResizeEvent *e) override {QWidget::resizeEvent(e);adaptar(e->size().width());}
-    // Con la escala o la fuente cambia lo que mide cada selector: se recalcula el acomodo.
-    void changeEvent(QEvent *e) override {QWidget::changeEvent(e);if(limpiar && (e->type()==QEvent::FontChange||e->type()==QEvent::StyleChange)){modo=-1;adaptar(width());}}
 public:
-    QComboBox *estado=nullptr,*orden=nullptr,*simulaciones=nullptr;QPushButton *limpiar=nullptr;
-    QSize minimumSizeHint() const override{return QSize(240,40);}
-    FiltrosClientes(QWidget *parent=nullptr):QWidget(parent){
-        setObjectName("page");rejilla=new QGridLayout(this);rejilla->setContentsMargins(0,0,0,0);rejilla->setSpacing(12);rejilla->setSizeConstraint(QLayout::SetNoConstraint);
-        auto *e=new SelectorDesplegable;e->setObjectName("filtroEstadoClientes");e->addItems({"Todos","Activo","Inactivo","Deshabilitada"});e->setPrefijo("Estado");estado=e;
-        auto *o=new SelectorDesplegable;o->setObjectName("ordenClientes");o->addItems({"Nombre A–Z","Nombre Z–A","Acceso más reciente","Acceso más antiguo","Más simulaciones","Menos simulaciones"});o->setPrefijo("Orden");orden=o;
-        auto *s=new SelectorDesplegable;s->setObjectName("filtroSimulacionesClientes");s->addItems({"Todos","Con simulaciones","Sin simulaciones"});s->setPrefijo("Simulaciones");simulaciones=s;
-        limpiar=new QPushButton("Limpiar filtros");limpiar->setCursor(Qt::PointingHandCursor);limpiar->setAccessibleName("Limpiar filtros");
-        for(auto *c:{estado,orden,simulaciones}){c->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);c->setMinimumContentsLength(8);c->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);}
-        QList<QWidget*> controles={estado,orden,simulaciones,limpiar};const QStringList titulos={"Estado","Ordenar por","Simulaciones","Limpiar filtros"};
-        for(int i=0;i<4;++i){auto *g=new QWidget;g->setObjectName("activityFilterGroup");auto *col=new QVBoxLayout(g);col->setContentsMargins(0,0,0,0);
-            controles[i]->setFixedHeight(40);controles[i]->setAccessibleName(titulos[i]);controles[i]->setToolTip(titulos[i]);col->addWidget(controles[i]);grupos.append(g);}
-        adaptar(240);
+    QComboBox *estado=nullptr,*orden=nullptr,*simulaciones=nullptr;
+    QPushButton *cliente=nullptr,*estadoBoton=nullptr,*acceso=nullptr,*simulacionesBoton=nullptr,*embudo=nullptr;
+
+    explicit FiltrosClientes(QWidget *parent=nullptr):QWidget(parent){
+        hide();
+        estado=combo("filtroEstadoClientes",{"Todos","Activo","Inactivo","Deshabilitada"});
+        orden=combo("ordenClientes",{"Nombre A–Z","Nombre Z–A","Acceso más reciente","Acceso más antiguo","Más simulaciones","Menos simulaciones"});
+        simulaciones=combo("filtroSimulacionesClientes",{"Todos","Con simulaciones","Sin simulaciones"});
     }
-    // Recibe la fila de búsqueda (campo y Actualizar) para acomodarla junto a los filtros.
-    void incorporarBusqueda(QWidget *fila){busqueda=fila;modo=-1;adaptar(width()>0?width():240);}
+    // Pone los encabezados interactivos en las columnas 0 a 3 de la lista.
+    void instalar(ListaFilas *l){
+        lista=l;
+        cliente=encabezado("ordenarCliente");
+        estadoBoton=encabezado("filtrarEstadoCliente");
+        acceso=encabezado("ordenarAccesoCliente");
+        simulacionesBoton=encabezado("ordenarSimulacionesCliente");
+        embudo=new QPushButton;embudo->setCursor(Qt::PointingHandCursor);embudo->setAutoDefault(false);embudo->setFixedSize(22,22);embudo->setIconSize(QSize(14,14));
+        embudo->setObjectName("filtrarSimulacionesCliente");embudo->setProperty("encabezado",true);embudo->setProperty("embudo",true);
+        auto *celda=new QWidget;celda->setObjectName("celdaEncabezado");auto *h=new QHBoxLayout(celda);h->setContentsMargins(0,0,0,0);h->setSpacing(4);h->addWidget(embudo);h->addWidget(simulacionesBoton);
+        lista->ponerEncabezado(0,cliente);lista->ponerEncabezado(1,estadoBoton);lista->ponerEncabezado(2,acceso);lista->ponerEncabezado(3,celda);
+        QObject::connect(cliente,&QPushButton::clicked,this,[this]{if(lista->angosta())menuCompleto();else alternar(0,1);});
+        QObject::connect(acceso,&QPushButton::clicked,this,[this]{alternar(2,3);});
+        QObject::connect(simulacionesBoton,&QPushButton::clicked,this,[this]{alternar(4,5);});
+        QObject::connect(estadoBoton,&QPushButton::clicked,this,[this]{elegir(estadoBoton,{{"Estado",estado}});});
+        QObject::connect(embudo,&QPushButton::clicked,this,[this]{elegir(embudo,{{"Simulaciones",simulaciones}});});
+        for(auto *c:{estado,orden,simulaciones})QObject::connect(c,&QComboBox::currentIndexChanged,this,[this]{actualizar();});
+        lista->alCambiarAncho=[this](bool){actualizar();};
+        actualizar();
+    }
+    bool activos() const {return estado->currentIndex()!=0 || simulaciones->currentIndex()!=0;}
+    // Texto para la fila «Filtros: …» bajo la búsqueda.
+    QString resumen() const {
+        QStringList partes;
+        if(estado->currentIndex()!=0)partes<<"Estado "+estado->currentText();
+        if(simulaciones->currentIndex()!=0)partes<<simulaciones->currentText();
+        return partes.join(" · ");
+    }
+    void limpiar(){for(auto *c:{estado,simulaciones,orden})c->setCurrentIndex(0);}
+
+private:
+    ListaFilas *lista=nullptr;
+
+    QComboBox *combo(const char *nombre,const QStringList &opciones){auto *c=new QComboBox(this);c->setObjectName(nombre);c->addItems(opciones);return c;}
+    static QPushButton *encabezado(const char *nombre){
+        auto *b=new QPushButton;b->setObjectName(nombre);b->setProperty("encabezado",true);b->setCursor(Qt::PointingHandCursor);b->setAutoDefault(false);
+        b->setAccessibleName(nombre);return b;
+    }
+    // Primer clic: orden «a»; si ya estaba en «a», cambia a «b» (como la flecha del Historial).
+    void alternar(int a,int b){orden->setCurrentIndex(orden->currentIndex()==a?b:a);}
+    static void marcar(QPushButton *b,const char *propiedad,bool valor){
+        if(b->property(propiedad).toBool()==valor)return;
+        b->setProperty(propiedad,valor);b->style()->unpolish(b);b->style()->polish(b);b->update();
+    }
+    static QIcon iconoEmbudo(const QColor &color,bool lleno){
+        QPixmap px(42,42);px.fill(Qt::transparent);QPainter p(&px);p.setRenderHint(QPainter::Antialiasing);p.scale(3,3);
+        QPainterPath ruta;ruta.moveTo(1.5,2.5);ruta.lineTo(12.5,2.5);ruta.lineTo(8.3,7.6);ruta.lineTo(8.3,12);ruta.lineTo(5.7,10.6);ruta.lineTo(5.7,7.6);ruta.closeSubpath();
+        p.setPen(QPen(color,1.3,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.setBrush(lleno?QBrush(color):QBrush(Qt::NoBrush));p.drawPath(ruta);p.end();
+        QIcon i(px);return i;
+    }
+    void actualizar(){
+        if(!lista)return;
+        const int o=orden->currentIndex();const bool angosta=lista->angosta();
+        const QString arriba=QStringLiteral(" ↑"),abajo=QStringLiteral(" ↓"),menu=QStringLiteral(" ▾");
+        if(angosta){
+            cliente->setText("Cliente · "+orden->currentText()+menu);
+            cliente->setAccessibleName("Ordenar y filtrar clientes. Orden actual: "+orden->currentText());
+        }else{
+            cliente->setText("Cliente"+(o==0?arriba:o==1?abajo:QString()));
+            cliente->setAccessibleName(QString("Ordenar por nombre del cliente")+(o<2?QString(". Orden actual: ")+orden->currentText():QString()));
+        }
+        acceso->setText("Último acceso"+(o==2?abajo:o==3?arriba:QString()));
+        acceso->setAccessibleName(QString("Ordenar por último acceso")+(o==2||o==3?". Orden actual: "+orden->currentText():QString()));
+        simulacionesBoton->setText("Simulaciones"+(o==4?abajo:o==5?arriba:QString()));
+        simulacionesBoton->setAccessibleName(QString("Ordenar por número de simulaciones")+(o>=4?". Orden actual: "+orden->currentText():QString()));
+        cliente->setToolTip(angosta?"Ordenar y filtrar":"Ordenar por nombre (A–Z / Z–A)");
+        acceso->setToolTip("Ordenar por último acceso");simulacionesBoton->setToolTip("Ordenar por número de simulaciones");
+        estadoBoton->setText(estado->currentIndex()?"Estado: "+estado->currentText()+menu:"Estado"+menu);
+        estadoBoton->setAccessibleName("Filtrar por estado. Actual: "+estado->currentText());estadoBoton->setToolTip("Filtrar por estado");
+        const bool filtroSim=simulaciones->currentIndex()!=0;
+        embudo->setIcon(iconoEmbudo(QColor(filtroSim?"#ed916f":"#b3a7a3"),filtroSim));
+        embudo->setAccessibleName("Filtrar por simulaciones. Actual: "+simulaciones->currentText());
+        embudo->setToolTip(filtroSim?"Filtro: "+simulaciones->currentText():"Filtrar por simulaciones");
+        marcar(cliente,"activo",angosta||o<2);marcar(acceso,"activo",o==2||o==3);marcar(simulacionesBoton,"activo",o>=4);
+        marcar(estadoBoton,"filtro",estado->currentIndex()!=0);marcar(simulacionesBoton,"filtro",filtroSim);marcar(cliente,"filtro",angosta&&filtroSim);
+    }
+    // Menú con las opciones de uno o varios selectores; la opción vigente aparece marcada.
+    void elegir(QPushButton *origen,const QList<QPair<QString,QComboBox*>> &grupos){
+        QMenu menu(origen);menu.setObjectName("menuEncabezado");
+        for(const auto &[titulo,c]:grupos){
+            if(grupos.size()>1){if(!menu.isEmpty())menu.addSeparator();auto *t=menu.addAction(titulo.toUpper());t->setEnabled(false);}
+            auto *grupo=new QActionGroup(&menu);
+            for(int i=0;i<c->count();++i){auto *a=menu.addAction(c->itemText(i));a->setCheckable(true);a->setChecked(i==c->currentIndex());grupo->addAction(a);
+                QObject::connect(a,&QAction::triggered,c,[c,i]{c->setCurrentIndex(i);});}
+        }
+        menu.exec(origen->mapToGlobal(QPoint(0,origen->height()+4)));
+    }
+    void menuCompleto(){elegir(cliente,{{"Ordenar por",orden},{"Simulaciones",simulaciones}});}
 };

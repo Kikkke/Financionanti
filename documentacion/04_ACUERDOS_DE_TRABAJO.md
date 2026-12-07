@@ -436,3 +436,22 @@ Estado de continuación: revisión del alcance actual terminada. No iniciar otro
 - Se dejaron como estaban, a propósito: el renglón reservado para errores bajo la contraseña del login y los nombres largos en dos renglones de Actividad en ventana chica.
 - Comprobado: 79 pruebas aprobadas y 0 fallos, normal y con animaciones; capturas en `build-revision-claude/ajustes-finales/`.
 - Pendiente para el propietario: recompilar en Qt Creator y usar la aplicación en su equipo.
+
+### Botones con contorno cobre y fila propia alineada — 06/12/2026
+
+- El propietario pidió quitar el relleno cobre chillante de los botones. Eligió la opción A, contorno cobre igual al plazo marcado, también para la pastilla «TU SESIÓN».
+- Pidió también que «Revelar mi folio» siga resaltado, que la fila propia de Administradores quede alineada con las demás y que «+ Agregar administrador» mida lo mismo que el recuadro del icono.
+- Acuerdo: lo resaltado se marca con contorno cobre, no con relleno. El único relleno fuerte que queda es el rojo de las acciones de peligro confirmadas.
+- Después pidió «TU SESIÓN» en verde, como el estado activo, y del mismo tamaño que las pastillas «ADMINISTRADOR»; capturas en `build-revision-claude/sesion-verde/`.
+- También pidió quitar el borde cobre de las fotos de perfil; se quitó en el avatar, que es el mismo en todas las pantallas.
+- Respaldo previo en `build-revision-claude/antes-boton-contorno/`, ignorado por git.
+- Comprobado: 79 pruebas aprobadas y 0 fallos, normal y con animaciones; capturas en `build-revision-claude/boton-contorno/`.
+- Pendiente para el propietario: recompilar en Qt Creator y revisar la apariencia en su equipo.
+
+### Filtros de Clientes dentro de la tabla — 06/12/2026
+
+- El propietario pidió llevar los filtros de Clientes a la tabla, como en el Historial, y aprobó el plan («Va, elaboralo»): ordenar con clic en el encabezado, «Estado ▾» con menú y embudo en «Simulaciones».
+- Se conservaron ocultos los selectores con sus nombres de objeto para no romper pruebas ni la lógica de `ordenar`.
+- Respaldo previo en `build-revision-claude/antes-filtros-tabla/` (código y pruebas), ignorado por git.
+- Comprobado: 80 pruebas aprobadas y 0 fallos, normal y con animaciones; capturas en `build-revision-claude/filtros-tabla/`.
+- Pendiente para el propietario: recompilar en Qt Creator y probar los menús en su equipo.

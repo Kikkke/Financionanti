@@ -38,7 +38,7 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 | [DialogoConfirmacion.h](../../DialogoConfirmacion.h) | [14-componentes-visuales](14-componentes-visuales.md) | Confirmaciones con folio: resumen, folio con ojito y barra fija |
 | [EditarPerfil.h](../../EditarPerfil.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
 | [FichaPersona.h](../../FichaPersona.h) | [14-componentes-visuales](14-componentes-visuales.md) | Fichas, editores, barra de diálogo y unidades en campos |
-| [FiltrosClientes.h](../../FiltrosClientes.h) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros |
+| [FiltrosClientes.h](../../FiltrosClientes.h) | [09-gestion-clientes](09-gestion-clientes.md) | Fichas, autorización, edición, suspensión y filtros en los encabezados de la tabla |
 | [FondoAcceso.h](../../FondoAcceso.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
 | [FotoPerfil.h](../../FotoPerfil.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
 | [GestionAdministradores.cpp](../../GestionAdministradores.cpp) | [10-gestion-administradores](10-gestion-administradores.md) | Altas, bajas, revisiones, folios y diálogos |

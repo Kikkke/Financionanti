@@ -110,6 +110,7 @@ La estructura `Trigger` retira triggers de fallo. Los helpers `cuenta`, `guardar
 | `simulacionesAtomicasYLectores` | Edición recalcula cuotas, comparador/detalle observan cambios, revisiones rechazan operaciones antiguas y fallos de cuotas/auditoría revierten. Baja conserva cuotas. |
 | `suspensionSinCambiarAcceso` | Motivos válidos, una suspensión vigente, último acceso intacto, bloqueo de funciones del cliente y consulta/gestión administrativa autorizada. |
 | `interfazFiltrosFichaYEdicion` | Búsqueda, estados, orden, ficha con folio y formulario de edición. |
+| `interfazEncabezadosOrdenanYFiltran` | Los encabezados ordenan con un clic (↑/↓) y filtran con su menú; la fila «Filtros: …» y «Limpiar filtros»; sin coincidencias el encabezado sigue visible; en ventana angosta «Cliente ▾» reúne órdenes y filtro. Guarda capturas de los menús. |
 | `interfazSimulacionSuspensionYEliminacion` | Interacción completa para editar condiciones, suspender y eliminar una simulación del cliente correcto. |
 
 ## PruebasAdministradores.cpp

@@ -590,3 +590,32 @@ Tres detalles que el propietario aprobó después de la Fase 3:
 **Comprobación.** Capturas en `build-revision-claude/ajustes-finales/` al 100 %, 125 % y 150 %.
 
 **Volver atrás.** Copiar los tres archivos de `build-revision-claude/antes-ajustes-finales/`.
+
+## Botones con contorno cobre y fila propia alineada — 06/12/2026
+
+El propietario eligió la opción A: los botones que antes tenían relleno cobre ahora tienen fondo oscuro, borde cobre y texto cobre claro, como el plazo «12 meses» marcado. Siguen destacando sin verse chillantes.
+- **Botones principales:** «Iniciar sesión», «Crear cuenta», «Calcular préstamo», «Editar mis datos», «Guardar», «Enviar apelación», el botón de cámara de la foto y los demás con `rol` principal u objectName `primary`. Los iconos de lápiz y cámara ahora son cobre claro.
+- **«+ Agregar administrador»:** mide 64 px de alto, lo mismo que el recuadro del escudo a su lado.
+- **Pastilla «TU SESIÓN»:** verde, como el estado activo de los usuarios, y del mismo ancho que las pastillas «ADMINISTRADOR» de abajo (ajuste posterior pedido por el propietario; primero se había dejado con contorno cobre).
+- **Fila propia de Administradores:** «Revelar mi folio» queda resaltado (principal) y mide lo mismo que «Eliminar» en las demás filas. Así «Ver información →» queda alineado en toda la lista.
+- **Fotos de perfil:** ya no tienen aro cobre; la foto ocupa el mismo círculo que las iniciales (ajuste posterior pedido por el propietario).
+- Sin cambio: los círculos numerados de Acerca de, la barra de desplazamiento y el rojo del botón de peligro lleno.
+
+**Comprobación.** Capturas en `build-revision-claude/boton-contorno/` al 100 %, 125 % y 150 %.
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-boton-contorno/`.
+
+## Filtros de Clientes dentro de la tabla — 06/12/2026
+
+Como en el Historial, la página de Clientes ya no tiene la fila de desplegables:
+- **Fila superior:** búsqueda, «Mostrando X de Y clientes» y Actualizar.
+- **Ordenar:** clic en «Cliente», «Último acceso» o «Simulaciones»; otro clic invierte. La flecha ↑/↓ marca la columna vigente.
+- **Filtrar:** «Estado ▾» abre su menú y el embudo junto a «Simulaciones» abre el suyo. Con filtro, el encabezado o el embudo se pintan cobre («Estado: Inactivo ▾»).
+- **Filtros activos:** aparece la fila «Filtros: …» con «Limpiar filtros» solo cuando hay filtro o búsqueda.
+- **Sin coincidencias:** la tabla conserva su encabezado y debajo sale el mensaje vacío, así se cambia el filtro ahí mismo.
+- **Ventana angosta:** «Cliente · Nombre A–Z ▾» abre un menú con todos los órdenes y el filtro de simulaciones.
+- Columnas: Estado 150 px, Último acceso 140 px, Simulaciones 130 px.
+
+**Comprobación.** Capturas en `build-revision-claude/filtros-tabla/` al 100 %, 125 % y 150 %; menús en `build-codex/clientes-menu-*.png`.
+
+**Volver atrás.** Copiar los archivos de `build-revision-claude/antes-filtros-tabla/`.

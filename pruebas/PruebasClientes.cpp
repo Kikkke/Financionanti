@@ -10,6 +10,7 @@
 #include <QThreadPool>
 #include <QTimer>
 #include <QTableWidget>
+#include <QMenu>
 
 namespace {
 struct Trigger {QSqlDatabase bd;QString nombre;~Trigger(){QSqlQuery q(bd);q.exec("DROP TRIGGER IF EXISTS "+nombre);}};
@@ -84,6 +85,30 @@ private slots:
         });avanzar.start(30);ver->click();avanzar.stop();limite.stop();QVERIFY(!vencido);QVERIFY(validacion);QCOMPARE(paso,5);QTRY_VERIFY_WITH_TIMEOUT(g->isEnabled(),10000);QCOMPARE(ficha(b.usuarioId).ficha.nombre,QString("Editado desde ventana"));QCOMPARE(eventos(),n+1);
         // Error y reintento conservan filtros, sin mostrar tarjetas obsoletas.
         const auto config=qgetenv("FINANCIONANTI_CONFIG");qputenv("FINANCIONANTI_CONFIG","configuracion_inexistente_gestion.ini");g->recargar();QTRY_VERIFY_WITH_TIMEOUT(g->isEnabled(),10000);qputenv("FINANCIONANTI_CONFIG",config);QVERIFY(g->findChild<QLabel*>("estadoClientes")->text().contains("configuración"));g->recargar();QTRY_VERIFY_WITH_TIMEOUT(g->isEnabled(),10000);QCOMPARE(buscar->text(),b.correo);QTRY_VERIFY_WITH_TIMEOUT(contador->text().startsWith("Mostrando 1 de"),10000);
+    }
+    // Encabezados de la tabla: ordenan con un clic (↑/↓) y filtran con su menú; en ventana angosta, «Cliente ▾» lo reúne todo.
+    void interfazEncabezadosOrdenanYFiltran(){
+        PanelAdministrador panel(bd,admin);panel.resize(1180,820);panel.show();QVERIFY(QTest::qWaitForWindowExposed(&panel));auto *g=panel.findChild<GestionClientes*>();QVERIFY(g);QTRY_VERIFY_WITH_TIMEOUT(g->isEnabled(),10000);
+        auto *contador=g->findChild<QLabel*>("contadorClientes");QTRY_VERIFY_WITH_TIMEOUT(contador->text().startsWith("Mostrando"),10000);
+        auto *orden=g->findChild<QComboBox*>("ordenClientes");auto *estado=g->findChild<QComboBox*>("filtroEstadoClientes");auto *simulaciones=g->findChild<QComboBox*>("filtroSimulacionesClientes");
+        auto *cliente=g->findChild<QPushButton*>("ordenarCliente");auto *acceso=g->findChild<QPushButton*>("ordenarAccesoCliente");auto *cuantas=g->findChild<QPushButton*>("ordenarSimulacionesCliente");auto *porEstado=g->findChild<QPushButton*>("filtrarEstadoCliente");auto *embudo=g->findChild<QPushButton*>("filtrarSimulacionesCliente");
+        auto *resumen=g->findChild<QLabel*>("resumenFiltrosClientes");auto *limpiar=g->findChild<QPushButton*>("limpiarFiltrosClientes");
+        QVERIFY(orden && estado && simulaciones && cliente && acceso && cuantas && porEstado && embudo && resumen && limpiar);QVERIFY(!orden->isVisible());QVERIFY(cliente->isVisible() && acceso->isVisible() && embudo->isVisible());
+        QVERIFY(cliente->text().contains(QStringLiteral("↑")));cliente->click();QCOMPARE(orden->currentIndex(),1);QVERIFY(cliente->text().contains(QStringLiteral("↓")));
+        acceso->click();QCOMPARE(orden->currentIndex(),2);acceso->click();QCOMPARE(orden->currentIndex(),3);QVERIFY(acceso->text().contains(QStringLiteral("↑")));QCOMPARE(cliente->text(),QString("Cliente"));
+        cuantas->click();QCOMPARE(orden->currentIndex(),4);QVERIFY(cuantas->text().contains(QStringLiteral("↓")));
+        // Elige una opción del menú que abre el encabezado (el menú se guarda como imagen de comprobación).
+        auto elegir=[](QPushButton *b,const QString &opcion,const QString &imagen){bool hecho=false;QTimer t;QObject::connect(&t,&QTimer::timeout,&t,[&]{auto *m=qobject_cast<QMenu*>(QApplication::activePopupWidget());if(!m||hecho)return;for(auto *a:m->actions())if(a->text()==opcion){m->grab().save(QCoreApplication::applicationDirPath()+"/"+imagen);hecho=true;a->trigger();m->close();return;}});t.start(30);b->click();t.stop();return hecho;};
+        QVERIFY(!resumen->isVisible());QVERIFY(elegir(porEstado,"Inactivo","clientes-menu-estado.png"));QCOMPARE(estado->currentIndex(),2);QCOMPARE(porEstado->text(),QStringLiteral("Estado: Inactivo ▾"));
+        QVERIFY(elegir(embudo,"Sin simulaciones","clientes-menu-simulaciones.png"));QCOMPARE(simulaciones->currentIndex(),2);QVERIFY(resumen->isVisible());QVERIFY(resumen->text().contains("Estado Inactivo"));QVERIFY(resumen->text().contains("Sin simulaciones"));
+        // Sin coincidencias, el encabezado sigue a la vista para cambiar el filtro ahí mismo.
+        g->findChild<QLineEdit*>("buscarClientes")->setText(b.correo);QVERIFY(contador->text().startsWith("Mostrando 0 de"));QVERIFY(cliente->isVisible());QVERIFY(g->findChild<QWidget*>("vacioClientes")->isVisible());
+        QTest::qWait(100);panel.grab().save(QCoreApplication::applicationDirPath()+"/clientes-filtros-activos.png");
+        limpiar->click();QCOMPARE(estado->currentIndex(),0);QCOMPARE(simulaciones->currentIndex(),0);QCOMPARE(orden->currentIndex(),0);QVERIFY(g->findChild<QLineEdit*>("buscarClientes")->text().isEmpty());QVERIFY(!resumen->isVisible());
+        // Ventana angosta: se ocultan Último acceso y Simulaciones; «Cliente ▾» ofrece todos los órdenes y el filtro.
+        panel.resize(920,700);QTRY_VERIFY_WITH_TIMEOUT(cliente->text().startsWith(QStringLiteral("Cliente · ")),5000);QVERIFY(!acceso->isVisible());
+        QVERIFY(elegir(cliente,"Acceso más reciente","clientes-menu-angosto.png"));QCOMPARE(orden->currentIndex(),2);QVERIFY(elegir(cliente,"Con simulaciones","clientes-menu-angosto-2.png"));QCOMPARE(simulaciones->currentIndex(),1);
+        QTest::qWait(100);panel.grab().save(QCoreApplication::applicationDirPath()+"/clientes-filtros-angosto.png");
     }
     void interfazSimulacionSuspensionYEliminacion(){
         PanelAdministrador panel(bd,admin);panel.resize(1180,820);panel.show();auto *g=panel.findChild<GestionClientes*>();auto *buscar=g->findChild<QLineEdit*>("buscarClientes");buscar->setText(b.correo);

@@ -24,7 +24,9 @@ private:
     QVector<int> orden;   // Índices de registros que pasan los filtros, ya ordenados.
     QLineEdit *buscar;
     FiltrosClientes *filtros;
-    QLabel *estado,*contador;
+    QLabel *estado,*contador,*resumenFiltros;
+    QWidget *filaFiltros;
+    QPushButton *limpiarFiltros;
     MensajeVacio *vacio;
     bool cargado=false;
     QPushButton *actualizar;

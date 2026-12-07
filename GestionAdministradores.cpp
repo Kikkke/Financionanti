@@ -11,6 +11,7 @@
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QTimer>
+#include <QFontMetrics>
 #include <QRegularExpressionValidator>
 #include <QResizeEvent>
 #include <QApplication>
@@ -57,7 +58,7 @@ GestionAdministradores::GestionAdministradores(const Sesion &s,QWidget *padre):Q
     auto *l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);l->setSpacing(16);
     /* Encabezado propio (el panel no dibuja otro aquí) para que la acción principal quede junto al título. */
     auto *principal=encabezadoPagina(l,"ADMINISTRADORES","Administradores","Equipo de administración · Mismos permisos para todas las cuentas.",12);
-    agregar=boton("+ Agregar administrador",principal,"agregarAdmin");usarRol(agregar,"principal");agregar->setCursor(Qt::PointingHandCursor);
+    agregar=boton("+ Agregar administrador",principal,"agregarAdmin");usarRol(agregar,"principal");agregar->setFixedHeight(64); /* misma altura que el recuadro del icono */agregar->setCursor(Qt::PointingHandCursor);
     auto *barra=new QHBoxLayout;l->addLayout(barra);buscar=new QLineEdit;buscar->setObjectName("buscarAdmins");buscar->setPlaceholderText("Buscar administrador por nombre o correo…");buscar->setClearButtonEnabled(true);barra->addWidget(buscar,1);actualizar=boton("Actualizar",barra,"actualizarAdmins");usarIconoActualizar(actualizar);
     contador=texto("","contadorAdmins");estado=texto("","estadoAdmins");l->addWidget(contador);l->addWidget(estado);vacio=new MensajeVacio(19);vacio->setObjectName("vacioAdmins");vacio->setMensaje("No hay administradores que coincidan con la búsqueda.","Prueba con otro nombre o correo.");vacio->hide();l->addWidget(vacio);
     /* Lista en filas, 25 por página. El rol se oculta en ventanas angostas; tu fila se reconoce por «Revelar mi folio». */
@@ -81,9 +82,14 @@ void GestionAdministradores::pintar(){
     for(int k=primero;k<qMin(primero+filasPorPagina,int(orden.size()));++k){const auto a=registros[orden[k]];const bool propio=a.id==sesion.usuarioId;
         auto *acciones=new QWidget;acciones->setObjectName("accionesFila");auto *h=new QHBoxLayout(acciones);h->setContentsMargins(0,0,0,0);h->setSpacing(Espacio::s);
         auto *ver=boton("Ver información →",h,"verAdmin");ver->setProperty("adminId",a.id);ver->setCursor(Qt::PointingHandCursor);connect(ver,&QPushButton::clicked,this,[this,id=a.id]{ficha(id);});
-        if(propio){auto *revelar=boton("Revelar mi folio",h,"revelarMiFolio");revelar->setEnabled(registros.size()>1);revelar->setToolTip("Requiere la autorización de otro administrador vigente.");revelar->setCursor(Qt::PointingHandCursor);connect(revelar,&QPushButton::clicked,this,&GestionAdministradores::revelar);}
-        else{auto *quitar=boton("Eliminar",h,"eliminarAdmin");usarRol(quitar,"peligro");quitar->setProperty("adminId",a.id);quitar->setCursor(Qt::PointingHandCursor);quitar->setEnabled(registros.size()>1);connect(quitar,&QPushButton::clicked,this,[this,a]{eliminar(a.id,a.completo());});}
-        lista->agregarFila({celdaPersona(a.foto,a.nombre,a.paterno,a.completo(),a.correo),texto(propio?"TU SESIÓN":"ADMINISTRADOR","badge"),acciones});
+        // Segundo botón del mismo ancho en todas las filas («Revelar mi folio» o «Eliminar»): «Ver información» queda alineado.
+        auto igualar=[](QPushButton *b){b->ensurePolished();b->setMinimumWidth(QFontMetrics(b->font()).horizontalAdvance(QStringLiteral("Revelar mi folio"))+40);};
+        if(propio){auto *revelar=boton("Revelar mi folio",h,"revelarMiFolio");usarRol(revelar,"principal");igualar(revelar);revelar->setEnabled(registros.size()>1);revelar->setToolTip("Requiere la autorización de otro administrador vigente.");revelar->setCursor(Qt::PointingHandCursor);connect(revelar,&QPushButton::clicked,this,&GestionAdministradores::revelar);}
+        else{auto *quitar=boton("Eliminar",h,"eliminarAdmin");usarRol(quitar,"peligro");igualar(quitar);quitar->setProperty("adminId",a.id);quitar->setCursor(Qt::PointingHandCursor);quitar->setEnabled(registros.size()>1);connect(quitar,&QPushButton::clicked,this,[this,a]{eliminar(a.id,a.completo());});}
+        // «TU SESIÓN» mide lo mismo que «ADMINISTRADOR»: las pastillas quedan iguales en la columna Rol.
+        auto *rol=texto(propio?"TU SESIÓN":"ADMINISTRADOR","badge");rol->setAlignment(Qt::AlignCenter);
+        {auto *referencia=texto("ADMINISTRADOR","badge");referencia->ensurePolished();rol->setFixedWidth(referencia->sizeHint().width());delete referencia;}
+        lista->agregarFila({celdaPersona(a.foto,a.nombre,a.paterno,a.completo(),a.correo),rol,acciones});
     }
     const bool conFilas=cargado && !orden.isEmpty();contador->setText(textoContador(primero,orden.size(),registros.size(),"administradores"));lista->setVisible(conFilas);avisoFolio->setVisible(conFilas);if(!cargado)return;
     vacio->setVisible(errorConsulta.isEmpty() && orden.isEmpty());estado->setText(!errorConsulta.isEmpty()?errorConsulta:orden.isEmpty()?QString():registros.size()==1?"Solo queda un administrador vigente. Conserva tu folio: revelarlo requiere otro administrador.":"");estado->setVisible(!estado->text().isEmpty());

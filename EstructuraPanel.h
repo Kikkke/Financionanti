@@ -19,6 +19,7 @@
 #include <QResizeEvent>
 #include <QScrollArea>
 #include <QVBoxLayout>
+#include <functional>
 
 // Piezas de la Fase 2 que ordenan la estructura de los paneles: navegación lateral con iconos,
 // bloque del usuario, encabezado único de página, listas en filas y paginación.
@@ -285,8 +286,24 @@ public:
             t->setObjectName("encabezadoLista");
             titulos << t;
         }
-        raiz->addWidget(fila(titulos, "cabeceraLista"));
+        cabecera = fila(titulos, "cabeceraLista");
+        raiz->addWidget(cabecera);
     }
+    // Sustituye el título de una columna por un control (por ejemplo, un encabezado que ordena
+    // o filtra, como en Clientes). Conserva el ancho y la alineación de la columna.
+    void ponerEncabezado(int columna, QWidget *control)
+    {
+        auto celdas = cabecera->findChildren<QWidget *>("celdaLista", Qt::FindDirectChildrenOnly);
+        if (columna < 0 || columna >= celdas.size() || columna >= columnas.size()) return;
+        auto *cl = static_cast<QHBoxLayout *>(celdas[columna]->layout());
+        while (auto *item = cl->takeAt(0)) { if (auto *w = item->widget()) w->deleteLater(); delete item; }
+        if (columnas[columna].ancho > 0) cl->addWidget(control, 0, columnas[columna].alineacion | Qt::AlignVCenter);
+        else cl->addWidget(control, 1);
+    }
+    // Angosta: las columnas secundarias (y sus encabezados) están ocultas.
+    bool angosta() const { return width() < corte; }
+    // Aviso al cruzar el corte, para que la página ajuste sus encabezados.
+    std::function<void(bool)> alCambiarAncho;
     void agregarFila(const QList<QWidget *> &celdas)
     {
         auto *f = fila(celdas, "filaLista");
@@ -377,13 +394,16 @@ private:
     }
     void adaptar()
     {
-        const bool angosta = width() < corte;
+        const bool estrecha = angosta();
         for (auto *celda : findChildren<QWidget *>("celdaLista"))
-            if (celda->property("secundaria").toBool()) celda->setVisible(!angosta);
+            if (celda->property("secundaria").toBool()) celda->setVisible(!estrecha);
+        if (estrecha != ultimaAngosta) { ultimaAngosta = estrecha; if (alCambiarAncho) alCambiarAncho(estrecha); }
     }
     QList<ColumnaLista> columnas;
     int corte;
     QVBoxLayout *raiz;
+    QFrame *cabecera = nullptr;
+    bool ultimaAngosta = false;
     QList<QFrame *> filas;
     QPointer<QVariantAnimation> brillo;
 };

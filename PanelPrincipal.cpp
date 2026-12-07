@@ -378,7 +378,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     auto *editar=new QPushButton("Editar mis datos");editar->setObjectName("editarPerfil");usarRol(editar,"principal");
     editar->setToolTip("Editar mis datos");editar->setAccessibleName("Editar mis datos");editar->setCursor(Qt::PointingHandCursor);
     QPixmap lapiz(24,24);lapiz.fill(Qt::transparent);
-    {QPainter p(&lapiz);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#17100e"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.setBrush(Qt::NoBrush);
+    {QPainter p(&lapiz);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#f4c3ad"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.setBrush(Qt::NoBrush);
      QPolygonF contorno;contorno<<QPointF(4,16)<<QPointF(16,4)<<QPointF(20,8)<<QPointF(8,20)<<QPointF(3,21)<<QPointF(4,16);p.drawPolyline(contorno);p.drawLine(QPointF(13,7),QPointF(17,11));}
     editar->setIcon(QIcon(lapiz));editar->setIconSize(QSize(18,18));cabecera->addWidget(editar,0,Qt::AlignVCenter);
 

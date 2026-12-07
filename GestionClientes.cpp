@@ -2,6 +2,7 @@
 #include "ComponentesVisuales.h"
 #include "GestionClientes.h"
 #include "FiltrosClientes.h"
+#include "SelectorDesplegable.h"
 #include "CampoMonto.h"
 #include "AvatarUsuario.h"
 #include "FondoAcceso.h"
@@ -104,14 +105,20 @@ bool editarSimulacion(QWidget *padre,const Sesion &s,int cliente,const QString &
 }
 }
 GestionClientes::GestionClientes(const Sesion &s,QWidget *padre):QWidget(padre),sesion(s){
-    auto *l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);l->setSpacing(16);auto *filaBusqueda=new QWidget;filaBusqueda->setObjectName("page");auto *barra=new QHBoxLayout(filaBusqueda);barra->setContentsMargins(0,0,0,0);buscar=new QLineEdit;buscar->setObjectName("buscarClientes");buscar->setPlaceholderText("Buscar cliente por nombre o correo…");buscar->setClearButtonEnabled(true);barra->addWidget(buscar,1);actualizar=boton("Actualizar",barra,"actualizarClientes");usarIconoActualizar(actualizar);
-    /* Búsqueda y filtros compactos: comparten fila cuando hay espacio (FiltrosClientes.h). */
-    filtros=new FiltrosClientes;filtros->incorporarBusqueda(filaBusqueda);l->addWidget(filtros);contador=texto("","contadorClientes");estado=texto("","estadoClientes");l->addWidget(contador);l->addWidget(estado);vacio=new MensajeVacio(19);vacio->setObjectName("vacioClientes");vacio->hide();l->addWidget(vacio);
-    /* Lista en filas, 25 clientes por página. Último acceso y Simulaciones se ocultan en ventanas angostas; siguen en la ficha. */
-    lista=new ListaFilas({{"Cliente"},{"Estado",130},{"Último acceso",150,true},{"Simulaciones",110,true,Qt::AlignRight},{"",170,false,Qt::AlignRight}});lista->hide();l->addWidget(lista);pie=paginacion(l,"Clientes");pie.fila->hide();l->addStretch();
+    auto *l=new QVBoxLayout(this);l->setContentsMargins(0,0,0,0);l->setSpacing(16);auto *filaBusqueda=new QWidget;filaBusqueda->setObjectName("page");auto *barra=new QHBoxLayout(filaBusqueda);barra->setContentsMargins(0,0,0,0);buscar=new QLineEdit;buscar->setObjectName("buscarClientes");buscar->setPlaceholderText("Buscar cliente por nombre o correo…");buscar->setClearButtonEnabled(true);barra->addWidget(buscar,1);
+    /* Como en el Historial: búsqueda, «Mostrando…» y Actualizar en una sola fila. */
+    contador=texto("","contadorClientes");contador->setWordWrap(false);barra->addWidget(contador);actualizar=boton("Actualizar",barra,"actualizarClientes");usarIconoActualizar(actualizar);l->addWidget(filaBusqueda);
+    /* Fila de filtros activos: solo aparece si hay filtro o búsqueda; «Limpiar filtros» lo quita todo. */
+    filaFiltros=new QWidget;filaFiltros->setObjectName("page");auto *activos=new QHBoxLayout(filaFiltros);activos->setContentsMargins(0,0,0,0);resumenFiltros=texto("","caption");resumenFiltros->setObjectName("resumenFiltrosClientes");activos->addWidget(resumenFiltros,1);limpiarFiltros=boton("Limpiar filtros",activos,"limpiarFiltrosClientes");limpiarFiltros->setCursor(Qt::PointingHandCursor);filaFiltros->hide();l->addWidget(filaFiltros);
+    estado=texto("","estadoClientes");l->addWidget(estado);
+    /* Lista en filas, 25 clientes por página. Último acceso y Simulaciones se ocultan en ventanas angostas; siguen en la ficha.
+       Los encabezados ordenan y filtran (FiltrosClientes.h); los selectores que guardan el estado están ocultos. */
+    lista=new ListaFilas({{"Cliente"},{"Estado",150},{"Último acceso",140,true},{"Simulaciones",130,true,Qt::AlignRight},{"",170,false,Qt::AlignRight}});lista->hide();l->addWidget(lista);
+    filtros=new FiltrosClientes(this);filtros->instalar(lista);
+    vacio=new MensajeVacio(19);vacio->setObjectName("vacioClientes");vacio->hide();l->addWidget(vacio);pie=paginacion(l,"Clientes");pie.fila->hide();l->addStretch();
     connect(pie.anterior,&QPushButton::clicked,this,[this]{--pagina;pintar();desplazarHasta(contador);});connect(pie.siguiente,&QPushButton::clicked,this,[this]{++pagina;pintar();desplazarHasta(contador);});
     connect(actualizar,&QPushButton::clicked,this,&GestionClientes::recargar);connect(buscar,&QLineEdit::textChanged,this,[this]{filtrar();});for(auto *c:{filtros->estado,filtros->orden,filtros->simulaciones})connect(c,&QComboBox::currentIndexChanged,this,[this]{filtrar();});
-    connect(filtros->limpiar,&QPushButton::clicked,this,[this]{buscar->clear();for(auto *c:{filtros->estado,filtros->orden,filtros->simulaciones})c->setCurrentIndex(0);});QTimer::singleShot(0,this,&GestionClientes::recargar);
+    connect(limpiarFiltros,&QPushButton::clicked,this,[this]{buscar->clear();filtros->limpiar();});QTimer::singleShot(0,this,&GestionClientes::recargar);
 }
 void GestionClientes::recargar(){
     if(!isEnabled())return;estado->setText("Consultando clientes…");estado->setVisible(cargado);const auto identidad=sesion;
@@ -133,8 +140,11 @@ void GestionClientes::pintar(){
         auto *ultimo=texto(acceso(c),"detalleFila"),*cuantas=texto(QString::number(c.simulaciones));ultimo->setWordWrap(false);cuantas->setWordWrap(false);
         lista->agregarFila({celdaPersona(c.foto,c.nombre,c.paterno,c.completo(),c.correo),texto(c.estado().toUpper(),"badge"),ultimo,cuantas,ver});
     }
-    contador->setText(textoContador(primero,orden.size(),registros.size(),"clientes"));lista->setVisible(cargado && !orden.isEmpty());if(!cargado)return;estado->setText(errorConsulta);estado->setVisible(!errorConsulta.isEmpty());
-    if(registros.isEmpty())vacio->setMensaje("Aún no hay clientes registrados.","Las cuentas aparecerán aquí en cuanto alguien se registre.");else vacio->setMensaje("No hay clientes que coincidan con estos filtros.","Prueba con otro nombre o correo, o pulsa Limpiar filtros.");vacio->setVisible(errorConsulta.isEmpty() && orden.isEmpty());
+    // Con filtros que no dejan a nadie, la lista conserva su encabezado para poder cambiarlos ahí mismo.
+    contador->setText(textoContador(primero,orden.size(),registros.size(),"clientes"));lista->setVisible(cargado && !registros.isEmpty());
+    QStringList activos;if(!buscar->text().trimmed().isEmpty())activos<<"Búsqueda «"+buscar->text().trimmed()+"»";if(filtros->activos())activos<<filtros->resumen();
+    resumenFiltros->setText("Filtros: "+activos.join(" · "));filaFiltros->setVisible(!activos.isEmpty());if(!cargado)return;estado->setText(errorConsulta);estado->setVisible(!errorConsulta.isEmpty());
+    if(registros.isEmpty())vacio->setMensaje("Aún no hay clientes registrados.","Las cuentas aparecerán aquí en cuanto alguien se registre.");else vacio->setMensaje("No hay clientes que coincidan con estos filtros.","Cambia el filtro desde el encabezado de la tabla o pulsa Limpiar filtros.");vacio->setVisible(errorConsulta.isEmpty() && orden.isEmpty());
 }
 void GestionClientes::abrirFicha(int id){
     const auto identidad=sesion;ResultadoClientes datos;

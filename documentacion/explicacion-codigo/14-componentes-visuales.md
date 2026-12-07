@@ -15,8 +15,8 @@ Estos archivos evitan repetir controles y mantienen la apariencia común. Las fu
 | quickTerm, helpLink, amortizationTable | Plazos rápidos, enlace de interpretación y relleno de celdas del simulador. |
 | muted, caption, section, eyebrow, badge, metric, metricAccent | Texto secundario, categorías, encabezados, distintivos y cifras. |
 | QLineEdit, QComboBox y spin boxes | Fondo, borde, selección, relleno y foco de entradas. |
-| QPushButton y primary | Estados normal, hover, foco, marcado y deshabilitado; diferencia la acción principal. |
-| `QPushButton[rol="principal"]` / `[rol="peligro"]` | Jerarquía por propiedad: principal cobre y peligro con contorno de advertencia de la misma paleta, cada una con hover, foco y deshabilitado. |
+| QPushButton y primary | Estados normal, hover, foco, marcado y deshabilitado; la acción principal y el plazo marcado usan el mismo contorno cobre. `#agregarAdmin` redondea el botón alto de Administradores. |
+| `QPushButton[rol="principal"]` / `[rol="peligro"]` | Jerarquía por propiedad: principal con contorno cobre (fondo oscuro, borde y texto cobre, sin relleno) y peligro con contorno de advertencia de la misma paleta, cada una con hover, foco y deshabilitado. |
 | registroContenido | Relleno compacto de campos, fecha y enlaces solo en el registro. |
 | QTableWidget / QHeaderView | Alternancia de filas, encabezados y selección. |
 | sidebar QPushButton | Navegación con marca de apartado activo. |
@@ -35,7 +35,7 @@ Estos archivos evitan repetir controles y mantienen la apariencia común. Las fu
 | bloqueGuia, bloqueAviso, bloqueEjemplo, acentoGuia, numeroSeccion, etiquetaBloque, terminoGlosario | Secciones de los temas de Acerca de: bloque normal, aviso cálido, ejemplo punteado, barra cobre, número en círculo, etiqueta y nombre de término. |
 | barraDialogo, nombreFicha | Barra fija inferior de los diálogos de personas (con el color del mensaje de error) y nombre del encabezado. |
 | navTema, fuenteCard, indiceTema | Navegación anterior/siguiente, tarjetas de fuentes e índice lateral «EN ESTE TEMA». |
-| `badge[tono]` | Pastillas de estado: `exito` verde, `aviso` ámbar, `peligro` rojo y `acento` cobre relleno; sin tono, la pastilla neutra. |
+| `badge[tono]` | Pastillas de estado: `exito` verde, `aviso` ámbar, `peligro` rojo y `acento` con contorno cobre (sin relleno); sin tono, la pastilla neutra. |
 | avisoBreve, textoAviso, marcaAviso | Aviso breve de éxito (o de error con tono `peligro`): tarjeta oscura con marca en círculo. |
 | `QLabel[vacio="true"]` | Estado vacío: tarjeta con borde punteado. Dentro de un `#card` el fondo queda transparente, porque `QFrame#card QLabel` es más específica. |
 | `QTableWidget::item`, `QHeaderView::section` | Mismo relleno horizontal (12 px) en celdas y encabezados, así el título queda sobre su columna; encabezado gris de 12 px en seminegrita. |
@@ -104,7 +104,7 @@ El filtro se instala en el campo de folio, no en todo el diálogo. Un Enter dent
 - Su `objectName` `rejillaAdaptable` la hace transparente en Tema.h; sin él heredaría el fondo negro de la regla global `QWidget`.
 - La usan las fichas y paneles de Mi cuenta, el glosario y las fuentes.
 
-`Espacio` reúne la escala de separaciones (4, 8, 12, 16, 24 y 32 px) para que las piezas nuevas no inventen medidas. `tonoParaEstado(texto)` lee la primera palabra de una pastilla y devuelve su tono: ACTIVO, ACTIVA y APROBADA son `exito`; INACTIVO, INACTIVA y PENDIENTE, `aviso`; DESHABILITADA, DESHABILITADO y RECHAZADA, `peligro`; TU SESIÓN, `acento`. `tonoDistintivo` aplica ese tono a una etiqueta ya visible y la vuelve a pulir. Los ayudantes `texto`/`etiqueta`/`textoPersona` ya lo asignan al crear cualquier `badge`.
+`Espacio` reúne la escala de separaciones (4, 8, 12, 16, 24 y 32 px) para que las piezas nuevas no inventen medidas. `tonoParaEstado(texto)` lee la primera palabra de una pastilla y devuelve su tono: ACTIVO, ACTIVA y APROBADA son `exito`; INACTIVO, INACTIVA y PENDIENTE, `aviso`; DESHABILITADA, DESHABILITADO y RECHAZADA, `peligro`; TU SESIÓN también es `exito` (verde, como una cuenta activa). `tonoDistintivo` aplica ese tono a una etiqueta ya visible y la vuelve a pulir. Los ayudantes `texto`/`etiqueta`/`textoPersona` ya lo asignan al crear cualquier `badge`.
 
 `escaparTexto` convierte caracteres especiales a entidades HTML y saltos a `<br>`. `documentoVisual` envuelve un cuerpo con fuente, colores, encabezados, tablas y enlaces comunes.
 
@@ -181,7 +181,7 @@ Piezas que ordenan la estructura de los dos paneles. Son funciones libres y dos 
 | `BloqueUsuario`, `bloqueUsuario(menu, rol)` | Bloque al pie de la barra lateral: avatar de 40 px, saludo (`usuarioLateral`, «Bienvenido, …»), rol («Cliente» o «Administrador») y «Cerrar sesión» con icono. Devuelve los tres punteros que el panel necesita actualizar o conectar. |
 | `encabezadoPagina(layout, categoria, titulo, descripcion, icono)` | El encabezado único de las nueve páginas: categoría, título, descripción e icono en recuadro (`marcoIcono`). Devuelve la fila del título, donde la acción principal (hoy solo «+ Agregar administrador») queda a la derecha. Desde la Entrega A omite la categoría si repite el título (`categoriaRepetida`, que compara sin acentos ni mayúsculas). |
 | `TextoRecortado` | `QLabel` de una línea que termina en «…» si no cabe (`elidedText`); el texto completo queda en la descripción emergente. Redefine `minimumSizeHint` para poder encogerse (polimorfismo con métodos virtuales). |
-| `ColumnaLista`, `ListaFilas` | Lista en filas con encabezado, como una tabla, pero cada celda es un widget (avatar, pastilla, botones). Cada columna tiene título, ancho fijo (o 0 para ocupar el espacio libre), alineación y la marca `secundaria`: esas celdas se ocultan cuando la lista mide menos que su corte (820 px). `limpiar()` saca las filas del árbol al instante y las destruye después con `deleteLater`. `mostrarCarga()` llena la lista con seis filas «fantasma» (Entrega A). |
+| `ColumnaLista`, `ListaFilas` | Lista en filas con encabezado, como una tabla, pero cada celda es un widget (avatar, pastilla, botones). Cada columna tiene título, ancho fijo (o 0 para ocupar el espacio libre), alineación y la marca `secundaria`: esas celdas se ocultan cuando la lista mide menos que su corte (820 px). `limpiar()` saca las filas del árbol al instante y las destruye después con `deleteLater`. `mostrarCarga()` llena la lista con seis filas «fantasma» (Entrega A). `ponerEncabezado(columna, control)` cambia el título de una columna por un control que ordena o filtra (Clientes); `angosta()` y `alCambiarAncho` informan si las columnas secundarias están ocultas. |
 | `celdaPersona`, `celdaTextos` | Celdas de uso común: avatar pequeño con nombre y correo; o un dato principal con su detalle en gris (alineables a la derecha para importes). |
 | `filasPorPagina`, `textoContador` | 25 registros por página. El contador dice «Mostrando 3 de 10 clientes» si todo cabe; si no, «Mostrando 26–50 de 80 clientes» y, con filtros, cuántos hay en total. |
 | `Paginacion`, `paginacion`, `actualizarPaginacion` | Pie con «Página N de M», «← Anterior» y «Siguiente →» (nombres `anteriorClientes`, `siguienteAdmins`, etc.). Se oculta si todo cabe en una página; `actualizarPaginacion` ajusta la página a un valor válido y devuelve el primer índice. |

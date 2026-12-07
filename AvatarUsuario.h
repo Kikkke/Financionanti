@@ -49,9 +49,10 @@ protected:
     // Dibuja el avatar con la foto indicada; sin foto, iniciales o la silueta.
     void dibujar(QPainter &p,const QPixmap &imagen) const {
         if(!imagen.isNull()){
-            QRectF r=rect().adjusted(3,3,-3,-3);QPainterPath recorte;recorte.addEllipse(r);
+            // Foto recortada en círculo, sin borde cobre (mismo diámetro que el círculo de iniciales).
+            QRectF r=QRectF(rect()).adjusted(2,2,-2,-2);QPainterPath recorte;recorte.addEllipse(r);
             p.setClipPath(recorte);p.drawPixmap(r.toRect(),imagen,imagen.rect());
-            p.setClipping(false);p.setPen(QPen(QColor("#ed916f"),2));p.setBrush(Qt::NoBrush);p.drawEllipse(r);return;
+            p.setClipping(false);return;
         }
         if(!iniciales.isEmpty()){
             // Fondo, borde y letra de la misma familia cálida que la paleta cobre.

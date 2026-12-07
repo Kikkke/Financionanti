@@ -53,7 +53,7 @@ La rama sin sesión actualiza solamente las referencias locales. Es una posibili
 
 ## FotoPerfil.h: cada función
 
-**`botonFoto`:** fabrica el botón de cámara de 34 × 34, pinta su icono con QPainter y asigna tooltip/nombre accesible.
+**`botonFoto`:** fabrica el botón de cámara de 34 × 34, pinta su icono cobre claro (`#f4c3ad`, sobre el contorno principal) con QPainter y asigna tooltip/nombre accesible.
 
 **`avatarEditable`:** crea un grupo con el avatar y superpone la cámara en su esquina. Cambia el padre de ambos para que pertenezcan al grupo.
 
@@ -99,7 +99,7 @@ Si la consulta falla, muestra un aviso y deja los datos intactos. Solo lee.
 
 `foto` es privada. `setFoto` la sustituye y solicita un repintado con `update()`. `setIniciales(nombre, paterno)` guarda la primera letra de cada uno, elige uno de seis tonos cálidos a partir de las letras (siempre el mismo para la misma persona) y actualiza el nombre accesible. El constructor prepara tamaño, estilo y transparencia a eventos del ratón para que el botón superpuesto reciba clics.
 
-`paintEvent` usa QPainter con suavizado. Si existe foto, recorta en círculo, dibuja la imagen y el borde. Si falta la foto pero hay iniciales, pinta un círculo con el tono elegido y las letras centradas al 36 % del alto. Si tampoco hay iniciales, escala un sistema de coordenadas de 100 unidades y dibuja círculo, cabeza y cuerpo con el color del proyecto. Qt llama a esta redefinición virtual cuando debe pintar el widget.
+`paintEvent` usa QPainter con suavizado. Si existe foto, la recorta en círculo y la dibuja sin borde (desde el 06/12/2026 ya no lleva aro cobre), con el mismo diámetro que el círculo de iniciales. Si falta la foto pero hay iniciales, pinta un círculo con el tono elegido y las letras centradas al 36 % del alto. Si tampoco hay iniciales, escala un sistema de coordenadas de 100 unidades y dibuja círculo, cabeza y cuerpo con el color del proyecto. Qt llama a esta redefinición virtual cuando debe pintar el widget.
 
 ## Fundido cruzado al cambiar la foto (opcional 17, 05/12/2026)
 

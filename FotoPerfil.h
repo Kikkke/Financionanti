@@ -16,7 +16,7 @@
 #include <QFileInfo>
 inline QPushButton *botonFoto(QWidget *parent=nullptr){
     auto *b=new QPushButton(parent);b->setFixedSize(34,34);b->setObjectName("primary");b->setToolTip("Cambiar foto de perfil");b->setAccessibleName(b->toolTip());b->setCursor(Qt::PointingHandCursor);
-    QPixmap icono(24,24);icono.fill(Qt::transparent);QPainter p(&icono);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#17100e"),1.8));p.setBrush(Qt::NoBrush);p.drawRoundedRect(QRectF(3,7,18,13),2,2);p.drawEllipse(QRectF(8,10,8,8));p.drawRect(QRectF(8,4,8,3));p.end();b->setIcon(QIcon(icono));b->setIconSize(QSize(22,22));return b;
+    QPixmap icono(24,24);icono.fill(Qt::transparent);QPainter p(&icono);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#f4c3ad"),1.8));p.setBrush(Qt::NoBrush);p.drawRoundedRect(QRectF(3,7,18,13),2,2);p.drawEllipse(QRectF(8,10,8,8));p.drawRect(QRectF(8,4,8,3));p.end();b->setIcon(QIcon(icono));b->setIconSize(QSize(22,22));return b;
 }
 inline QWidget *avatarEditable(AvatarCliente *avatar,QPushButton *boton){
     auto *grupo=new QWidget;grupo->setObjectName("topicIcon");grupo->setFixedSize(avatar->width()+10,avatar->height()+10);

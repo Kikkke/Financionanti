@@ -616,3 +616,23 @@ Solo interfaz; servicios y SQL sin cambios. Se conservan los `objectName` que us
 - `GestionApelaciones.cpp`: `contadoresApelaciones` visible solo si `admin && datos.correcto()`.
 - `ComparadorSimulaciones.cpp`: `limpiar` oculta `estadoComparador` cuando el mensaje está vacío y `mostrar` lo vuelve a mostrar; sin selección completa el mensaje es vacío; `seleccionCambiada` avisa «distintas» al instante si ambas opciones son la misma, aunque siga una consulta anterior (la prueba `interfazSeleccionEmpatesYBusqueda` lo exige).
 - Resultados: compilación sin errores ni avisos; 10 suites, 79 aprobadas y 0 fallos (6 avisos conocidos), normal y con animaciones.
+
+### Botones con contorno cobre y fila propia alineada — 06/12/2026
+
+- `Tema.h`: `QPushButton#primary`, `QFrame#authCard QPushButton#primary`, `QPushButton[rol="principal"]` y `QPushButton:checked` usan fondo `#2a201d`, texto `#f4c3ad` y borde `#ed916f`; hover `#3a2a24`/`#ffd2c0`/`#ffab89`; deshabilitado `#221c1c`/`#8f7a72`/`#4a3a33`. `QLabel#badge[tono="acento"]` usa el mismo contorno. Regla nueva `QPushButton#agregarAdmin` (radio 12 px).
+- `FotoPerfil.h` y `PanelPrincipal.cpp`: iconos de cámara y lápiz en `#f4c3ad`.
+- `GestionApelaciones.cpp`: «Enviar apelación» deja la hoja de estilo propia y usa `usarRol(enviar,"principal")`.
+- `GestionAdministradores.cpp`: «+ Agregar administrador» con `setFixedHeight(64)`; en `pintar`, «Revelar mi folio» (rol principal) y «Eliminar» reciben el mismo ancho mínimo (texto de «Revelar mi folio» + 40 px).
+- `Presentacion.h`: `tonoParaEstado` devuelve `exito` (verde) para «TU SESIÓN». En `GestionAdministradores::pintar` la pastilla de rol se centra y toma el ancho fijo de una pastilla «ADMINISTRADOR» de referencia.
+- `AvatarUsuario.h`: `AvatarCliente::dibujar` ya no traza el aro `#ed916f` alrededor de la foto; el recorte usa `adjusted(2,2,-2,-2)`, igual que las iniciales.
+- No cambian objectName, textos ni tipos que usan las pruebas.
+- Resultados: compilación sin errores; 10 suites, 79 aprobadas y 0 fallos (6 avisos conocidos), normal y con animaciones.
+
+### Filtros de Clientes dentro de la tabla — 06/12/2026
+
+- `FiltrosClientes.h` reescrito: widget oculto con los tres `QComboBox` de siempre (`filtroEstadoClientes`, `ordenClientes`, `filtroSimulacionesClientes`) más los botones de encabezado (`ordenarCliente`, `filtrarEstadoCliente`, `ordenarAccesoCliente`, `ordenarSimulacionesCliente`, `filtrarSimulacionesCliente`) y menús `QMenu#menuEncabezado`.
+- `EstructuraPanel.h`: `ListaFilas::ponerEncabezado`, `angosta()` y `alCambiarAncho`.
+- `GestionClientes.cpp/.h`: fila superior búsqueda + contador + Actualizar; fila `resumenFiltrosClientes` + `limpiarFiltrosClientes`; la lista se mantiene visible con filtros sin resultados; incluye `SelectorDesplegable.h` directamente (antes llegaba por `FiltrosClientes.h`).
+- `Tema.h`: estilos `QPushButton[encabezado="true"]` (activo claro, filtro cobre, foco de teclado) y `QMenu#menuEncabezado`.
+- Prueba nueva `PruebasClientes::interfazEncabezadosOrdenanYFiltran`.
+- Resultados: compilación sin errores; 10 suites, 80 aprobadas y 0 fallos (6 avisos conocidos), normal y con animaciones.

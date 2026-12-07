@@ -51,13 +51,13 @@ La operación termina con evento y commit. La entrega del folio solo ocurre si l
 
 | Método | Para qué sirve |
 |---|---|
-| Constructor | Arma su propio encabezado (`encabezadoPagina`, icono de escudo) con «+ Agregar administrador» como acción principal junto al título; debajo, búsqueda, actualización con icono, contador, la lista en filas, el pie de paginación (`anteriorAdmins`, `siguienteAdmins`) y la nota «Ver, editar y eliminar se confirman con el folio de tu sesión». Programa la primera consulta. |
+| Constructor | Arma su propio encabezado (`encabezadoPagina`, icono de escudo) con «+ Agregar administrador» como acción principal junto al título (64 px de alto, igual que el recuadro del icono); debajo, búsqueda, actualización con icono, contador, la lista en filas, el pie de paginación (`anteriorAdmins`, `siguienteAdmins`) y la nota «Ver, editar y eliminar se confirman con el folio de tu sesión». Programa la primera consulta. |
 | `actualizarSesion` | Si el ID coincide con el actual, copia perfil/foto y emite `perfilSesionActualizado`. |
 | `recargar` | Consulta lista, habilita agregar solo si fue correcta, sincroniza la sesión y llama a mostrar. |
 | `mostrar` | Tras una consulta, ordena y pinta conservando la página vigente. |
 | `filtrar` | Al cambiar la búsqueda, vuelve a la página 1, ordena y pinta. |
 | `ordenar` | Busca por nombre/correo y deja tu propia cuenta al inicio (`stable_sort`), así «Revelar mi folio» siempre está en la primera página. |
-| `pintar` | Construye solo las filas de la página visible (25 por página). Columnas: Administrador (avatar con iniciales si no hay foto, nombre y correo recortados), Rol (pastilla «TU SESIÓN» en cobre o «ADMINISTRADOR» neutra; columna secundaria que se oculta en ventanas angostas) y acciones: «Ver información →» y, en tu fila, «Revelar mi folio»; en las demás, «Eliminar» con rol de peligro. Muestra contador, error o aviso si solo queda un administrador. Sin coincidencias, la lista se oculta y aparece `vacioAdmins`. |
+| `pintar` | Construye solo las filas de la página visible (25 por página). Columnas: Administrador (avatar con iniciales si no hay foto, nombre y correo recortados), Rol (pastilla «TU SESIÓN» verde o «ADMINISTRADOR» neutra, ambas del mismo ancho y con el texto centrado; columna secundaria que se oculta en ventanas angostas) y acciones: «Ver información →» y, en tu fila, «Revelar mi folio» con rol principal; en las demás, «Eliminar» con rol de peligro. El lambda `igualar` da a ese segundo botón el mismo ancho mínimo en todas las filas, así «Ver información →» queda alineado. Muestra contador, error o aviso si solo queda un administrador. Sin coincidencias, la lista se oculta y aparece `vacioAdmins`. |
 | `alta` | Abre editor, muestra folio tras éxito y recarga. |
 | `eliminar` | Explica pérdida de acceso y conservación de actividad, autoriza, recarga y muestra el aviso breve «Administrador eliminado». |
 | `revelar` | Solicita autorización de otro administrador y muestra exclusivamente el folio propio. |
