@@ -1,1 +1,12 @@
-<RCC><qresource prefix="/controles"><file alias="abajo.xpm">assets/controles/abajo.xpm</file><file alias="arriba.xpm">assets/controles/arriba.xpm</file><file alias="izquierda.xpm">assets/controles/izquierda.xpm</file><file alias="derecha.xpm">assets/controles/derecha.xpm</file><file alias="aceptado.xpm">assets/controles/aceptado.xpm</file></qresource></RCC>
+<RCC><qresource prefix="/controles">
+    <file alias="abajo-claro.xpm">assets/controles/abajo.xpm</file>
+    <file alias="abajo-oscuro.xpm">assets/controles/abajo-oscuro.xpm</file>
+    <file alias="arriba-claro.xpm">assets/controles/arriba.xpm</file>
+    <file alias="arriba-oscuro.xpm">assets/controles/arriba-oscuro.xpm</file>
+    <file alias="izquierda-claro.xpm">assets/controles/izquierda.xpm</file>
+    <file alias="izquierda-oscuro.xpm">assets/controles/izquierda-oscuro.xpm</file>
+    <file alias="derecha-claro.xpm">assets/controles/derecha.xpm</file>
+    <file alias="derecha-oscuro.xpm">assets/controles/derecha-oscuro.xpm</file>
+    <file alias="aceptado-claro.xpm">assets/controles/aceptado-claro.xpm</file>
+    <file alias="aceptado-oscuro.xpm">assets/controles/aceptado.xpm</file>
+</qresource></RCC>

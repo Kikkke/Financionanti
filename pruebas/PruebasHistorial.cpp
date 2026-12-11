@@ -5,6 +5,7 @@
 #include "PanelPrincipal.h"
 #include "Tema.h"
 #include "SelectorDesplegable.h"
+#include "AccesoPruebas.h"
 #include <QtTest>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -36,7 +37,7 @@ class PruebasHistorial : public QObject {
     }
     Sesion crearCuenta(const QString &sufijo) {
         DatosRegistro d{"Prueba","Historial","Cliente","historial"+QString::number(QDateTime::currentMSecsSinceEpoch())+sufijo+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(2000,1,1),true,true};
-        return ServicioAcceso(bd).registrar(d).sesion;
+        return AccesoPruebas(bd).registrar(d).sesion;
     }
     int guardar(const Sesion &s,const QString &nombre,qint64 monto,int tasa,int meses) {
         return ServicioSimulaciones(bd).guardar(s,CondicionesPrestamo{nombre,monto,tasa,meses}).id;
@@ -66,7 +67,7 @@ class PruebasHistorial : public QObject {
     }
 private slots:
     void initTestCase() {
-        qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(temaOscuro());
+        qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(hojaEstilo());
         QString error;QVERIFY2(conexion.abrir(error),qPrintable(error));bd=conexion.base();
         QCOMPARE(bd.databaseName(),QString("financionantimex_pruebas_acceso_20261126"));
         a=crearCuenta("a");b=crearCuenta("b");vacia=crearCuenta("v");QVERIFY(a.valida() && b.valida() && vacia.valida());

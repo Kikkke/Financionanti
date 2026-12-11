@@ -1,4 +1,5 @@
 #pragma once
+#include "Apariencia.h"
 #include <QDateEdit>
 #include <QCalendarWidget>
 #include <QAbstractItemView>
@@ -16,8 +17,10 @@ public:
         setFirstDayOfWeek(Qt::Monday);
         setVerticalHeaderFormat(NoVerticalHeader);
         setHorizontalHeaderFormat(ShortDayNames);
-        QTextCharFormat finSemana;finSemana.setForeground(QColor("#ed916f"));
-        setWeekdayTextFormat(Qt::Saturday,finSemana);setWeekdayTextFormat(Qt::Sunday,finSemana);
+        alCambiarApariencia(this,[this] {
+            QTextCharFormat finSemana;finSemana.setForeground(colorTema("acento"));
+            setWeekdayTextFormat(Qt::Saturday,finSemana);setWeekdayTextFormat(Qt::Sunday,finSemana);
+        });
         if(auto *vista=findChild<QAbstractItemView*>()) {
             vista->setMouseTracking(true);vista->viewport()->setMouseTracking(true);
             vista->viewport()->installEventFilter(this);
@@ -34,8 +37,8 @@ protected:
         QCalendarWidget::paintCell(p,r,fecha);
         if(r.contains(puntero)&&fecha>=minimumDate()&&fecha<=maximumDate()) {
             p->save();p->setRenderHint(QPainter::Antialiasing);
-            p->setPen(QPen(QColor("#ed916f"),2));
-            p->setBrush(QColor(237,145,111,55));
+            p->setPen(QPen(colorTema("acento"),2));
+            p->setBrush(colorTema("acento",55));
             p->drawRoundedRect(r.adjusted(2,2,-2,-2),5,5);p->restore();
         }
     }

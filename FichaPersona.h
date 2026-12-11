@@ -69,16 +69,14 @@ inline DialogoPersona barraDialogo(QVBoxLayout *raiz, QVBoxLayout *contenido)
 inline DialogoPersona armarDialogoPersona(QDialog &d, const QString &titulo, int ancho = 640, int alto = 720)
 {
     d.setWindowTitle(titulo);
-    d.setMinimumSize(460, 420);
-    if (auto *pantalla = d.screen()) alto = qMin(alto, pantalla->availableGeometry().height() - 80);
-    d.resize(ancho, alto);
+    d.setMinimumSize(medida(460), 420);
+    ajustarVentana(&d, medida(ancho), alto);
     auto *raiz = new QVBoxLayout(&d);
     raiz->setContentsMargins(0,0,0,0);
     raiz->setSpacing(0);
     auto *scroll = new QScrollArea;
     scroll->setWidgetResizable(true);
     scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto *fondo = new FondoAcceso;
     scroll->setWidget(fondo);
     raiz->addWidget(scroll, 1);
@@ -263,25 +261,28 @@ public:
             auto *l = new QLabel(t, campo);
             l->setObjectName("unidadCampo");
             l->setAttribute(Qt::WA_TransparentForMouseEvents);
-            l->adjustSize();
             return l;
         };
         antes = crear(prefijo);
         despues = crear(sufijo);
-        campo->setTextMargins(antes ? antes->width() + 4 : 0, 0, despues ? despues->width() + 6 : 0, 0);
+        alCambiarApariencia(this, [this] { acomodar(); });
         campo->installEventFilter(this);
     }
 protected:
     bool eventFilter(QObject *o, QEvent *e) override
     {
-        if (o == campo && (e->type() == QEvent::Resize || e->type() == QEvent::Show)) {
-            const int margen = 12;
-            if (antes) antes->move(margen, (campo->height() - antes->height()) / 2);
-            if (despues) despues->move(campo->width() - margen - despues->width(), (campo->height() - despues->height()) / 2);
-        }
+        if (o == campo && (e->type() == QEvent::Resize || e->type() == QEvent::Show)) acomodar();
         return QObject::eventFilter(o, e);
     }
 private:
+    void acomodar()
+    {
+        const int margen = 12;
+        for (auto *l : {antes, despues}) if (l) { l->ensurePolished(); l->adjustSize(); }
+        campo->setTextMargins(antes ? antes->width() + 4 : 0, 0, despues ? despues->width() + 6 : 0, 0);
+        if (antes) antes->move(margen, (campo->height() - antes->height()) / 2);
+        if (despues) despues->move(campo->width() - margen - despues->width(), (campo->height() - despues->height()) / 2);
+    }
     QLineEdit *campo;
     QLabel *antes = nullptr, *despues = nullptr;
 };

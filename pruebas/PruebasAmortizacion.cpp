@@ -4,6 +4,7 @@
 #include "PanelPrincipal.h"
 #include "Tema.h"
 #include "SelectorDesplegable.h"
+#include "AccesoPruebas.h"
 #include <QtTest>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -23,7 +24,7 @@ class PruebasAmortizacion : public QObject {
     Q_OBJECT
     ConexionBD conexion;QSqlDatabase bd;Sesion a,b;QString salida;
     Sesion cuenta(const QString &sufijo) {
-        DatosRegistro d{"Prueba","Detalle","PDF","pdf"+QString::number(QDateTime::currentMSecsSinceEpoch())+sufijo+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(2000,1,1),true,true};return ServicioAcceso(bd).registrar(d).sesion;
+        DatosRegistro d{"Prueba","Detalle","PDF","pdf"+QString::number(QDateTime::currentMSecsSinceEpoch())+sufijo+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(2000,1,1),true,true};return AccesoPruebas(bd).registrar(d).sesion;
     }
     int guardar(int meses,const QString &nombre="Educación_Árbol",qint64 monto=15000000,int tasa=1550) {
         return ServicioSimulaciones(bd).guardar(a,CondicionesPrestamo{nombre,monto,tasa,meses}).id;
@@ -33,7 +34,7 @@ class PruebasAmortizacion : public QObject {
 private slots:
     void initTestCase() {
         QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
-        qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(temaOscuro());
+        qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(hojaEstilo());
         QString error;QVERIFY2(conexion.abrir(error),qPrintable(error));bd=conexion.base();
         QCOMPARE(bd.databaseName(),QString("financionantimex_pruebas_acceso_20261126"));
         a=cuenta("a");b=cuenta("b");QVERIFY(a.valida() && b.valida());
@@ -81,6 +82,13 @@ private slots:
         }
         const int id=guardar(480,"Pagos cero",100,0);QVERIFY(id>0);
         QVERIFY(servicio.exportar(a,id,salida+"/cero_480.PDF").correcto());
+        // Con cualquier letra y tema el documento tiene las mismas páginas.
+        const int corta=guardar(60,QString(50,'W'));QVERIFY(corta>0);int n=0;
+        for(const auto &letra:Apariencia::letras()) {
+            Preferencias p;p.letra=letra.nombre;p.tema=Apariencia::temas()[n%Apariencia::temas().size()].nombre;++n;Apariencia::actual().usar(p);
+            const auto r=servicio.exportar(a,corta,salida+"/letra_"+letra.nombre+".pdf");
+            Apariencia::actual().usar(Preferencias());QVERIFY2(r.correcto(),qPrintable(r.error));QCOMPARE(r.paginas,3);
+        }
     }
     void ventanaCancelacionYRegistroEliminado() {
         const int id=guardar(60);QVERIFY(id>0);VentanaAmortizacion d(a,id);d.show();QVERIFY(QTest::qWaitForWindowExposed(&d));

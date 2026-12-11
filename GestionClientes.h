@@ -18,6 +18,7 @@ private:
     void ordenar();
     void pintar();
     void abrirFicha(int id);
+    void mostrarFicha(const ResultadoClientes &datos);
     Sesion sesion;
     QString errorConsulta;
     QVector<ClienteAdministrado> registros;

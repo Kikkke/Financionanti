@@ -44,7 +44,7 @@ public:
         QObject::connect(embudo,&QPushButton::clicked,this,[this]{elegir(embudo,{{"Simulaciones",simulaciones}});});
         for(auto *c:{estado,orden,simulaciones})QObject::connect(c,&QComboBox::currentIndexChanged,this,[this]{actualizar();});
         lista->alCambiarAncho=[this](bool){actualizar();};
-        actualizar();
+        alCambiarApariencia(this,[this]{actualizar();});
     }
     bool activos() const {return estado->currentIndex()!=0 || simulaciones->currentIndex()!=0;}
     // Texto para la fila «Filtros: …» bajo la búsqueda.
@@ -96,7 +96,7 @@ private:
         estadoBoton->setText(estado->currentIndex()?"Estado: "+estado->currentText()+menu:"Estado"+menu);
         estadoBoton->setAccessibleName("Filtrar por estado. Actual: "+estado->currentText());estadoBoton->setToolTip("Filtrar por estado");
         const bool filtroSim=simulaciones->currentIndex()!=0;
-        embudo->setIcon(iconoEmbudo(QColor(filtroSim?"#ed916f":"#b3a7a3"),filtroSim));
+        embudo->setIcon(iconoEmbudo(colorTema(filtroSim?"acento":"tenue"),filtroSim));
         embudo->setAccessibleName("Filtrar por simulaciones. Actual: "+simulaciones->currentText());
         embudo->setToolTip(filtroSim?"Filtro: "+simulaciones->currentText():"Filtrar por simulaciones");
         marcar(cliente,"activo",angosta||o<2);marcar(acceso,"activo",o==2||o==3);marcar(simulacionesBoton,"activo",o>=4);

@@ -1,6 +1,6 @@
 # 16 · Explicación de todas las pruebas
 
-Fuentes: los diez `.cpp` de [pruebas](../../pruebas). Esta guía explica las pruebas existentes; **no se ejecutaron durante esta tarea de documentación**.
+Fuentes: los once `.cpp` y `AccesoPruebas.h` de [pruebas](../../pruebas). Esta guía explica las pruebas existentes; **no se ejecutaron durante esta tarea de documentación**.
 
 ## Estructura que comparten
 
@@ -32,17 +32,24 @@ El inicio activa directorios de prueba mediante QStandardPaths, aplica estilo, r
 
 | Caso | Qué demuestra |
 |---|---|
-| `esquemaYSemillas` | Cantidad esperada de cuentas/cuotas/simulaciones, ocho tablas InnoDB y aceptación inicial; hashes verificables y distintos. |
+| `esquemaYSemillas` | Cantidad esperada de cuentas/cuotas/simulaciones, nueve tablas InnoDB y aceptación inicial; hashes verificables y distintos. |
 | `validaciones` | Apellidos obligatorios, nombres sin dígitos, correo inválido, frontera de 18 años, fechas futuras, términos, confirmación y composición/longitud de contraseña. |
 | `hashing` | Sales producen hashes distintos; contraseña correcta verifica; incorrecta y representaciones alteradas no. |
 | `accesoSemillas` | Ingreso de cuentas iniciales, folio obligatorio de administrador, identificación por rol y restricción de cliente suspendido; el intento incompleto/restringido no simula acceso operativo. |
 | `registroYPersistencia` | Usuario/cliente/términos quedan guardados, se rechaza correo duplicado incluso con otra capitalización y se puede ingresar desde otra conexión. |
 | `rollbackYRolesInvalidos` | Un fallo al insertar cliente no deja usuario parcial; rechaza hash ausente, doble rol y administrador dado de baja. Restaura las alteraciones preparadas por el caso. |
-| `formularioRegistro` | Interacción con campos, correo, coincidencia, lectura y aceptación de términos, creación y limpieza del formulario. |
+| `formularioRegistro` | La cuenta no existe hasta escribir el código y «Volver» conserva los datos; interacción con campos, correo, coincidencia, lectura y aceptación de términos, creación y limpieza del formulario. |
 | `navegacionYSesion` | Entrada y salida mediante pantallas, carga de identidad y limpieza al cambiar contexto. |
+| `registroExigeCodigo` | Sin el código correcto, o con el de otro correo, no se crea la cuenta; con él sí. |
+| `ingresoExigeCodigo` | Sin credenciales no se envía nada; sin código no hay sesión ni cambia el último acceso; se repite la revisión de la contraseña. |
+| `pantallaCodigo` | Fallo de envío, pegado con espacios, código incorrecto, volver, reenviar y entrar. |
+| `restablecerClave` | Un correo sin cuenta recibe la misma respuesta; sin el código correcto no cambia la contraseña; después solo sirve la nueva. |
+| `cambioCorreoExigeCodigo` | Sin el código correcto no cambia el correo; un guardado fallido no lo gasta y solo sirve una vez. |
+| `editorPideCodigoAlCambiarCorreo` | Desde la ventana: cancelar no cambia nada; con el código, sí. |
+| `pantallaRestablecer` | Recorrido completo: correo, código, errores, contraseña nueva e inicio de sesión con ella. |
 | `folioCancelacionYAccesoAdmin` | Cancelación o folio incorrecto no abren el panel; el correcto permite entrar. |
 | `perfilPersistente` | Cambios de perfil/contraseña, rechazo de datos iguales o inválidos, foto y persistencia por servicio. |
-| `editorPerfilYFotoAdmin` | Diálogo de edición y autorización de la foto administrativa, con sus límites de identidad. |
+| `editorPerfilYFotoAdmin` | Diálogo de edición del perfil y foto administrativa, que se guarda sin folio y queda registrada. |
 
 Los temporizadores y lambdas de los casos gráficos rellenan/cancelan modales y recogen si ocurrió el resultado esperado; no son funcionalidad de producción.
 
@@ -79,7 +86,7 @@ El bucle de extremos usa varias combinaciones, no una sola comparación con la f
 |---|---|
 | `lecturaSinRecalcularEIntegridad` | Un interés guardado alterado un centavo se lee como tal; secuencia/plazo incoherentes impiden mostrar o exportar; registros históricos se pueden leer sin imponer reglas nuevas a su nombre. |
 | `permisosYEscrituraAtomica` | Ajeno, suspendido o registro eliminado no exportan; archivo previo queda intacto ante error; cancelación y destinos imposibles se detectan. |
-| `pdfsCompletos` | Exporta 1/22/23/44/60/480 meses, comprueba páginas esperadas y marcas de comienzo/fin PDF; incluye nombres largos y pagos cero. |
+| `pdfsCompletos` | Exporta 1/22/23/44/60/480 meses, comprueba páginas esperadas y marcas de comienzo/fin PDF; incluye nombres largos y pagos cero. Con las 21 letras, el documento conserva sus páginas. |
 | `ventanaCancelacionYRegistroEliminado` | Tabla con totales, cancelación del selector, exportación desde UI, rechazo de sobrescritura y limpieza cuando se elimina el registro mientras el detalle está abierto. |
 | `abrirDesdeHistorialOrdenado` | Dos nombres iguales y orden cambiado siguen abriendo el ID correcto. |
 
@@ -105,11 +112,12 @@ La estructura `Trigger` retira triggers de fallo. Los helpers `cuenta`, `guardar
 
 | Caso | Qué demuestra |
 |---|---|
-| `permisosListadoYEstados` | Exclusión de admins del directorio, estados por último acceso/suspensión, frontera exacta de seis meses, folio, identidad vigente y ausencia de evento por una consulta. |
+| `permisosListadoYEstados` | Exclusión de admins del directorio, estados por último acceso/suspensión, frontera exacta de seis meses, identidad vigente, consulta sin folio y sin evento, y cambios rechazados sin folio. |
 | `perfilValidacionesPersistenciaYAuditoria` | Límites compartidos, correo duplicado, misma contraseña/sin cambios, revisión obsoleta, persistencia y auditoría sin claves/folios/hashes visibles. |
+| `cambioCorreoExigeCodigo`, `editorPideCodigoAlCambiarCorreo` | El correo del cliente solo cambia con su código y el folio; si falla la auditoría, el código no se gasta. |
 | `simulacionesAtomicasYLectores` | Edición recalcula cuotas, comparador/detalle observan cambios, revisiones rechazan operaciones antiguas y fallos de cuotas/auditoría revierten. Baja conserva cuotas. |
 | `suspensionSinCambiarAcceso` | Motivos válidos, una suspensión vigente, último acceso intacto, bloqueo de funciones del cliente y consulta/gestión administrativa autorizada. |
-| `interfazFiltrosFichaYEdicion` | Búsqueda, estados, orden, ficha con folio y formulario de edición. |
+| `interfazFiltrosFichaYEdicion` | Búsqueda, estados, orden, ficha sin folio y edición que sí lo pide. |
 | `interfazEncabezadosOrdenanYFiltran` | Los encabezados ordenan con un clic (↑/↓) y filtran con su menú; la fila «Filtros: …» y «Limpiar filtros»; sin coincidencias el encabezado sigue visible; en ventana angosta «Cliente ▾» reúne órdenes y filtro. Guarda capturas de los menús. |
 | `interfazSimulacionSuspensionYEliminacion` | Interacción completa para editar condiciones, suspender y eliminar una simulación del cliente correcto. |
 
@@ -122,10 +130,11 @@ La estructura `Trigger` retira triggers de fallo. Los helpers `cuenta`, `guardar
 | Caso | Qué demuestra |
 |---|---|
 | `permisosYAltaValidada` | No hay acceso administrativo cambiando solo un enum; folio propio, reglas de campos, generación única, ausencia de rol cliente y auditoría sin credenciales. |
-| `edicionPropiaAjenaYSinCambios` | Edición propia/ajena autorizada, rechazo de igualdad y revisión antigua, cambio de contraseña, persistencia y folio sin regenerarse. |
-| `revelacionYFotoPropias` | Revelación exige otro administrador incluso ante folios alterados externamente; evento identifica autorizador; foto requiere identidad/folio propios y rechaza foto idéntica. |
+| `edicionPropiaAjenaYSinCambios` | Editar a otro exige folio; la cuenta propia no, pero su contraseña pide la actual. También rechazo de igualdad y revisión antigua, cambio de contraseña, persistencia y folio sin regenerarse. |
+| `cambioCorreoExigeCodigo` | El correo de un administrador solo cambia con su código; un folio equivocado no lo gasta. |
+| `revelacionConCodigoYFotoPropia` | El folio solo se revela con el código del correo guardado: no sirve uno incorrecto, usado, de otra cuenta o de otro proceso. La foto propia no pide folio y rechaza una idéntica. |
 | `fallosAtomicos` | Si falla auditoría, alta/edición/baja/revelación/foto no quedan parcialmente realizadas y no se entrega folio. |
-| `eliminacionLogicaYUltimo` | No autoeliminarse, baja conserva usuario e invalida ingreso/autorizaciones, preservación del último administrador y revelación imposible sin otro vigente. |
+| `eliminacionLogicaYUltimo` | No autoeliminarse, baja conserva usuario e invalida ingreso/autorizaciones, preservación del último administrador, que todavía puede revelar su folio. |
 | `interfazAltaEdicionRevelacionYBaja` | Recorre directorio y diálogos, entrega de folio y acciones posteriores desde la UI. |
 
 ## PruebasApelaciones.cpp
@@ -158,14 +167,20 @@ Los trabajadores de concurrencia abren conexiones distintas. El trigger local de
 
 ## PruebasPresentacion.cpp
 
-`boton` localiza acciones. El inicio obtiene una cuenta administrativa vigente de la base aislada y su folio para recorrer las pantallas protegidas.
+`boton` localiza acciones. El inicio obtiene una cuenta administrativa vigente de la base aislada.
 
 | Caso | Qué demuestra |
 |---|---|
 | `iconoYTeclado` | Actualizar tiene icono y accesibilidad sin texto; Return/Enter confirman una sola vez con botón habilitado y no convierten Enter de un QTextEdit en confirmación. |
 | `actividadComprensible` | Tabla antes/después, nombres de campos legibles, dinero/tasa/fecha y HTML escapado. |
 | `ayudaYPerfil` | Ocho temas y sus documentos, ausencia de textos antiguos de integración y carga de perfil real en Mi cuenta. |
-| `folioEnModulos` | Enter en autorización de clientes y administradores muestra error vacío y confirma correctamente con el folio válido. |
+| `folioEnModulos` | Editar a un cliente o eliminar a un administrador pide folio; con uno equivocado, Return y Enter muestran el error y no cambia nada. |
+| `aparienciaEnUnSoloLugar` | Todas las marcas de la hoja de estilo existen, ningún archivo define colores por su cuenta (salvo los avatares), y los iconos y la imagen del inicio de sesión cambian con el tema. |
+| `temasLegibles` | Los 35 temas, con los tres estilos de botón, tienen todos sus colores y los textos se distinguen del fondo (contraste de 4.5 o más). |
+| `preferenciasDeApariencia` | Tamaño, grosor y esquinas se calculan bien; lo desconocido vuelve al original; lo guardado se recupera, aunque sea de una versión anterior. Usa una carpeta temporal, no la de la persona. |
+| `pantallaApariencia` | En cliente y administrador: elegir solo cambia la vista previa, «Aplicar» cambia la aplicación y «Restaurar» vuelve al original. |
+| `aparienciaEnElAcceso` | El botón de la paleta se puede pulsar en los cuatro formularios y aplicar un tema antes de iniciar sesión. |
+| `todoCabe` | En una ventana de 760 × 520 con la letra más grande, ningún apartado se sale ni corta sus botones; el menú pasa a iconos y regresa. En el acceso, el cursor empieza en el correo. |
 | `importesYCuotasCompletas` | Importes JSON numéricos mantienen centavos; tasa se interpreta; las 480 cuotas aparecen completas y hay desplazamiento; instantánea inválida produce explicación. |
 
 ## Qué no debes concluir solo al ver estos archivos
@@ -173,3 +188,24 @@ Los trabajadores de concurrencia abren conexiones distintas. El trigger local de
 Que existe una prueba no significa que haya pasado en el equipo actual. Tampoco un caso correcto demuestra todos los posibles escenarios. Las pruebas de integración necesitan datos/configuración y algunas escriben archivos. En esta tarea se revisó y documentó su propósito, sin ejecutarlas. Sí se verificaron los documentos, referencias y conservación de fuentes, y se compiló/probó por separado el nuevo ejemplo de consola descrito en [expo-poo.md](expo-poo.md).
 
 **Fase 3 (05/12/2026):** `PruebasApelaciones::mensajesLargos` verifica además que la solicitud y la respuesta de 2000 caracteres miden como máximo 160 px y tienen barra de desplazamiento propia.
+
+## AccesoPruebas.h (09/12/2026)
+
+Cabecera compartida por las suites. `CorreoSimulado` hereda de `ServicioCorreo` y guarda el último código de cada correo en lugar de enviarlo. `AccesoPruebas` hereda de `ServicioAcceso` y completa los dos pasos de `registrar` e `ingresar`. `completarCodigo` escribe el código en la pantalla, como lo haría el usuario.
+
+## PruebasVerificacion (09/12/2026)
+
+Usa un correo simulado y un servidor SMTP local; no escribe a nadie.
+
+| Caso | Qué demuestra |
+|---|---|
+| `envioYUsoUnico` | El código llega, se guarda protegido y solo sirve una vez. |
+| `codigoLigadoACorreoYProceso` | No sirve para otro correo, proceso o identificador. |
+| `intentosLimitados` | Cinco errores lo bloquean; un código mal escrito no gasta intento. |
+| `vencimiento` | Pasados 10 minutos se rechaza. |
+| `reenvioAnulaAnteriorYRespetaLimites` | Espera de 60 s, máximo por hora y anulación del anterior; mientras tanto se reutiliza el vigente y los ya usados no cuentan. |
+| `falloDeEnvio` | Si el correo falla se puede reintentar de inmediato. |
+| `disenoDelCorreo` | El diseño lleva el código y el título correctos, usa los colores y el logo del tema elegido y llega completo. |
+| `protocoloSmtp`, `erroresSmtp` | Conversación SMTP, acentos, rechazos e intento de inyección. |
+| `configuracionIncompleta` | Avisa si falta la cuenta en la configuración. |
+| `conexionSeguraReal` | Opcional: abre la conexión cifrada con Gmail. |

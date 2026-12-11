@@ -1,4 +1,5 @@
 #pragma once
+#include "Apariencia.h"
 #include <QFrame>
 #include <QPainter>
 #include <QVBoxLayout>
@@ -81,6 +82,9 @@ inline void dibujarIcono(QPainter &p, int tipo, const QColor &color, qreal groso
         p.drawLine(20,6,20,33); p.drawLine(12,34,28,34); p.drawLine(7,11,33,11);
         p.drawPolyline(QPolygonF{QPointF(3,23),QPointF(7,11),QPointF(11,23)}); p.drawArc(QRectF(3,19,8,8),180*16,180*16);
         p.drawPolyline(QPolygonF{QPointF(29,23),QPointF(33,11),QPointF(37,23)}); p.drawArc(QRectF(29,19,8,8),180*16,180*16); break;
+    case 25: // Paleta de pintor (apariencia).
+        p.drawEllipse(QRectF(4,6,32,28)); p.drawEllipse(QRectF(23,22,7,6));
+        for (const QPointF &c : {QPointF(12,16),QPointF(20,12),QPointF(28,15),QPointF(12,24)}) p.drawEllipse(c,1.3,1.3); break;
     default: // Enlaces.
         p.drawRoundedRect(QRectF(4,15,20,15),6,6); p.drawRoundedRect(QRectF(16,6,20,15),6,6);
         p.drawLine(14,24,26,14); break;
@@ -99,7 +103,7 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         p.scale(width()/40.0,height()/40.0);
-        dibujarIcono(p, tipo, QColor("#ed916f"));
+        dibujarIcono(p, tipo, colorTema("acento"));
     }
 private:
     int tipo;

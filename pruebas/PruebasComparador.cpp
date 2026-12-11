@@ -3,6 +3,7 @@
 #include "ConexionBD.h"
 #include "SelectorDesplegable.h"
 #include "Tema.h"
+#include "AccesoPruebas.h"
 #include <QtTest>
 #include <QSqlQuery>
 #include <QComboBox>
@@ -21,7 +22,7 @@ class PruebasComparador : public QObject {
     int a1=0,a2=0,a3=0,a4=0,b1=0,b2=0;
     Sesion cuenta(const QString &sufijo) {
         DatosRegistro d{"Prueba","Comparador","Cliente","comparador"+QString::number(QDateTime::currentMSecsSinceEpoch())+sufijo+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(2000,1,1),true,true};
-        return ServicioAcceso(bd).registrar(d).sesion;
+        return AccesoPruebas(bd).registrar(d).sesion;
     }
     int guardar(const Sesion &s,const QString &nombre,qint64 monto,int tasa,int meses){return ServicioSimulaciones(bd).guardar(s,{nombre,monto,tasa,meses}).id;}
     QPushButton *boton(QWidget &w,const QString &texto){for(auto *b:w.findChildren<QPushButton*>())if(b->text()==texto)return b;return nullptr;}
@@ -30,7 +31,7 @@ class PruebasComparador : public QObject {
     QString resultado(ComparadorSimulaciones &w,int n){return w.findChild<QLabel*>("resultadoComparador"+QString::number(n))->text();}
 private slots:
     void initTestCase() {
-        qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(temaOscuro());QString error;
+        qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(hojaEstilo());QString error;
         QVERIFY2(conexion.abrir(error),qPrintable(error));bd=conexion.base();QCOMPARE(bd.databaseName(),QString("financionantimex_pruebas_acceso_20261126"));
         a=cuenta("a");b=cuenta("b");vacia=cuenta("v");una=cuenta("u");QVERIFY(a.valida() && b.valida() && vacia.valida() && una.valida());
         a1=guardar(a,"Educación",1200000,0,3);a2=guardar(a,"Educación",1200000,0,6);a3=guardar(a,"Intereses",1200000,1200,3);a4=guardar(a,QString(50,'W'),2400000,0,6);

@@ -13,6 +13,7 @@
 #include "FondoAcceso.h"
 #include "MarcaFinancionanti.h"
 #include "PantallaAyuda.h"
+#include "PantallaApariencia.h"
 #include "HistorialSimulaciones.h"
 #include "ComparadorSimulaciones.h"
 #include <QButtonGroup>
@@ -93,7 +94,7 @@ QTableWidget *tabla(QVBoxLayout *layout, const QStringList &cabeceras,
     t->setSelectionMode(QAbstractItemView::SingleSelection);
     t->setAlternatingRowColors(true);
     t->verticalHeader()->hide();
-    t->verticalHeader()->setDefaultSectionSize(40);
+    alCambiarApariencia(t, [t] { t->verticalHeader()->setDefaultSectionSize(medida(40)); });
     t->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);
     t->setMinimumHeight(230);
     layout->addWidget(t);
@@ -109,7 +110,6 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     raiz->setSpacing(0);
     auto *lateral = new QFrame;
     lateral->setObjectName("sidebar");
-    lateral->setFixedWidth(206);
     auto *menu = new QVBoxLayout(lateral);
     menu->setContentsMargins(16, 24, 16, 20);
     menu->setSpacing(Espacio::s);
@@ -119,8 +119,8 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     menu->addWidget(texto("ESPACIO DE TRABAJO", "eyebrow"));
     auto *pantallas = new QStackedWidget;
     auto *grupo = new QButtonGroup(this);
-    const QStringList nombres = {"Inicio · Simulador", "Historial", "Comparador", "Acerca de", "Mi cuenta"};
-    const QList<int> iconos = {3, 13, 24, 0, 11};
+    const QStringList nombres = {"Inicio · Simulador", "Historial", "Comparador", "Acerca de", "Mi cuenta", "Apariencia"};
+    const QList<int> iconos = {3, 13, 24, 0, 11, 25};
     for (int i = 0; i < nombres.size(); ++i) {
         auto *b = botonNavegacion(menu, nombres[i], iconos[i]);
         grupo->addButton(b, i);
@@ -141,7 +141,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
         pantallas->setCurrentIndex(0);
         emit salirSolicitado();
     });
-    raiz->addWidget(lateral);
+    raiz->addWidget(new MenuLateral(lateral, this));
     auto *cuerpo = new QVBoxLayout;
     cuerpo->setSpacing(0);
     auto *barra = new QFrame;
@@ -161,9 +161,10 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     raiz->addLayout(cuerpo, 1);
 
     auto *sim = pagina(pantallas, "Simula tu próximo paso", "INICIO  /  Define tu préstamo y consulta su desglose en una sola vista.", 3);
-    auto *zona = new QHBoxLayout;
-    zona->setSpacing(18);
-    sim->addLayout(zona);
+    // Formulario y resumen: lado a lado o, si no caben, uno debajo del otro.
+    auto *filaZona = new FilaAdaptable(640, 18);
+    sim->addWidget(filaZona);
+    auto *zona = filaZona->caja;
     auto *form = tarjeta(zona);
     zona->setStretch(0, 3);
     form->addWidget(texto("Condiciones del préstamo", "section"));
@@ -233,7 +234,6 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     auto *panelResultados=tarjeta(metricas);
     panelResultados->parentWidget()->setObjectName("panelResultadosSimulador");
     panelResultados->parentWidget()->setProperty("class","card");
-    panelResultados->parentWidget()->setStyleSheet("QFrame#panelResultadosSimulador{background:#171719;border:1px solid #494044;border-radius:14px;}");
     panelResultados->addWidget(texto("RESUMEN · MXN","eyebrow"));
     for (int i = 0; i < 3; ++i) {
         auto *c = new QVBoxLayout;panelResultados->addLayout(c);
@@ -244,7 +244,6 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
         valor->setObjectName(i == 0 ? "metricAccent" : "metric");
         valor->setWordWrap(true);
         cifras.append(valor);c->addWidget(valor);
-        if(i>0)valor->setStyleSheet("font-size:24px;font-weight:600;");
     }
     metricas->addStretch();
     auto *detalle = tarjeta(sim);
@@ -255,7 +254,7 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     auto *resumen=texto("SIN CALCULAR","badge");encabezado->addWidget(resumen);
     auto *amortizacion=tabla(detalle,{"Mes","Saldo inicial","Interés","Capital","Pago","Saldo final"},{});
     amortizacion->setMinimumHeight(260);
-    amortizacion->horizontalHeader()->setMinimumSectionSize(125);
+    alCambiarApariencia(amortizacion, [amortizacion] { amortizacion->horizontalHeader()->setMinimumSectionSize(medida(125)); });
     amortizacion->setObjectName("amortizationTable");
     amortizacion->setShowGrid(false);
     amortizacion->setSelectionMode(QAbstractItemView::NoSelection);
@@ -369,7 +368,8 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     auto *marco=new QFrame;marco->setObjectName("card");cuenta->addWidget(marco);
     auto *perfil=new QVBoxLayout(marco);perfil->setContentsMargins(28,28,28,28);perfil->setSpacing(22);
     // Encabezado: foto editable, identidad y la acción principal con texto visible.
-    auto *cabecera=new QHBoxLayout;cabecera->setSpacing(20);perfil->addLayout(cabecera);
+    auto *filaCabecera=new FilaAdaptable(560,20);perfil->addWidget(filaCabecera);
+    auto *cabecera=new QHBoxLayout;cabecera->setSpacing(20);filaCabecera->caja->addLayout(cabecera,1);
     auto *avatar=new AvatarCliente;avatar->setFixedSize(96,96);auto *camara=botonFoto();cabecera->addWidget(avatarEditable(avatar,camara),0,Qt::AlignVCenter);
     auto *identidad=new QVBoxLayout;identidad->setSpacing(6);cabecera->addLayout(identidad,1);
     identidad->addStretch();identidad->addWidget(texto("CLIENTE","badge"),0,Qt::AlignLeft);
@@ -377,10 +377,13 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     auto *correoCabecera=texto("","muted");identidad->addWidget(correoCabecera);identidad->addStretch();
     auto *editar=new QPushButton("Editar mis datos");editar->setObjectName("editarPerfil");usarRol(editar,"principal");
     editar->setToolTip("Editar mis datos");editar->setAccessibleName("Editar mis datos");editar->setCursor(Qt::PointingHandCursor);
-    QPixmap lapiz(24,24);lapiz.fill(Qt::transparent);
-    {QPainter p(&lapiz);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#f4c3ad"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.setBrush(Qt::NoBrush);
-     QPolygonF contorno;contorno<<QPointF(4,16)<<QPointF(16,4)<<QPointF(20,8)<<QPointF(8,20)<<QPointF(3,21)<<QPointF(4,16);p.drawPolyline(contorno);p.drawLine(QPointF(13,7),QPointF(17,11));}
-    editar->setIcon(QIcon(lapiz));editar->setIconSize(QSize(18,18));cabecera->addWidget(editar,0,Qt::AlignVCenter);
+    alCambiarApariencia(editar,[editar]{
+     QPixmap lapiz(24,24);lapiz.fill(Qt::transparent);
+     QPainter p(&lapiz);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(colorTema("principalTexto"),1.8,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));p.setBrush(Qt::NoBrush);
+     QPolygonF contorno;contorno<<QPointF(4,16)<<QPointF(16,4)<<QPointF(20,8)<<QPointF(8,20)<<QPointF(3,21)<<QPointF(4,16);p.drawPolyline(contorno);p.drawLine(QPointF(13,7),QPointF(17,11));p.end();
+     editar->setIcon(QIcon(lapiz));
+    });
+    editar->setIconSize(QSize(18,18));filaCabecera->caja->addWidget(editar,0,Qt::AlignVCenter);
 
     // Datos personales en fichas: dos columnas desde 560 px; el correo ocupa la fila completa.
     auto *encabezadoDatos=new QVBoxLayout;encabezadoDatos->setSpacing(4);perfil->addLayout(encabezadoDatos);
@@ -461,6 +464,8 @@ PanelPrincipal::PanelPrincipal(QWidget *parent) : QWidget(parent)
     connect(editar,&QPushButton::clicked,this,abrirEditor);
     connect(cambiarClave,&QPushButton::clicked,this,abrirEditor);
     cuenta->addStretch();
+    auto *areaApariencia=new QScrollArea;areaApariencia->setWidgetResizable(true);areaApariencia->setFocusPolicy(Qt::NoFocus);areaApariencia->setWidget(new PantallaApariencia);
+    pantallas->addWidget(areaApariencia);
 
     connect(interpretar,&QPushButton::clicked,this,[pantallas,ayuda]() {
         ayuda->mostrarTablaAmortizacion();

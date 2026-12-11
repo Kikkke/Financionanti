@@ -1,6 +1,6 @@
 # FinancionantiMex — guía del sistema y requisitos
 
-Fecha de consolidación: 25/11/2026. Estado actualizado: 30/11/2026. Destinatarios: programador nuevo y asistente sin acceso al chat.
+Fecha de consolidación: 25/11/2026. Estado actualizado: 11/12/2026. Destinatarios: programador nuevo y asistente sin acceso al chat.
 Este archivo es el punto de entrada. No es necesario releer todos los documentos para una tarea puntual.
 
 ## 1. Índice y autoridad
@@ -20,7 +20,8 @@ Las entregas fechadas al final conservan el historial de cada etapa: sus mencion
 
 Nombre exacto: **FinancionantiMex**. Eslogan: **Una forma impresionanti de obtener un préstamo**. La palabra «impresionanti» es intencional.
 Aplicación de escritorio académica de Programación Orientada a Objetos, C++17 y Qt Widgets, ejecutada localmente en Windows. MySQL Server local administra los datos; MySQL Workbench es el cliente de administración, NO un servidor ni una API de conexión.
-No crear web, API REST, servicios cloud, correo automático, chat o sistema de cobros sin un nuevo pedido. Cascaron es el boceto HTML histórico, no el frontend que se integrará.
+Actualización del 09/12/2026: el propietario pidió verificación por correo; ver «Verificación en dos pasos» al final.
+No crear web, API REST, servicios cloud, otros correos automáticos, chat o sistema de cobros sin un nuevo pedido. Cascaron es el boceto HTML histórico, no el frontend que se integrará.
 
 Se simulan préstamos en MXN mediante cuota fija mensual sobre saldo insoluto (sistema francés). Se comparan simulaciones, consultan amortizaciones y exportan PDF. No se presta dinero, no hay aprobación de créditos reales, contratos, cobranza, CAT, seguros, comisiones ni impuestos calculados.
 Una tasa 0 % es el caso sin intereses del MISMO método. Una tasa 1 %, 2 %, etc., no selecciona «interés simple». No crear una clase PrestamoInteresSimple ni selector de método ajeno al frontend.
@@ -42,7 +43,7 @@ Qt conocido: 6.12.0 MinGW 64-bit, compilador MinGW 15.1. CMake requiere C++17, A
 Abrir `aplicacion-cpp/CMakeLists.txt` en Qt Creator, elegir kit compatible, configurar y ejecutar Ctrl+R. No mezclar MinGW de otra versión ni DLL de otra instalación de Qt. Para compilar en terminal, anteponer MinGW y Ninja al PATH y ejecutar `cmake --build aplicacion-cpp/build-codex` si ese build ya está configurado. Un equipo nuevo debe configurar su propia carpeta de build.
 No terminar el proceso de la aplicación del usuario sin avisar; para pruebas usar build separado. La compilación no equivale a validación visual ni a prueba de persistencia.
 
-## 4. Estado actual — 30/11/2026
+## 4. Estado actual — 11/12/2026
 
 | Área | Existe ahora | Estado / conservación |
 |---|---|---|
@@ -53,20 +54,22 @@ No terminar el proceso de la aplicación del usuario sin avisar; para pruebas us
 | Historial | Registros del propietario desde MySQL; búsqueda, orden numérico, actualización y eliminación lógica persistente | Detalle y PDF conectados; conservar permisos por propietario |
 | Amortización/PDF | Cuotas persistidas, validación de integridad y PDF completo con fechas reales | Sin pendientes del módulo aprobado |
 | Comparador | Dos registros propios desde MySQL, cuotas persistidas, diferencias y empates | Sin pendientes del módulo aprobado |
-| Mi cuenta/fotos | Perfil propio persistente; edición administrativa de clientes y administradores; foto administrativa solo propia con folio | Sin pendientes del módulo aprobado |
+| Mi cuenta/fotos | Perfil propio persistente; edición administrativa de clientes y administradores; foto administrativa solo propia | Sin pendientes del módulo aprobado |
 | Administración | Clientes, administradores y apelaciones reales; validaciones, folio y auditoría transaccional | Suites y recorridos comprobados en base aislada |
 | Actividad | Consulta real compartida: filtros, métricas, detalle y paginación; eventos persistidos por cada servicio | Suite aprobada; corregida presentación de centavos de números JSON |
-| Base de datos | QMYSQL y servicios persistentes; instalador completo con ocho tablas, hashes e INSERT actualizados | El último ajuste visual no requiere migración ni reinstalación |
+| Base de datos | QMYSQL y servicios persistentes; instalador completo con nueve tablas (desde el 09/12/2026), hashes e INSERT actualizados | El último ajuste visual no requiere migración ni reinstalación |
+| Verificación por correo | Código en registro, inicio de sesión, restablecimiento, cambio de correo y revelación del folio; correo con diseño | Sin pendientes; requiere internet y la sección `[correo]` en `conexion.local.ini` |
+| Apariencia | 35 temas, 21 letras, tamaño, grosor, fondos, tarjetas, botones y esquinas; también desde el inicio de sesión. Logo, imagen, correo y PDF siguen el tema | Sin pendientes; se guarda en la computadora |
 | Contraseñas | Login, registro, semillas y edición propia/administrativa usan PBKDF2-HMAC-SHA-256 | Sin pendientes del módulo aprobado |
 
-Los módulos funcionales del alcance acordado están implementados. Después del aplazamiento documental, el propietario autorizó la revisión final el 30/11/2026. Se completó con 57 casos de prueba en diez suites, cero fallos en sus ejecuciones finales, revisión de capturas y compilación de la aplicación en ambos builds. Se corrigieron centavos en el detalle de actividad y el desbordamiento horizontal de mensajes largos de apelación. La evidencia y los límites están en la sección final de 02; esto no es una garantía de ausencia de defectos en entornos no probados.
+Los módulos funcionales del alcance acordado están implementados. La última revisión completa es la del 11/12/2026: 108 pruebas aprobadas y 0 fallos (detalle al final de 02). La anterior, del 30/11/2026, se completó con 57 casos de prueba en diez suites, cero fallos en sus ejecuciones finales, revisión de capturas y compilación de la aplicación en ambos builds. Se corrigieron centavos en el detalle de actividad y el desbordamiento horizontal de mensajes largos de apelación. La evidencia y los límites están en la sección final de 02; esto no es una garantía de ausencia de defectos en entornos no probados.
 
 ## 5. Recorridos finales
 
-Cliente: login → validación → inicio/simulador → calcular → guardar → historial → detalle/amortización/PDF → comparador de dos registros propios. Puede consultar Acerca de, editar su perfil/foto y cerrar sesión.
-Cliente deshabilitado: validar credenciales → pantalla restringida con motivo/fecha y apelaciones → enviar o consultar solicitud → cerrar sesión. No accede por atajos a módulos operativos.
-Administrador: validar correo y contraseña → pedir folio de ESA cuenta → Clientes / Administradores / Apelaciones / Actividad. Antes de cambios, confirmar con el folio del administrador en sesión. Para revelar su propio folio, autoriza OTRO administrador; nadie puede solicitar revelar el folio ajeno.
-Registro: completar datos → leer documento de términos hasta el final → volver → marcar casilla manualmente → validar y guardar cuenta Cliente. La interfaz actual abre Inicio; mantener ese recorrido solo después de establecer una sesión real y actualizar su último acceso.
+Cliente: login → validación → código del correo → inicio/simulador → calcular → guardar → historial → detalle/amortización/PDF → comparador de dos registros propios. Puede consultar Acerca de, editar su perfil/foto y cerrar sesión.
+Cliente deshabilitado: validar credenciales → código del correo → pantalla restringida con motivo/fecha y apelaciones → enviar o consultar solicitud → cerrar sesión. No accede por atajos a módulos operativos.
+Administrador: validar correo y contraseña → pedir folio de ESA cuenta → código del correo → Clientes / Administradores / Apelaciones / Actividad. Los cambios sobre otras cuentas se confirman con el folio de la sesión. Para revelar su propio folio escribe un código que llega a su correo; nadie puede solicitar revelar el folio ajeno.
+Registro: completar datos → leer documento de términos hasta el final → volver → marcar casilla manualmente → validar → código del correo → guardar cuenta Cliente. La interfaz actual abre Inicio; mantener ese recorrido solo después de establecer una sesión real y actualizar su último acceso.
 Cerrar sesión destruye la sesión, limpia credenciales, autorizaciones y datos de la cuenta en las vistas, y regresa al login sin conservar acceso operativo.
 
 ## 6. Correcciones definitivas al PDF
@@ -76,8 +79,10 @@ Cerrar sesión destruye la sesión, limpia credenciales, autorizaciones y datos 
 | RN-27 / RF-47 | **Eliminación lógica**, confirmada definitivamente por el usuario. Actualizar eliminada_en; conservar simulación y cuotas. Excluirlas de historial, comparador y listados normales. No papelera ni recuperación solicitadas. |
 | RN-37 / RF-121 | Primeras tres letras normalizadas de los nombres + ddMMyy + dos letras A–Z + dos dígitos. No desplazar letras ni aplicar PAO/AOL/OLO/LOP. La unicidad es del folio completo; regenerar sufijo ante colisión. |
 | RN-44 / RF-141 | Aprobar reactiva el acceso. Activo/inactivo sigue dependiendo de ultimo_acceso; no falsear esa fecha al aprobar. Se vuelve activo al iniciar sesión correctamente. |
-| RF-107 | El administrador solo modifica su propia foto. Puede editar los otros datos de administradores con su folio de sesión; no revelar folio ajeno. |
-| RN-51 / RF-103 | Consultar cualquier ficha administrativa, incluida la propia, requiere el folio de la sesión activa. |
+| RF-107 | El administrador solo modifica su propia foto, sin folio. Puede editar los otros datos de administradores con su folio de sesión; no revelar folio ajeno. |
+| RN-51 / RF-103–104 | Ver fichas de clientes o administradores **no pide folio** (decisión del 10/12/2026). |
+| RF-108–109 | Editar la cuenta **propia** no pide folio; cambiar su contraseña o su correo pide la contraseña actual. Editar a otro administrador sí pide folio. |
+| RN-42 / RF-125 | El folio propio se revela con un **código enviado al correo** de la cuenta, ya no con el folio de otro administrador. |
 | RN-13/14/15 | Rangos definitivos: monto 1.00–10,000,000.00 MXN; tasa 0.00–200.00 % con dos decimales; plazo entero 1–480 meses. Corregir límites antiguos del frontend y validarlos en backend. |
 | RN-12 | Nombre simulación 1–50 caracteres: letras, acentos, números, espacios y guion bajo. Corregir nombres de semillas con paréntesis; no ampliar silenciosamente la regla. |
 | RF-117 | Alta de administrador con Nombre(s), Apellido paterno y Apellido materno separados, además de correo, nacimiento, contraseña y confirmación. |
@@ -111,9 +116,9 @@ El PDF tiene un único RNF. Los criterios adicionales de pruebas, legibilidad, e
 ## 8. Punto de continuación
 
 1. No reiniciar la integración: acceso, registro, perfil/foto, simulador, historial, amortización/PDF, comparador, clientes, administradores, apelaciones y actividad ya cuentan con implementación real.
-2. Último avance: formato de detalles de actividad, contenido de Acerca de, apelaciones y Mi cuenta; Enter confirma el folio y los botones de actualización muestran un icono. Consultar 01 para presentación y 02 para comportamiento/evidencia.
+2. Último avance (11/12/2026): verificación por correo y «Apariencia», terminadas las siete fases. Consultar 01 para presentación y 02 para comportamiento/evidencia.
 3. La revisión final solicitada posteriormente ya se realizó. No repetir automáticamente las pruebas aplazadas de la entrega documental: consultar primero el cierre y resultados de 02.
-4. No queda un módulo de implementación pendiente dentro del alcance aprobado. Para cambios nuevos, defectos que reporte el propietario o preparación adicional de entrega, delimitar el trabajo y recomendar el nivel de Astra pertinente; no ampliar funcionalidades por iniciativa.
+4. No queda un módulo de implementación pendiente dentro del alcance aprobado. Para cambios nuevos, defectos que reporte el propietario o preparación adicional de entrega, delimitar el trabajo y recomendar modelo y esfuerzo (ver 04); no ampliar funcionalidades por iniciativa.
 5. Mantener la actualización manual del comparador tras su primera carga y sus nombres sin IDs visibles. El icono cambia la presentación del botón, no la política de recarga.
 6. Registrar qué se ejecutó, resultados, incidencias y límites. Los resultados históricos no certifican automáticamente cada cambio posterior.
 
@@ -872,3 +877,111 @@ El cliente suspendido puede enviar una solicitud y consultar su historial/respue
 
 ## Actividad administrativa conectada — 29/11/2026
 Se sustituyen los 24 eventos locales ilustrativos por consultas de actividad_administrativa. Todos los administradores vigentes consultan la misma actividad, incluidos actos de administradores dados de baja. Filtros por administrador/acción/fechas, búsqueda literal, métricas del conjunto completo y ocho filas por página. Detalle de solo lectura con responsable, autorizador, objetivo, descripción e instantáneas permitidas. No cambia SQL ni se requiere reinstalar la base. Queda la revisión integral final del sistema; no se declara realizada en esta entrega.
+
+## Verificación en dos pasos por correo — 09/12/2026
+El propietario pidió un código enviado por correo para registrarse, iniciar sesión y restablecer la contraseña. Plan aprobado en cuatro fases:
+1. **Correo, tabla y servicio de códigos (hecha).**
+2. **Hecha.** Código en registro (la cuenta se crea solo después de comprobarlo) y en cada inicio de sesión, también de clientes deshabilitados. Administrador: contraseña, folio y código. Último acceso se actualiza después del código.
+3. **Hecha.** «¿Olvidaste tu contraseña?»: correo, código, contraseña nueva y volver a iniciar sesión, sin revelar si el correo existe.
+4. **Hecha.** Pruebas integrales y documentación.
+
+Entre la 2 y la 3 se añadió el diseño del correo (fase 2.5, hecha). Después de la 4, el cambio de correo también pide un código, enviado al correo nuevo (hecho).
+
+Reglas en 02, tabla y configuración en 03.
+
+## Apariencia: temas, letras y tamaño (terminada)
+
+Pedido por el propietario el 09/12/2026. Al cambiar de tema cambian también (fase 6, hecha el 11/12/2026):
+- el correo del código: sus colores y su logo;
+- el logo, en las pantallas y en el icono de las ventanas;
+- los PDF exportados: color y letra del tema, siempre sobre hoja blanca;
+- la imagen del inicio de sesión: la ropa, los detalles y el círculo de fondo.
+
+De 30 propuestas, el propietario eligió estas 14 (7 oscuras y 7 claras). El cobre actual se conserva como tema inicial. La galería de vistas previas está en `build-revision-claude/paletas/paletas.html`, que no se sube a GitHub.
+
+| N.º | Tema | Tipo | Fondo | Tarjeta | Campo | Borde | Acento | Título | Tenue | Cinta |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | Medianoche dorada | Oscura | `#0A0E1A` | `#121829` | `#182036` | `#3A4560` | `#E6B85C` | `#F5F7FB` | `#A3ADC2` | `#2E4A8C` |
+| 4 | Barro y crema | Clara | `#FAF3EA` | `#FFFDF9` | `#FBF6EE` | `#DDCBB8` | `#B04A26` | `#2E1D14` | `#7A6252` | `#E39A6F` |
+| 8 | Lavanda | Clara | `#F5F1FC` | `#FFFFFF` | `#FAF8FE` | `#D3C7EA` | `#6941C6` | `#231642` | `#665B80` | `#B79CF0` |
+| 12 | Arena y turquesa | Clara | `#F8F1E3` | `#FFFDF8` | `#FBF6EB` | `#DDCFB4` | `#0B7570` | `#2B2417` | `#746650` | `#4DB8AE` |
+| 13 | Petróleo y mandarina | Oscura | `#061518` | `#0D2024` | `#132A2F` | `#2F4D54` | `#F7A859` | `#F0F8F9` | `#98B2B7` | `#0E6470` |
+| 15 | Carbón y limón | Oscura | `#0D0E0A` | `#171812` | `#1F2119` | `#45483A` | `#D9E24C` | `#F8F9F0` | `#ABAD9C` | `#59601A` |
+| 18 | Salvia | Clara | `#F1F4EC` | `#FFFFFF` | `#F8FAF5` | `#CBD5BF` | `#4C6B3A` | `#1F2A18` | `#616E57` | `#A9C192` |
+| 19 | Café y crema | Oscura | `#120C08` | `#1E1510` | `#271C16` | `#523F33` | `#EBCBA0` | `#FBF5EE` | `#B8A595` | `#6B4226` |
+| 22 | Papel y tinta | Clara | `#F7F7F5` | `#FFFFFF` | `#FAFAF9` | `#D4D4D0` | `#1F1F1F` | `#111111` | `#5E5E5A` | `#CFCFCA` |
+| 23 | Plata lunar | Oscura | `#0C0D0F` | `#16181B` | `#1D2024` | `#43484F` | `#D3D9E2` | `#FAFBFC` | `#A4AAB3` | `#4A5462` |
+| 25 | Rojo toro | Oscura | `#120606` | `#1E0C0C` | `#281212` | `#562E2C` | `#FF7A6B` | `#FFF3F1` | `#C4A19C` | `#A3191C` |
+| 28 | Banco clásico | Clara | `#F6F3EA` | `#FFFFFF` | `#FAF8F2` | `#D6CFBC` | `#1B2F5B` | `#141C2E` | `#5F6473` | `#C9A34E` |
+| 29 | Ciruela y oro rosa | Oscura | `#150B13` | `#21131E` | `#2A1A27` | `#553D4F` | `#EDB1A3` | `#FCF4F6` | `#BCA3B3` | `#7A2F5E` |
+| 30 | Champaña | Clara | `#FBF8EF` | `#FFFFFF` | `#FDFBF5` | `#E3D8BC` | `#8A6A14` | `#2C2412` | `#756A4E` | `#E3C565` |
+
+De 50 tipografías propuestas, el propietario eligió estas 12 (los números son los de la galería `build-revision-claude/tipografias/tipografias.html`, que no se sube a GitHub). Pidió además que el grosor se pueda personalizar y que la aplicación se adapte a cualquier tamaño de ventana.
+
+| N.º | Tipografía | Grosores | Disponible en |
+|---|---|---|---|
+| – | Segoe UI (la actual) | Delgada, normal y gruesa | Windows |
+| 14 | Arial | Normal y gruesa | Windows |
+| 23 | Comic Sans MS | Normal y gruesa | Windows |
+| 25 | Cambria | Normal y gruesa | Windows |
+| 31 | Bookman Old Style | Normal y gruesa | Office |
+| 32 | Century Schoolbook | Normal y gruesa | Office |
+| 33 | Garamond | Normal y gruesa | Office |
+| 37 | Consolas | Normal y gruesa | Windows |
+| 44 | Cooper Black (títulos) + Trebuchet MS | Normal y gruesa | Office |
+| 46 | Britannic Bold (títulos) + Corbel | Delgada, normal y gruesa | Office |
+| 47 | Ink Free (títulos) + Segoe UI | Delgada, normal y gruesa | Windows |
+| 50 | Broadway (títulos) + Century Gothic | Normal y gruesa | Office |
+
+**Segunda selección (10/12/2026).** El propietario eligió 12 temas y 9 letras más en la galería `build-revision-claude/fase5/propuestas.html`, y los anteriores se conservan. Hay 21 letras.
+
+| N.º | Tema | Tipo | Fondo | Tarjeta | Campo | Borde | Acento | Título | Tenue | Cinta |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 8 | Chocolate y fresa | Oscura | `#170D0C` | `#241614` | `#2E1D1A` | `#573A35` | `#FF9FB2` | `#FDF3F1` | `#C3A5A0` | `#7A2D3A` |
+| 9 | Índigo y lila | Oscura | `#0C0A20` | `#151231` | `#1C183E` | `#3D3769` | `#BCAAFF` | `#F5F3FF` | `#A8A3CC` | `#4A35B8` |
+| 10 | Blanco y negro | Oscura | `#000000` | `#0D0D0D` | `#161616` | `#6A6A6A` | `#FFFFFF` | `#FFFFFF` | `#C4C4C4` | `#3A3A3A` |
+| 11 | Atardecer violeta | Oscura | `#180A22` | `#251233` | `#2F183F` | `#573466` | `#FFAE6B` | `#FFF5F0` | `#C4A3CC` | `#A02F7D` |
+| 12 | Esmeralda y oro | Oscura | `#03140F` | `#092119` | `#0E2B21` | `#265244` | `#E8C968` | `#F2FAF6` | `#96B8A9` | `#0F7A55` |
+| 15 | Gris y cielo | Oscura | `#26282C` | `#313439` | `#393D43` | `#5A6069` | `#93C0FF` | `#F5F6F8` | `#BCC1C9` | `#3F5F8C` |
+| 18 | Menta y chocolate | Clara | `#ECF7F1` | `#FFFFFF` | `#F6FBF8` | `#C0DCCD` | `#6B3A24` | `#24160F` | `#4E534C` | `#8FD6B4` |
+| 24 | Mármol y esmeralda | Clara | `#F5F6F5` | `#FFFFFF` | `#FAFBFA` | `#D2D8D5` | `#046B4D` | `#13211C` | `#48554F` | `#A9CDBD` |
+| 27 | Café con leche | Clara | `#ECE2D7` | `#FAF5EF` | `#F5EEE5` | `#CDB9A5` | `#6B3F22` | `#2A1A10` | `#5A4638` | `#B98D66` |
+| 28 | Algodón de azúcar | Clara | `#F8EFFC` | `#FFFFFF` | `#FCF8FE` | `#E3CDEE` | `#A01E86` | `#2C1433` | `#604869` | `#9FD0F8` |
+| 29 | Niebla | Clara | `#DBE2E8` | `#F3F6F8` | `#EAEFF3` | `#B5C2CC` | `#24567A` | `#15232D` | `#404E5A` | `#93ABBE` |
+| 30 | Sandía y turquesa | Clara | `#E8F8F5` | `#FFFFFF` | `#F3FCFA` | `#B8E0D8` | `#BD264D` | `#10302B` | `#3E5C57` | `#72D8CA` |
+
+**Tercera selección (11/12/2026).** Estos 8 temas, de la galería `build-revision-claude/fase5/mas-temas.html`, sustituyen a «Coqueto de noche» y «Coqueto de día». En total hay 35 temas: 18 oscuros y 17 claros.
+
+| N.º | Tema | Tipo | Fondo | Tarjeta | Campo | Borde | Acento | Título | Tenue | Cinta |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 5 | Oliva y crema | Oscura | `#1A1C0E` | `#272A17` | `#31341E` | `#585C39` | `#EFE6B5` | `#FBFAEE` | `#BFC0A0` | `#6B7026` |
+| 9 | Navidad | Oscura | `#05190F` | `#0C2619` | `#133122` | `#305A44` | `#FF8A80` | `#FBF8EF` | `#A5C0B0` | `#B01F2A` |
+| 10 | Eucalipto | Oscura | `#1D2724` | `#283430` | `#313F3A` | `#55675F` | `#A9E0CC` | `#F2F7F5` | `#B6C7C0` | `#3F7566` |
+| 13 | Chicle y turquesa | Clara | `#FFE6F2` | `#FFFFFF` | `#FFF6FA` | `#F3BFD9` | `#04696F` | `#122F33` | `#55535F` | `#FF8FC4` |
+| 16 | Lila y oliva | Clara | `#EBE5F4` | `#FEFDFF` | `#F6F2FA` | `#CDC0E0` | `#4C5710` | `#25261A` | `#57535F` | `#B9A3DD` |
+| 18 | Concreto y mostaza | Clara | `#DFDFDC` | `#F8F8F6` | `#EFEFEC` | `#BCBCB5` | `#6B4A00` | `#1E1E1A` | `#4F4F49` | `#F0B81C` |
+| 22 | Antifaz | Oscura | `#09060B` | `#15101A` | `#1E1724` | `#463852` | `#CF8BFF` | `#FCF5FF` | `#B9AAC4` | `#E0103F` |
+| 29 | Malva y granate | Clara | `#E2CDE8` | `#FBF4FC` | `#F3E7F6` | `#C19FCC` | `#93102F` | `#38124A` | `#533660` | `#A654CF` |
+
+| Letra nueva | Títulos | Textos | Disponible en |
+|---|---|---|---|
+| Lucida Fax | Lucida Fax | Lucida Fax | Office |
+| Courier New | Courier New | Courier New | Windows |
+| Californian | Californian FB | Californian FB | Office |
+| Calisto | Calisto MT | Calisto MT | Office |
+| High Tower | High Tower Text | High Tower Text | Office |
+| Impact | Impact | Arial | Windows |
+| Arial Black | Arial Black | Segoe UI (también delgada) | Windows |
+| Bauhaus | Bauhaus 93 | Century Gothic, también en las cantidades | Office |
+| Jokerman | Jokerman | Trebuchet MS | Office |
+
+Plan aprobado (el 10/12/2026 el propietario añadió las fases 4 y 5):
+1. **Hecha.** Colores y letra en un solo lugar (`Apariencia`), sin cambiar el aspecto.
+2. **Hecha.** Apartado «Apariencia» para clientes y administradores, con vista previa y «Restaurar diseño original».
+3. **Hecha.** Pantallas que se adaptan a cualquier letra, grosor, tamaño y ventana.
+4. **Hecha.** Folio: solo para cambios en otras cuentas; se revela con un código por correo (reglas en 02).
+5. **Hecha.** Personalizar: 20 temas y 9 letras más, 8 fondos, estilos de tarjetas y de botones, opciones con iconos y apariencia desde el inicio de sesión.
+6. **Hecha.** Logo, imagen de entrada, correo y PDF según el tema.
+7. **Hecha.** Pruebas finales y documentación.
+
+Opciones de «Apariencia»: tema, letra, tamaño (chica, normal, grande, muy grande), grosor (los que tenga cada letra), fondo (cinta, liso, degradado, ondas, puntos, cuadrícula, círculos o luces), tarjetas (con borde, con sombra o planas), botones (contorno, rellenos o suaves), esquinas (rectas, suaves o redondas), menú lateral (completo o solo iconos) y animaciones (completas o reducidas). Se guarda en la computadora, sin tocar la base de datos. Las letras de Office solo aparecen si están instaladas.

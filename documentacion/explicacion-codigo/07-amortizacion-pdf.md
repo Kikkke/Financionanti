@@ -42,7 +42,11 @@ Prepara `QPdfWriter` en A4, resolución 96 y márgenes; abre QPainter y define p
 
 Cada página contiene identidad visual, título, datos del préstamo y encabezados de columnas. Se dibujan número, saldos, pago, interés y capital con formato monetario. Las fechas distinguen creación, actualización y emisión del documento. La última página incluye totales; el pie aclara el alcance informativo e incorpora numeración de páginas.
 
-Las funciones/lambdas internas de dibujo agrupan texto, posiciones y formato; no realizan nuevas consultas SQL por cada celda. La imagen de marca del PDF se busca mediante `ASSETS_DIR`; eso es distinto del logo vectorial de las ventanas.
+Las funciones/lambdas internas de dibujo agrupan texto, posiciones y formato; no realizan nuevas consultas SQL por cada celda. El logo se dibuja con `dibujarEmblema`, igual que en las ventanas.
+
+**Color y letra del tema.** La hoja siempre es blanca. El encabezado usa `colorTema("impreso")` y las filas, `filaImpresa`, que es blanco con 10 % de ese color. `Apariencia::actual().fuente(puntos)` da la letra elegida.
+
+**`escribir(zona, opciones, texto, letra)`** es una función lambda: si el texto no cabe en su rectángulo, baja el tamaño de medio en medio punto hasta que quepa. Así ninguna letra corta una cantidad ni agrega páginas.
 
 ## VentanaAmortizacion: cada método
 

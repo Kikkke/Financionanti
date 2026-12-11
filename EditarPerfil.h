@@ -3,6 +3,7 @@
 #include "CampoNacimiento.h"
 #include "Acceso.h"
 #include "TareaAcceso.h"
+#include "ConfirmarCorreo.h"
 #include "Animaciones.h"
 #include <QRegularExpressionValidator>
 #include "CamposNombre.h"
@@ -27,13 +28,13 @@ inline bool editarPerfil(QWidget *padre,QString &nombre,QString &paterno,QString
         campo->setValidator(new QRegularExpressionValidator(QRegularExpression("[\\p{L}\\p{M} ]*"),campo));
     }
     c->setMaxLength(254);
-    auto *actual=new QLineEdit;agregarVisibilidad(actual);
-    actual->setPlaceholderText("Necesaria solo para cambiar la contraseña");
+    auto *actual=new QLineEdit;actual->setObjectName("claveActualPerfil");agregarVisibilidad(actual);
+    actual->setPlaceholderText("Para cambiar el correo o la contraseña");
     auto *clave=new QLineEdit;auto *repetir=new QLineEdit;agregarVisibilidad(clave);agregarVisibilidad(repetir);
     // Dos secciones: datos personales y contraseña; "vacía la conserva" se indica una sola vez.
-    auto *f=formularioSeccion(l,11,"Datos personales","Nombre, apellidos, correo y fecha de nacimiento.");
+    auto *f=formularioSeccion(l,11,"Datos personales","Si cambias el correo, escribe abajo tu contraseña actual; te enviaremos un código al nuevo.");
     f->addRow("Nombre(s)",n);agregarApellidos(f,ap,am);f->addRow("Correo electrónico",c);f->addRow("Fecha de nacimiento",fecha);
-    QVBoxLayout *cajaClave=nullptr;auto *claves=formularioSeccion(l,12,"Contraseña (opcional)","Déjala vacía para conservar la actual. Para cambiarla escribe primero la actual.",&cajaClave);
+    QVBoxLayout *cajaClave=nullptr;auto *claves=formularioSeccion(l,12,"Contraseña (opcional)","Escribe la actual para cambiar el correo o la contraseña.",&cajaClave);
     if(sesion) claves->addRow("Contraseña actual",actual);
     else actual->setParent(&d),actual->hide();
     claves->addRow("Nueva contraseña",clave);claves->addRow("Confirmar nueva contraseña",repetir);
@@ -53,15 +54,17 @@ inline bool editarPerfil(QWidget *padre,QString &nombre,QString &paterno,QString
         if(sesion) {
             const Sesion identidad=*sesion;
             const QString anterior=actual->text();
-            error->setText("Guardando cambios…");
-            ejecutarAcceso(&d,[identidad,datos,anterior](ServicioAcceso &servicio){return servicio.actualizarPerfil(identidad,datos,anterior);},
-                [&](ResultadoAcceso r){
-                    if(!r.correcto()){error->setText(r.error);return;}
-                    *sesion=r.sesion;
-                    nombre=sesion->nombre;paterno=sesion->paterno;materno=sesion->materno;
-                    correo=sesion->correo;nacimiento=sesion->nacimiento;
-                    d.accept();
-                });
+            confirmarCorreoNuevo(&d,error,identidad,identidad.usuarioId,identidad.correo,datos.correo,anterior,[&,identidad,datos,anterior](const CodigoCorreo &codigo){
+                error->setText("Guardando cambios…");
+                ejecutarAcceso(&d,[identidad,datos,anterior,codigo](ServicioAcceso &servicio){return servicio.actualizarPerfil(identidad,datos,anterior,codigo);},
+                    [&](ResultadoAcceso r){
+                        if(!r.correcto()){error->setText(r.error);return;}
+                        *sesion=r.sesion;
+                        nombre=sesion->nombre;paterno=sesion->paterno;materno=sesion->materno;
+                        correo=sesion->correo;nacimiento=sesion->nacimiento;
+                        d.accept();
+                    });
+            });
             return;
         }
         nombre=n->text().trimmed();paterno=ap->text().trimmed();materno=am->text().trimmed();correo=c->text().trimmed();nacimiento=fecha->date();d.accept();

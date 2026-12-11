@@ -17,7 +17,7 @@ protected:
     void closeEvent(QCloseEvent *e) override { if(!isEnabled()) e->ignore(); else QDialog::closeEvent(e); }
 };
 
-// PBKDF2 y SQL se ejecutan fuera del hilo gráfico. La conexión nace y muere allí.
+// PBKDF2, SQL y el envío de correos se ejecutan fuera del hilo gráfico. La conexión nace y muere allí.
 inline void ejecutarAcceso(QWidget *pantalla,
     std::function<ResultadoAcceso(ServicioAcceso &)> operacion,
     std::function<void(ResultadoAcceso)> terminado) {
@@ -33,7 +33,8 @@ inline void ejecutarAcceso(QWidget *pantalla,
         ConexionBD conexion;
         QString error;
         if (!conexion.abrir(error)) { ResultadoAcceso r; r.error=error; return r; }
-        ServicioAcceso servicio(conexion.base());
+        const auto correos = crearServicioCorreo();
+        ServicioAcceso servicio(conexion.base(), correos.get());
         return operacion(servicio);
     }));
 }

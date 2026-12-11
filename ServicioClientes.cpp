@@ -47,14 +47,18 @@ ClienteAdministrado registro(const QSqlQuery &q){
 const QString columnas="SELECT u.id,u.nombre,u.apellido_paterno,u.apellido_materno,u.correo,u.nacimiento,u.foto_ruta,u.ultimo_acceso";
 }
 ResultadoClientes ServicioClientes::listar(const Sesion &s){return ejecutar(s,{},0,"LISTAR");}
-ResultadoClientes ServicioClientes::consultar(const Sesion &s,const QString &f,int id){return ejecutar(s,f,id,"CONSULTAR");}
-ResultadoClientes ServicioClientes::editarPerfil(const Sesion &s,const QString &f,int id,const QByteArray &r,const DatosRegistro &d){return ejecutar(s,f,id,"EDITAR_CLIENTE",r,d);}
+ResultadoClientes ServicioClientes::consultar(const Sesion &s,int id){return ejecutar(s,{},id,"CONSULTAR");}
+ResultadoClientes ServicioClientes::editarPerfil(const Sesion &s,const QString &f,int id,const QByteArray &r,const DatosRegistro &d,const CodigoCorreo &codigo){
+    // El código del correo nuevo se revisa aquí y se gasta al guardar.
+    if(codigo.id){const auto c=ServicioVerificacion(bd).comprobar(codigo.id,d.correo,ProcesoCodigo::CambioCorreo,codigo.codigo,false);if(!c.correcto())return fallo(c.error);}
+    return ejecutar(s,f,id,"EDITAR_CLIENTE",r,d,0,{},{},codigo.id);
+}
 ResultadoClientes ServicioClientes::deshabilitar(const Sesion &s,const QString &f,int id,const QString &m){return ejecutar(s,f,id,"DESHABILITAR_CLIENTE",{},{},0,{},m);}
 ResultadoClientes ServicioClientes::editarSimulacion(const Sesion &s,const QString &f,int id,int sim,const QByteArray &r,const CondicionesPrestamo &d){return ejecutar(s,f,id,"EDITAR_SIMULACION",r,{},sim,d);}
 ResultadoClientes ServicioClientes::eliminarSimulacion(const Sesion &s,const QString &f,int id,int sim,const QByteArray &r){return ejecutar(s,f,id,"ELIMINAR_SIMULACION",r,{},sim);}
-ResultadoClientes ServicioClientes::ejecutar(const Sesion &s,const QString &folio,int id,const QString &accion,const QByteArray &revision,const DatosRegistro &datos,int simId,const CondicionesPrestamo &condiciones,const QString &motivo){
+ResultadoClientes ServicioClientes::ejecutar(const Sesion &s,const QString &folio,int id,const QString &accion,const QByteArray &revision,const DatosRegistro &datos,int simId,const CondicionesPrestamo &condiciones,const QString &motivo,int codigoId){
     Operacion tx(bd);if(!tx.abierta)return fallo(errorBD);
-    if(!autorizar(bd,s,folio,accion!="LISTAR"))return fallo("No se pudo autorizar la operación. Usa el folio del administrador de la sesión vigente.");
+    if(!autorizar(bd,s,folio,accion!="LISTAR" && accion!="CONSULTAR"))return fallo("No se pudo autorizar la operación. Usa el folio del administrador de la sesión vigente.");
     QSqlQuery q(bd);ResultadoClientes r;
     if(accion=="LISTAR"){
         if(!q.exec(columnas+",(SELECT COUNT(*) FROM simulacion WHERE cliente_id=u.id AND eliminada_en IS NULL),(SELECT MAX(creada_en) FROM deshabilitacion WHERE cliente_id=u.id AND reactivada_en IS NULL) FROM usuario u JOIN cliente c ON c.usuario_id=u.id WHERE NOT EXISTS(SELECT 1 FROM administrador WHERE usuario_id=u.id) ORDER BY u.id"))return fallo(errorBD);
@@ -75,11 +79,12 @@ ResultadoClientes ServicioClientes::ejecutar(const Sesion &s,const QString &foli
         QString error=Validaciones::perfil(datos);bool cambiaClave=!datos.clave.isEmpty() || !datos.confirmacion.isEmpty();
         if(error.isEmpty() && cambiaClave){error=Validaciones::clave(datos.clave);if(error.isEmpty() && datos.clave!=datos.confirmacion)error="Las contraseñas no coinciden.";}if(!error.isEmpty())return fallo(error);
         if(revision!=cliente.revision)return fallo("Los datos del cliente cambiaron. Cierra y vuelve a consultar la ficha antes de editar.");
-        antes=perfil(cliente);auto normalizar=[](const QString &v){return v.normalized(QString::NormalizationForm_C).simplified();};
+        antes=perfil(cliente);const QString correoAnterior=cliente.correo.trimmed().toLower();auto normalizar=[](const QString &v){return v.normalized(QString::NormalizationForm_C).simplified();};
         cliente.nombre=normalizar(datos.nombre);cliente.paterno=normalizar(datos.paterno);cliente.materno=normalizar(datos.materno);cliente.correo=datos.correo.trimmed().toLower();cliente.nacimiento=datos.nacimiento;despues=perfil(cliente);
         if(cambiaClave){if(Claves::verificar(datos.clave,hash))return fallo("La nueva contraseña debe ser diferente de la actual.");hash=Claves::proteger(datos.clave);if(hash.isEmpty())return fallo(errorBD);}
         if(antes==despues && !cambiaClave)return fallo("No hay cambios para guardar.");
         q.prepare("SELECT id FROM usuario WHERE LOWER(TRIM(correo))=:correo AND id<>:id FOR UPDATE");q.bindValue(":correo",cliente.correo);q.bindValue(":id",id);if(!q.exec())return fallo(errorBD);if(q.next())return fallo("Ese correo ya está registrado en otra cuenta.");q.finish();
+        if(cliente.correo!=correoAnterior && !ServicioVerificacion(bd).marcarUsado(codigoId))return fallo("Confirma el correo nuevo con el código que llega a él.");
         q.prepare("UPDATE usuario SET nombre=:n,apellido_paterno=:p,apellido_materno=:m,correo=:c,nacimiento=:f,password_hash=:h WHERE id=:id");q.bindValue(":n",cliente.nombre);q.bindValue(":p",cliente.paterno);q.bindValue(":m",cliente.materno);q.bindValue(":c",cliente.correo);q.bindValue(":f",cliente.nacimiento);q.bindValue(":h",hash);q.bindValue(":id",id);if(!q.exec())return fallo(errorBD);
         despues.insert("contrasena_modificada",cambiaClave);
     }else if(accion=="DESHABILITAR_CLIENTE"){

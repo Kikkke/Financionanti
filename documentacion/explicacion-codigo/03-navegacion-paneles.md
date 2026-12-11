@@ -4,17 +4,17 @@ Fuentes: [VentanaAcceso.h](../../VentanaAcceso.h), [VentanaAcceso.cpp](../../Ven
 
 ## VentanaAcceso
 
-Es la ventana raíz, derivada de `QWidget`. Conserva la sesión y recibe el manejador inicial de base. Su constructor establece título, icono, tamaño inicial 1180 × 820 y mínimo 920 × 700.
+Es la ventana raíz, derivada de `QWidget`. Conserva la sesión y recibe el manejador inicial de base. Su constructor establece título, icono, tamaño inicial 1180 × 820 y mínimo 760 × 520. Si la pantalla es más chica, `ajustarVentana` reduce el tamaño inicial. `acomodar` oculta la ilustración cuando no cabe junto al formulario.
 
-Construye un `QStackedWidget` general. Su primera página contiene el fondo, logotipo, ilustración, lema y una tarjeta con otro stack: login y registro. Los layouts reparten el espacio; el stack muestra una página a la vez.
+Construye un `QStackedWidget` general. Su primera página contiene el fondo, logotipo, ilustración, lema y una tarjeta con otro stack: login, registro, código y contraseña nueva. Los layouts reparten el espacio; el stack muestra una página a la vez.
 
 ### Lambdas que controlan la vida de la sesión
 
 **`entrar`:** rechaza sesiones inválidas; almacena la sesión autenticada y decide destino. Si está restringida, presenta el logotipo, el nombre de la marca y `GestionApelaciones` en una columna centrada de 1100 px dentro de un fondo desplazable. Si es administrador, crea `PanelAdministrador`. En otro caso válido crea `PanelPrincipal`, asigna `sesionActual` y le comunica los datos mediante `cargarPerfilSesion`. Añade el destino al stack y lo muestra.
 
-**`salir`:** vacía la sesión, vuelve a acceso, retira los paneles posteriores y programa su destrucción con `deleteLater`. Limpia login y registro y vuelve al login. Así otra cuenta no hereda formularios o listas de la anterior.
+**`salir`:** vacía la sesión, vuelve a acceso, retira los paneles posteriores y programa su destrucción con `deleteLater`. Llama a `limpiarAcceso`, que vacía todos los formularios de la tarjeta, y vuelve al login. Así otra cuenta no hereda formularios o listas de la anterior.
 
-Las conexiones de `accesoCompletado` de ambas pantallas usan `entrar`. Los enlaces entre login y registro limpian ambos formularios antes de cambiar de página. El cierre administrativo usa un callback `std::function`; el cierre del cliente y el restringido usan señales.
+Solo `PantallaCodigo` emite `accesoCompletado`, conectado a `entrar`; login y registro emiten `codigoSolicitado`, y la lambda `pedirCodigo` muestra la pantalla del código. Los enlaces entre login y registro limpian ambos formularios antes de cambiar de página. El cierre administrativo usa un callback `std::function`; el cierre del cliente y el restringido usan señales.
 
 ## PanelPrincipal: archivo largo, responsabilidades concretas
 
@@ -33,7 +33,7 @@ La cabecera declara el constructor, la sesión pública y tres señales: `salirS
 
 ### Bloques del constructor, en orden
 
-1. **Contenedor y lateral:** fondo general; arriba la marca con el eslogan debajo (`marcaLateral`); en medio «ESPACIO DE TRABAJO» y los cinco apartados con icono (`botonNavegacion`: calculadora, reloj, balanza, información y persona); al pie, `bloqueUsuario` con avatar, saludo «Bienvenido, …», rol «Cliente» y «Cerrar sesión». El apartado activo lleva una franja cobre a la izquierda y su icono pasa de gris a cobre.
+1. **Contenedor y lateral:** fondo general; arriba la marca con el eslogan debajo (`marcaLateral`); en medio «ESPACIO DE TRABAJO» y los seis apartados con icono (`botonNavegacion`: calculadora, reloj, balanza, información y persona); al pie, `bloqueUsuario` con avatar, saludo «Bienvenido, …», rol «Cliente» y «Cerrar sesión». Todo va dentro de un `MenuLateral`, que lo deja solo con iconos si la ventana es angosta (ver [19](19-apariencia.md)). El apartado activo lleva una franja cobre a la izquierda y su icono pasa de gris a cobre.
 2. **QButtonGroup y stack:** cada botón tiene un índice. Al hacer clic cambia la página; al cambiar la página se marca su botón correspondiente. Desde la Entrega A, la franja cobre es un `IndicadorNavegacion` que se desliza al nuevo apartado (220 ms) y la página nueva entra con `entradaSuave` (fundido y leve subida de 180 ms). Ver [14](14-componentes-visuales.md#animacionesh-y-piezas-nuevas-de-la-entrega-a).
 3. **Cerrar sesión** (en el bloque del usuario): vuelve a Inicio y emite `salirSolicitado`; la raíz destruye el panel.
 4. **Barra superior:** ruta «Mi espacio / ...» actualizada al cambiar de página y distintivo MXN.
@@ -54,11 +54,11 @@ El `shared_ptr` mantiene ese modelo vivo para las lambdas. `actualizar` actualiz
 
 La implementación está en la cabecera. Hereda `QWidget` y mantiene privados `bd`, `sesionActual`, avatar, saludo, scroll y página actual. `salir` es un callback público que conecta con la raíz.
 
-El constructor crea la misma barra lateral que el cliente (marca con eslogan, «ADMINISTRACIÓN», cuatro destinos con icono —`iconosApartados`: personas, escudo, globo de diálogo y registro— y el bloque del usuario con rol «Administrador» y «Cerrar sesión») y una barra superior igual a la del cliente: ruta «Administración / apartado» y distintivo «PANEL ADMINISTRATIVO». `label`, `button` y `card` son ayudantes visuales; `card` está definido aunque el recorrido actual de `render` no lo necesita. Conservar un auxiliar no implica que produzca una pantalla.
+El constructor crea la misma barra lateral que el cliente (marca con eslogan, «ADMINISTRACIÓN», cinco destinos con icono —`iconosApartados`: personas, escudo, globo de diálogo y registro— y el bloque del usuario con rol «Administrador» y «Cerrar sesión») y una barra superior igual a la del cliente: ruta «Administración / apartado» y distintivo «PANEL ADMINISTRATIVO». `label`, `button` y `card` son ayudantes visuales; `card` está definido aunque el recorrido actual de `render` no lo necesita. Conservar un auxiliar no implica que produzca una pantalla.
 
 `render` sincroniza foto/saludo, actualiza la ruta, retira la página anterior del scroll y crea un nuevo fondo con columna centrada; al final la hace entrar con `entradaSuave`. La barra lateral usa el mismo `IndicadorNavegacion` que el cliente. El encabezado es el mismo `encabezadoPagina` del cliente, con el icono del apartado (el mismo de la barra lateral). Las descripciones que antes estaban dentro de cada módulo se movieron a este encabezado. En Administradores, `render` no dibuja encabezado: lo arma `GestionAdministradores` para colocar «+ Agregar administrador» junto al título (las pruebas buscan ese botón dentro del módulo). Según `pagina` instancia `GestionClientes`, `GestionAdministradores`, `ActividadAdministrativa` o `GestionApelaciones`.
 
-Al cambiar de apartado se reconstruye ese módulo y su carga inicial puede consultar de nuevo. No es la misma estrategia que mantener las cinco páginas del cliente. En Administradores se conecta `perfilSesionActualizado` para actualizar el lateral si cambió la cuenta activa.
+Al cambiar de apartado se reconstruye ese módulo y su carga inicial puede consultar de nuevo. No es la misma estrategia que mantener las seis páginas del cliente. En Administradores se conecta `perfilSesionActualizado` para actualizar el lateral si cambió la cuenta activa.
 
 El manejador `bd` se conserva en el panel, pero las operaciones de los módulos abren su propia conexión en el trabajador. Los paneles organizan navegación; los permisos efectivos se vuelven a comprobar en los servicios.
 

@@ -100,8 +100,34 @@ bool Claves::verificar(const QString &clave, const QString &almacenado) {
     return diferencia == 0;
 }
 
-ResultadoAcceso ServicioAcceso::registrar(const DatosRegistro &d) {
+ResultadoAcceso ServicioAcceso::pedirCodigo(const QString &correo, ProcesoCodigo proceso, bool hayCuenta) {
+    ResultadoAcceso r;
+    r.codigo = ServicioVerificacion(bd, correos).enviar(correo, proceso, hayCuenta);
+    r.error = r.codigo.error;
+    r.requiereCodigo = r.codigo.correcto();
+    return r;
+}
+QString ServicioAcceso::comprobarCodigo(const QString &correo, ProcesoCodigo proceso, int id, const QString &codigo, bool gastar) {
+    if (!correos) return "El servicio de correo no está disponible.";
+    return ServicioVerificacion(bd, correos).comprobar(id, correo, proceso, codigo, gastar).error;
+}
+
+ResultadoAcceso ServicioAcceso::iniciarRegistro(const DatosRegistro &d) {
     const auto error = Validaciones::registro(d);
+    if (!error.isEmpty()) return fallo(error);
+    // Se avisa antes de enviar el código; «registrar» vuelve a comprobarlo con bloqueo.
+    QSqlQuery q(bd);
+    q.prepare("SELECT id FROM usuario WHERE LOWER(TRIM(correo))=:correo");
+    q.bindValue(":correo", correoNormal(d.correo));
+    if (!q.exec()) return fallo(errorSql);
+    if (q.next()) return fallo("Ese correo ya está registrado. Utiliza otro o inicia sesión.");
+    q.finish();
+    return pedirCodigo(d.correo, ProcesoCodigo::Registro);
+}
+
+ResultadoAcceso ServicioAcceso::registrar(const DatosRegistro &d, int codigoId, const QString &codigo) {
+    auto error = Validaciones::registro(d);
+    if (error.isEmpty()) error = comprobarCodigo(d.correo, ProcesoCodigo::Registro, codigoId, codigo);
     if (!error.isEmpty()) return fallo(error);
     const QString hash = Claves::proteger(d.clave);
     if (hash.isEmpty()) return fallo("No se pudo proteger la contraseña.");
@@ -134,7 +160,21 @@ ResultadoAcceso ServicioAcceso::registrar(const DatosRegistro &d) {
     ResultadoAcceso resultado; resultado.sesion=s; return resultado;
 }
 
-ResultadoAcceso ServicioAcceso::ingresar(const QString &correo, const QString &clave, const QString &folio) {
+ResultadoAcceso ServicioAcceso::iniciarIngreso(const QString &correo, const QString &clave, const QString &folio) {
+    const auto r = comprobarCredenciales(correo, clave, folio, false);
+    // Error o folio pendiente. Si todo coincide se envía el código, pero no se entrega la sesión.
+    return r.correcto() ? pedirCodigo(r.sesion.correo, ProcesoCodigo::InicioSesion) : r;
+}
+
+ResultadoAcceso ServicioAcceso::ingresar(const QString &correo, const QString &clave, const QString &folio,
+                                        int codigoId, const QString &codigo) {
+    const auto error = comprobarCodigo(correo, ProcesoCodigo::InicioSesion, codigoId, codigo);
+    if (!error.isEmpty()) return fallo(error);
+    // La contraseña, el folio y el estado se revisan otra vez: pudieron cambiar mientras llegaba el correo.
+    return comprobarCredenciales(correo, clave, folio, true);
+}
+
+ResultadoAcceso ServicioAcceso::comprobarCredenciales(const QString &correo, const QString &clave, const QString &folio, bool registrarAcceso) {
     if (correo.trimmed().isEmpty() || clave.isEmpty()) return fallo("Introduce tu correo y contraseña.");
     Transaccion tx(bd);
     if (!tx.disponible()) return fallo(errorSql);
@@ -164,7 +204,7 @@ ResultadoAcceso ServicioAcceso::ingresar(const QString &correo, const QString &c
         if (q.next()) { s.restringida=true; s.motivo=q.value(0).toString(); s.deshabilitadaEn=q.value(1).toDateTime(); }
         q.finish();
     }
-    if (!s.restringida) {
+    if (registrarAcceso && !s.restringida) {
         q.prepare("UPDATE usuario SET ultimo_acceso=:ahora WHERE id=:id");
         q.bindValue(":ahora",fechaAhora()); q.bindValue(":id",s.usuarioId);
         if (!q.exec()) return fallo(errorSql);
@@ -172,10 +212,107 @@ ResultadoAcceso ServicioAcceso::ingresar(const QString &correo, const QString &c
     if (!tx.confirmar()) return fallo(errorSql);
     ResultadoAcceso r; r.sesion=s; return r;
 }
-bool ServicioAcceso::autorizarFolio(const Sesion &s, const QString &folio) {
-    if (!s.valida() || s.rol!=Rol::Administrador || s.restringida) return false;
+
+// Cuenta con ese correo; los administradores dados de baja no cuentan.
+static bool buscarCuenta(QSqlQuery &q, const QString &correo) {
+    q.prepare("SELECT u.id,u.password_hash FROM usuario u LEFT JOIN administrador a ON a.usuario_id=u.id"
+              " WHERE LOWER(TRIM(u.correo))=:correo AND a.eliminado_en IS NULL");
+    q.bindValue(":correo", correoNormal(correo));
+    return q.exec();
+}
+
+ResultadoAcceso ServicioAcceso::iniciarRestablecer(const QString &correo) {
+    const auto error = Validaciones::correo(correo);
+    if (!error.isEmpty()) return fallo(error);
     QSqlQuery q(bd);
-    q.prepare("SELECT folio FROM administrador WHERE usuario_id=:id AND eliminado_en IS NULL AND NOT EXISTS (SELECT 1 FROM cliente WHERE usuario_id=:cliente)");
-    q.bindValue(":id",s.usuarioId); q.bindValue(":cliente",s.usuarioId);
-    return q.exec() && q.next() && q.value(0).toString()==folio.trimmed().toUpper();
+    if (!buscarCuenta(q, correo)) return fallo(errorSql);
+    const bool existe = q.next();
+    q.finish();
+    return pedirCodigo(correo, ProcesoCodigo::Restablecer, existe);
+}
+
+ResultadoAcceso ServicioAcceso::comprobarRestablecer(const QString &correo, int codigoId, const QString &codigo) {
+    return fallo(comprobarCodigo(correo, ProcesoCodigo::Restablecer, codigoId, codigo, false));
+}
+
+ResultadoAcceso ServicioAcceso::restablecer(const QString &correo, int codigoId, const QString &codigo,
+                                           const QString &clave, const QString &confirmacion) {
+    auto error = Validaciones::clave(clave);
+    if (error.isEmpty() && clave != confirmacion) error = "Las contraseñas no coinciden.";
+    if (error.isEmpty()) error = comprobarCodigo(correo, ProcesoCodigo::Restablecer, codigoId, codigo, false);
+    if (!error.isEmpty()) return fallo(error);
+
+    QSqlQuery q(bd);
+    if (!buscarCuenta(q, correo)) return fallo(errorSql);
+    if (!q.next()) return fallo("No se pudo cambiar la contraseña. Solicita un código nuevo.");
+    const int id = q.value(0).toInt();
+    const QString anterior = q.value(1).toString();
+    if (q.next()) return fallo("La cuenta tiene datos duplicados. Revisa la base de datos.");
+    q.finish();
+    if (Claves::verificar(clave, anterior)) return fallo("La nueva contraseña debe ser diferente de la actual.");
+    const QString nuevo = Claves::proteger(clave);
+    if (nuevo.isEmpty()) return fallo("No se pudo proteger la contraseña.");
+
+    // El código se gasta hasta aquí: un error anterior en la contraseña no obliga a pedir otro.
+    error = comprobarCodigo(correo, ProcesoCodigo::Restablecer, codigoId, codigo);
+    if (!error.isEmpty()) return fallo(error);
+    q.prepare("UPDATE usuario SET password_hash=:nuevo WHERE id=:id");
+    q.bindValue(":nuevo", nuevo);
+    q.bindValue(":id", id);
+    if (!q.exec()) return fallo(errorSql);
+    return {};
+}
+
+ResultadoAcceso ServicioAcceso::iniciarCambioCorreo(const Sesion &s, int usuarioId, const QString &correo, const QString &actual) {
+    // Un cliente solo puede cambiar el suyo. Guardar el cambio vuelve a comprobar los permisos.
+    if (!s.valida() || s.restringida || (s.rol!=Rol::Administrador && s.usuarioId!=usuarioId))
+        return fallo("Tu sesión no permite cambiar este correo.");
+    const auto error = Validaciones::correo(correo);
+    if (!error.isEmpty()) return fallo(error);
+    QSqlQuery q(bd);
+    if (s.usuarioId==usuarioId) {
+        // Con una sesión abierta y sin vigilar, nadie más puede quedarse con la cuenta.
+        q.prepare("SELECT password_hash FROM usuario WHERE id=:id");
+        q.bindValue(":id", usuarioId);
+        if (!q.exec()) return fallo(errorSql);
+        if (actual.isEmpty()) return fallo("Escribe tu contraseña actual para cambiar el correo.");
+        if (!q.next() || !Claves::verificar(actual, q.value(0).toString())) return fallo("La contraseña actual no es correcta.");
+        q.finish();
+    }
+    q.prepare("SELECT id FROM usuario WHERE LOWER(TRIM(correo))=:correo AND id<>:id");
+    q.bindValue(":correo", correoNormal(correo));
+    q.bindValue(":id", usuarioId);
+    if (!q.exec()) return fallo(errorSql);
+    if (q.next()) return fallo("Ese correo ya está registrado en otra cuenta.");
+    q.finish();
+    return pedirCodigo(correo, ProcesoCodigo::CambioCorreo);
+}
+
+ResultadoAcceso ServicioAcceso::comprobarCambioCorreo(const QString &correo, int codigoId, const QString &codigo) {
+    return fallo(comprobarCodigo(correo, ProcesoCodigo::CambioCorreo, codigoId, codigo, false));
+}
+
+// Correo guardado de la cuenta administrativa; vacío si la sesión ya no es de un administrador vigente.
+static QString correoAdministrador(QSqlDatabase bd, const Sesion &s) {
+    if (!s.valida() || s.rol!=Rol::Administrador) return {};
+    QSqlQuery q(bd);
+    q.prepare("SELECT u.correo FROM usuario u JOIN administrador a ON a.usuario_id=u.id"
+              " WHERE u.id=:id AND a.eliminado_en IS NULL AND NOT EXISTS (SELECT 1 FROM cliente WHERE usuario_id=u.id)");
+    q.bindValue(":id", s.usuarioId);
+    return q.exec() && q.next() ? q.value(0).toString() : QString();
+}
+static const QString sinPermiso = QStringLiteral("Tu sesión no permite revelar un folio. Vuelve a iniciar sesión.");
+
+ResultadoAcceso ServicioAcceso::iniciarRevelarFolio(const Sesion &s) {
+    const QString correo = correoAdministrador(bd, s);
+    if (correo.isEmpty()) return fallo(sinPermiso);
+    auto r = pedirCodigo(correo, ProcesoCodigo::RevelarFolio);
+    r.sesion.correo = correo; // Solo indica a dónde se envió: no es una sesión válida.
+    return r;
+}
+
+ResultadoAcceso ServicioAcceso::comprobarRevelarFolio(const Sesion &s, int codigoId, const QString &codigo) {
+    const QString correo = correoAdministrador(bd, s);
+    if (correo.isEmpty()) return fallo(sinPermiso);
+    return fallo(ServicioVerificacion(bd).comprobar(codigoId, correo, ProcesoCodigo::RevelarFolio, codigo, false).error);
 }

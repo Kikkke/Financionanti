@@ -11,6 +11,7 @@
 #include "TareaAcceso.h"
 #include "FichaPersona.h"
 #include "DialogoConfirmacion.h"
+#include "ConfirmarCorreo.h"
 #include <QGridLayout>
 #include <QStyle>
 #include <QFormLayout>
@@ -36,13 +37,13 @@ void ejecutar(QWidget *w,Trabajo trabajo,std::function<void(ResultadoClientes)> 
 }
 // La autorización viaja con UNA operación, nunca se conserva en la ficha.
 // Cada confirmación dice qué se hará, sobre quién y con qué datos, antes de pedir el folio.
-bool conFolio(QWidget *padre,const Confirmacion &c,std::function<ResultadoClientes(ServicioClientes &,const QString &)> operacion,ResultadoClientes *salida=nullptr){
+bool conFolio(QWidget *padre,const Confirmacion &c,std::function<ResultadoClientes(ServicioClientes &,const QString &)> operacion){
     DialogoGuardado d(padre);d.setObjectName("autorizacionCliente");auto partes=armarConfirmacion(d,"Confirmación administrativa",c.icono,c.titulo,c.explicacion);
     if(!c.resumen.isEmpty())resumenConfirmacion(partes.contenido,c.resumen);
     auto *folio=campoFolio(partes.contenido,"folioGestionCliente");auto *error=mensajeDialogo(partes,"errorAutorizacionCliente");auto *aceptar=botonesConfirmacion(d,partes,"Confirmar",c.rol);
     confirmarConEnter(folio,aceptar);
     QObject::connect(aceptar,&QPushButton::clicked,&d,[&]{const auto codigo=folio->text().trimmed().toUpper();if(codigo.isEmpty()){error->setText("Ingresa tu folio.");sacudir(folio);return;}
-        error->setText("Verificando y procesando…");ejecutar(&d,[operacion,codigo](ServicioClientes &s){return operacion(s,codigo);},[&](ResultadoClientes r){if(!r.correcto()){error->setText(r.error);sacudir(folio);return;}if(salida)*salida=r;d.accept();});});
+        error->setText("Verificando y procesando…");ejecutar(&d,[operacion,codigo](ServicioClientes &s){return operacion(s,codigo);},[&](ResultadoClientes r){if(!r.correcto()){error->setText(r.error);sacudir(folio);return;}d.accept();});});
     ajustarConfirmacion(d);return d.exec()==QDialog::Accepted;
 }
 bool editarCliente(QWidget *padre,const Sesion &s,const ClienteAdministrado &c){
@@ -51,12 +52,13 @@ bool editarCliente(QWidget *padre,const Sesion &s,const ClienteAdministrado &c){
     for(auto *e:{n,p,m}){e->setMaxLength(40);e->setValidator(new QRegularExpressionValidator(QRegularExpression("[\\p{L}\\p{M} ]*"),e));}correo->setMaxLength(254);
     auto *fecha=crearCampoNacimiento();fecha->setDate(c.nacimiento);fecha->setObjectName("nacimientoCliente");auto *clave=new QLineEdit,*repetir=new QLineEdit;clave->setObjectName("claveCliente");repetir->setObjectName("confirmacionCliente");for(auto *e:{clave,repetir}){agregarVisibilidad(e);e->setMaxLength(15);}
     /* Dos secciones como en el editor de administradores y en Editar mi cuenta. */
-    auto *personales=formularioSeccion(l,11,"Datos personales","Nombre, apellidos, correo y fecha de nacimiento.");personales->addRow("Nombre(s)",n);personales->addRow("Apellido paterno",p);personales->addRow("Apellido materno",m);personales->addRow("Correo electrónico",correo);personales->addRow("Fecha de nacimiento",fecha);
+    auto *personales=formularioSeccion(l,11,"Datos personales","Si cambias el correo, se enviará un código al nuevo para confirmarlo.");personales->addRow("Nombre(s)",n);personales->addRow("Apellido paterno",p);personales->addRow("Apellido materno",m);personales->addRow("Correo electrónico",correo);personales->addRow("Fecha de nacimiento",fecha);
     QVBoxLayout *cajaClave=nullptr;auto *claves=formularioSeccion(l,12,"Contraseña (opcional)","Déjala vacía para conservar la actual.",&cajaClave);claves->addRow("Nueva contraseña",clave);claves->addRow("Confirmar contraseña",repetir);cajaClave->addWidget(texto("8–15 caracteres, con mayúscula, minúscula, número y carácter especial.","caption"));l->addStretch();
     auto *error=mensajeDialogo(partes,"errorEditorCliente");auto *cancelar=boton("Cancelar",partes.acciones),*guardar=boton("Guardar cambios",partes.acciones,"guardarCliente");usarRol(guardar,"principal");
     QObject::connect(cancelar,&QPushButton::clicked,&d,&QDialog::reject);
     QObject::connect(guardar,&QPushButton::clicked,&d,[&]{DatosRegistro datos{n->text(),p->text(),m->text(),correo->text(),clave->text(),repetir->text(),fecha->date()};QString fallo=Validaciones::perfil(datos);if(fallo.isEmpty() && (!datos.clave.isEmpty() || !datos.confirmacion.isEmpty())){fallo=Validaciones::clave(datos.clave);if(fallo.isEmpty() && datos.clave!=datos.confirmacion)fallo="Las contraseñas no coinciden.";}if(!fallo.isEmpty()){error->setText(fallo);return;}
-        if(conFolio(&d,Confirmacion{"Guardar cambios del cliente","Los datos se actualizarán al confirmar.",FilasResumen{{"Cliente",c.completo()},{"Correo electrónico",datos.correo.trimmed()},{"Contraseña",datos.clave.isEmpty()?QString("Sin cambios"):QString("Se asignará una nueva")}},18},[s,c,datos](ServicioClientes &servicio,const QString &folio){return servicio.editarPerfil(s,folio,c.id,c.revision,datos);}))d.accept();});
+        confirmarCorreoNuevo(&d,error,s,c.id,c.correo,datos.correo,{},[&,datos](const CodigoCorreo &codigo){
+        if(conFolio(&d,Confirmacion{"Guardar cambios del cliente","Los datos se actualizarán al confirmar.",FilasResumen{{"Cliente",c.completo()},{"Correo electrónico",datos.correo.trimmed()},{"Contraseña",datos.clave.isEmpty()?QString("Sin cambios"):QString("Se asignará una nueva")}},18},[s,c,datos,codigo](ServicioClientes &servicio,const QString &folio){return servicio.editarPerfil(s,folio,c.id,c.revision,datos,codigo);}))d.accept();});});
     return d.exec()==QDialog::Accepted;
 }
 // Formato de presentación de una tasa en centésimas de punto (1550 → «15.50 %»).
@@ -147,9 +149,14 @@ void GestionClientes::pintar(){
     if(registros.isEmpty())vacio->setMensaje("Aún no hay clientes registrados.","Las cuentas aparecerán aquí en cuanto alguien se registre.");else vacio->setMensaje("No hay clientes que coincidan con estos filtros.","Cambia el filtro desde el encabezado de la tabla o pulsa Limpiar filtros.");vacio->setVisible(errorConsulta.isEmpty() && orden.isEmpty());
 }
 void GestionClientes::abrirFicha(int id){
-    const auto identidad=sesion;ResultadoClientes datos;
-    if(!conFolio(this,Confirmacion{"Consultar ficha del cliente","Verás sus datos personales y sus simulaciones guardadas."},[identidad,id](ServicioClientes &s,const QString &folio){return s.consultar(identidad,folio,id);},&datos))return;
-    const auto cliente=datos.ficha;DialogoGuardado d(this);d.setObjectName("fichaCliente");auto partes=armarDialogoPersona(d,"Ficha del cliente",820,800);auto *l=partes.contenido;
+    const auto identidad=sesion;estado->hide();
+    ejecutar(this,[identidad,id](ServicioClientes &s){return s.consultar(identidad,id);},[this](ResultadoClientes r){
+        if(r.correcto()){mostrarFicha(r);return;}
+        estado->setText(r.error);estado->show();desplazarHasta(estado);
+    });
+}
+void GestionClientes::mostrarFicha(const ResultadoClientes &datos){
+    const auto identidad=sesion;const auto cliente=datos.ficha;const int id=cliente.id;DialogoGuardado d(this);d.setObjectName("fichaCliente");auto partes=armarDialogoPersona(d,"Ficha del cliente",820,800);auto *l=partes.contenido;
     encabezadoPersona(l,avatarPersona(cliente.foto,80,cliente.nombre,cliente.paterno),cliente.estado().toUpper(),cliente.completo(),cliente.correo);
     if(cliente.suspendidoEn.isValid())l->addWidget(avisoPersona("CUENTA DESHABILITADA","Desde el "+cliente.suspendidoEn.toString("dd/MM/yyyy HH:mm")+" · Motivo: "+cliente.motivo));
     /* Ficha compacta: los datos en una sola tarjeta de pares (apellidos por separado) y las simulaciones en filas. */

@@ -54,22 +54,25 @@ HistorialSimulaciones::HistorialSimulaciones(QWidget *parent):QFrame(parent) {
     auto *barra=new QHBoxLayout;
     buscar=new QLineEdit;buscar->setObjectName("buscarHistorial");buscar->setMaxLength(160);
     buscar->setPlaceholderText("Buscar simulación por nombre…");buscar->setAccessibleName("Buscar simulación por nombre");buscar->setClearButtonEnabled(true);
-    QPixmap lupa(40,40);lupa.fill(Qt::transparent);
-    {QPainter p(&lupa);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(QColor("#ed916f"),3));p.drawEllipse(QRectF(7,7,19,19));p.drawLine(24,24,34,34);}
-    buscar->addAction(QIcon(lupa),QLineEdit::LeadingPosition);barra->addWidget(buscar,1);
+    auto *iconoBuscar=buscar->addAction(QIcon(),QLineEdit::LeadingPosition);
+    alCambiarApariencia(buscar,[iconoBuscar]{
+        QPixmap lupa(40,40);lupa.fill(Qt::transparent);QPainter p(&lupa);p.setRenderHint(QPainter::Antialiasing);p.setPen(QPen(colorTema("acento"),3));p.drawEllipse(QRectF(7,7,19,19));p.drawLine(24,24,34,34);p.end();
+        iconoBuscar->setIcon(QIcon(lupa));
+    });
+    barra->addWidget(buscar,1);
     contador=new QLabel;contador->setObjectName("caption");barra->addWidget(contador);
     actualizar=new QPushButton;usarIconoActualizar(actualizar);actualizar->setObjectName("actualizarHistorial");barra->addWidget(actualizar);layout->addLayout(barra);
     auto *indicacion=new QLabel("Pulsa un encabezado para ordenar. El icono de tabla abre la amortización y permite exportar el PDF. La X elimina después de confirmar.");
     indicacion->setObjectName("muted");indicacion->setWordWrap(true);layout->addWidget(indicacion);
     tabla=new QTableWidget(0,5);tabla->setObjectName("tablaHistorial");tabla->setAccessibleName("Historial de tus simulaciones");
     tabla->setHorizontalHeaderLabels({"Nombre","Monto MXN","Tasa anual","Plazo","Acciones"});
-    tabla->verticalHeader()->hide();tabla->verticalHeader()->setDefaultSectionSize(48);
+    tabla->verticalHeader()->hide();tabla->setWordWrap(false); // Un nombre largo termina en «…»; completo, al pasar el puntero.
     tabla->setEditTriggers(QAbstractItemView::NoEditTriggers);tabla->setSelectionBehavior(QAbstractItemView::SelectRows);
     tabla->setSelectionMode(QAbstractItemView::SingleSelection);tabla->setAlternatingRowColors(true);tabla->setShowGrid(false);tabla->setMinimumHeight(430);
     tabla->horizontalHeader()->setSectionResizeMode(0,QHeaderView::Stretch);
     tabla->horizontalHeader()->setMinimumSectionSize(100);
     for(int c=1;c<4;++c)tabla->horizontalHeader()->setSectionResizeMode(c,QHeaderView::ResizeToContents);
-    tabla->horizontalHeader()->setSectionResizeMode(4,QHeaderView::Fixed);tabla->setColumnWidth(4,144);pulirTabla(tabla,{1,2,3},{4});tabla->horizontalHeader()->setFixedHeight(44);
+    tabla->horizontalHeader()->setSectionResizeMode(4,QHeaderView::Fixed);tabla->setColumnWidth(4,144);pulirTabla(tabla,{1,2,3},{4});altoTabla(tabla,48);
     layout->addWidget(tabla,1);
     vacio=new MensajeVacio(5);vacio->setObjectName("vacioHistorial");connect(vacio->accion("Crear simulación"),&QPushButton::clicked,this,&HistorialSimulaciones::crearSimulacion);layout->addWidget(vacio);
     estado=new QLabel;estado->setObjectName("estadoHistorial");estado->setWordWrap(true);estado->setTextFormat(Qt::PlainText);layout->addWidget(estado);layout->addStretch();
@@ -81,6 +84,12 @@ HistorialSimulaciones::HistorialSimulaciones(QWidget *parent):QFrame(parent) {
         if(item && tabla->item(item->row(),0))abrirAmortizacion(tabla->item(item->row(),0)->data(RolId).toInt());
     });
     limpiar();
+}
+// En ventanas angostas se ocultan la tasa y el plazo: siguen en la tabla de amortización.
+void HistorialSimulaciones::resizeEvent(QResizeEvent *e) {
+    QFrame::resizeEvent(e);
+    tabla->setColumnHidden(2,width()<medida(720));
+    tabla->setColumnHidden(3,width()<medida(600));
 }
 void HistorialSimulaciones::limpiar() {
     cargado=false;tabla->setRowCount(0);tabla->setEnabled(false);vacio->hide();tabla->show();contador->setText("Sin cargar");
@@ -142,10 +151,12 @@ void HistorialSimulaciones::mostrar(const QVector<RegistroHistorial> &registros)
         auto *accion=new QHBoxLayout(contenedor);accion->setContentsMargins(6,4,6,4);accion->setSpacing(8);accion->addStretch();
         auto *ver=new QPushButton;ver->setFixedSize(34,34);ver->setToolTip("Ver amortización y exportar PDF");ver->setAccessibleName(ver->toolTip());ver->setObjectName("verAmortizacion");ver->setProperty("simulacionId",r.id);
         connect(ver,&QPushButton::clicked,this,[this,id=r.id]{abrirAmortizacion(id);});
-        QPixmap icono(24,24);icono.fill(Qt::transparent);
-        {QPainter p(&icono);p.setPen(QPen(QColor("#ed916f"),2));p.drawRect(3,4,18,16);p.drawLine(3,10,21,10);p.drawLine(3,15,21,15);p.drawLine(10,4,10,20);}
-        ver->setIcon(QIcon(icono));accion->addWidget(ver);
-        auto *eliminar=new QPushButton(QString::fromUtf8("×"));eliminar->setObjectName("deleteRow");eliminar->setFixedSize(34,34);
+        alCambiarApariencia(ver,[ver]{
+            QPixmap icono(24,24);icono.fill(Qt::transparent);QPainter p(&icono);p.setPen(QPen(colorTema("acento"),2));p.drawRect(3,4,18,16);p.drawLine(3,10,21,10);p.drawLine(3,15,21,15);p.drawLine(10,4,10,20);p.end();
+            ver->setIcon(QIcon(icono));
+        });
+        accion->addWidget(ver);
+        auto *eliminar=new QPushButton(QString::fromUtf8("×"));eliminar->setObjectName("deleteRow");alCambiarApariencia(eliminar,[eliminar]{eliminar->setFixedSize(medida(34),medida(34));});
         eliminar->setProperty("simulacionId",r.id);eliminar->setCursor(Qt::PointingHandCursor);
         eliminar->setToolTip("Eliminar simulación: "+r.nombre);eliminar->setAccessibleName(eliminar->toolTip());
         accion->addWidget(eliminar,0,Qt::AlignCenter);accion->addStretch();tabla->setCellWidget(fila,4,contenedor);
@@ -187,7 +198,7 @@ void HistorialSimulaciones::confirmarEliminacion(int id) {
     QMessageBox dialogo(QMessageBox::NoIcon,"Eliminar simulación",QString("¿Eliminar «%1»?").arg(nombre),QMessageBox::NoButton,this);
     dialogo.setTextFormat(Qt::PlainText);
     dialogo.setInformativeText("Dejará de aparecer en tu historial y en el comparador. No podrás recuperarla desde la aplicación.");
-    auto *icono=marcoIcono(17,52,30);icono->ensurePolished();icono->layout()->activate();dialogo.setIconPixmap(icono->grab());delete icono;
+    auto *icono=marcoIcono(17,52,30);icono->setAttribute(Qt::WA_TranslucentBackground);icono->ensurePolished();icono->layout()->activate();dialogo.setIconPixmap(icono->grab());delete icono;
     auto *cancelar=dialogo.addButton("Cancelar",QMessageBox::RejectRole);
     auto *confirmar=dialogo.addButton("Eliminar",QMessageBox::DestructiveRole);
     usarRol(confirmar,"peligroLleno");

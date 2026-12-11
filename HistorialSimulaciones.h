@@ -22,6 +22,7 @@ signals:
     void crearSimulacion();
 protected:
     void showEvent(QShowEvent *e) override;
+    void resizeEvent(QResizeEvent *e) override;
 private:
     void aplicarResalte();
     int porResaltar=0;

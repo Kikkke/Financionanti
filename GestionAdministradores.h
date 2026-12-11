@@ -19,6 +19,8 @@ private:
     void ordenar();
     void pintar();
     void ficha(int id);
+    void mostrarFicha(const AdministradorGestion &);
+    void avisar(const QString &mensaje);
     void alta();
     void eliminar(int id,const QString &nombre);
     void revelar();

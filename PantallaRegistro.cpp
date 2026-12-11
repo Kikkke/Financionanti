@@ -131,7 +131,6 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
     verTerminos->setObjectName("link");layout->addWidget(verTerminos);
     auto *aceptar=new CasillaTerminos("He leído y acepto los términos y condiciones",this);
     aceptar->setObjectName("aceptarTerminos");
-    aceptar->setStyleSheet("QCheckBox { spacing:10px; background:transparent; } QCheckBox::indicator { width:20px; height:20px; border:2px solid #ed916f; border-radius:4px; background:#1b1b20; } QCheckBox::indicator:disabled { border-color:#aaa0a0; background:#242124; } QCheckBox::indicator:checked { image:url(:/controles/aceptado.xpm); background:#ed916f; } QCheckBox:disabled { color:#aaa0a0; } ");
     aceptar->setText("He leído y acepto los términos\ny condiciones");
     layout->addWidget(aceptar);
     aceptar->setToolTip("Abre los términos y desplázate hasta el final para habilitar esta casilla.");
@@ -148,12 +147,17 @@ PantallaRegistro::PantallaRegistro(QWidget *parent) : QWidget(parent)
             contrasena->text(),confirmacion->text(),nacimiento->date(),aceptar->lecturaCompletada,aceptar->isChecked()};
         const QString error=Validaciones::registro(datos);
         if(!error.isEmpty()) { avisar(error); return; }
-        avisar("Creando tu cuenta…");
-        ejecutarAcceso(this,[datos](ServicioAcceso &servicio){return servicio.registrar(datos);},
+        avisar("Enviando el código a tu correo…");
+        // La cuenta se crea después, en la pantalla del código. Los campos se conservan por si vuelve.
+        ejecutarAcceso(this,[datos](ServicioAcceso &servicio){return servicio.iniciarRegistro(datos);},
             [=](ResultadoAcceso resultado) {
-                if(!resultado.correcto()) { avisar(resultado.error); return; }
-                limpiar();
-                emit accesoCompletado(resultado.sesion);
+                avisar(resultado.error);
+                if(!resultado.requiereCodigo) return;
+                PeticionCodigo peticion;
+                peticion.correo=datos.correo.trimmed(); peticion.explicacion="Para crear tu cuenta, escribe el código de 6 dígitos que enviamos a:"; peticion.codigo=resultado.codigo;
+                peticion.reenviar=[datos](ServicioAcceso &servicio){return servicio.iniciarRegistro(datos);};
+                peticion.confirmar=[datos](ServicioAcceso &servicio,int id,const QString &codigo){return servicio.registrar(datos,id,codigo);};
+                emit codigoSolicitado(peticion);
             });
     });
     ocupableAlPulsar(registrar);

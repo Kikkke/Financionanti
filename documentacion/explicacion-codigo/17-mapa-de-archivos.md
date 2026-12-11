@@ -1,6 +1,6 @@
 # 17 · Mapa de cobertura de archivos
 
-Este inventario enlaza **80 archivos propios de código, pruebas, SQL, construcción y recursos de controles** de la aplicación con su explicación. No incluye binarios, archivos generados por Qt, configuraciones privadas ni imágenes PNG como si fueran código.
+Este inventario enlaza **85 archivos propios de código, pruebas, SQL, construcción y recursos de controles** de la aplicación con su explicación. No incluye binarios, archivos generados por Qt, configuraciones privadas ni imágenes PNG como si fueran código.
 
 Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y bloques de trabajo. Las instrucciones repetidas de maquetación y los valores de semilla se explican por su patrón; no se duplica todo el código fuente dentro de los Markdown.
 
@@ -17,6 +17,12 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 | [assets/controles/arriba.xpm](../../assets/controles/arriba.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
 | [assets/controles/derecha.xpm](../../assets/controles/derecha.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
 | [assets/controles/izquierda.xpm](../../assets/controles/izquierda.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/abajo-oscuro.xpm](../../assets/controles/abajo-oscuro.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/aceptado-claro.xpm](../../assets/controles/aceptado-claro.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/arriba-oscuro.xpm](../../assets/controles/arriba-oscuro.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/derecha-oscuro.xpm](../../assets/controles/derecha-oscuro.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/controles/izquierda-oscuro.xpm](../../assets/controles/izquierda-oscuro.xpm) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [assets/acceso-figura.png](../../assets/acceso-figura.png) y [acceso-acento.png](../../assets/acceso-acento.png) | [14-componentes-visuales](14-componentes-visuales.md) | Capas de la imagen del inicio de sesión |
 | [Animaciones.cpp](../../Animaciones.cpp) | [14-componentes-visuales](14-componentes-visuales.md) | Animaciones de las Entregas A y B y opcionales 16–18 (cifras de Actividad, fundido al cerrar sesión): diálogos, páginas, sacudida, botón ocupado, cifras, salidas, resaltado, icono que gira y desplazamiento suave |
 | [Animaciones.h](../../Animaciones.h) | [14-componentes-visuales](14-componentes-visuales.md) | Interfaz de las animaciones y la clase `CifraAnimada` |
 | [AvatarUsuario.h](../../AvatarUsuario.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar (foto, iniciales o silueta; fundido cruzado al cambiar foto) |
@@ -34,7 +40,15 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 | [ConexionBD.h](../../ConexionBD.h) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
 | [ContenidoAyuda.h](../../ContenidoAyuda.h) | [13-ayuda](13-ayuda.md) | Textos, temas, glosario, iconos y navegación interna |
 | [controles.qrc](../../controles.qrc) | [14-componentes-visuales](14-componentes-visuales.md) | Recurso gráfico, formato XPM y uso en Qt |
+| [Correo.cpp](../../Correo.cpp) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Envío de correo por SMTP cifrado |
+| [Correo.h](../../Correo.h) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Envío de correo por SMTP cifrado |
+| [PlantillaCorreo.cpp](../../PlantillaCorreo.cpp) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Diseño del correo |
+| [PlantillaCorreo.h](../../PlantillaCorreo.h) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Diseño del correo |
+| [ServicioVerificacion.cpp](../../ServicioVerificacion.cpp) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Códigos de verificación |
+| [ServicioVerificacion.h](../../ServicioVerificacion.h) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Códigos de verificación |
+| [pruebas/PruebasVerificacion.cpp](../../pruebas/PruebasVerificacion.cpp) | [16-pruebas](16-pruebas.md) | Códigos y envío de correo |
 | [DetalleActividad.h](../../DetalleActividad.h) | [12-actividad-administrativa](12-actividad-administrativa.md) | Consulta, paginación, filtrado de JSON y presentación |
+| [ConfirmarCorreo.h](../../ConfirmarCorreo.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Pide en una ventana el código del correo (cambiar el correo o revelar el folio) |
 | [DialogoConfirmacion.h](../../DialogoConfirmacion.h) | [14-componentes-visuales](14-componentes-visuales.md) | Confirmaciones con folio: resumen, folio con ojito y barra fija |
 | [EditarPerfil.h](../../EditarPerfil.h) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
 | [FichaPersona.h](../../FichaPersona.h) | [14-componentes-visuales](14-componentes-visuales.md) | Fichas, editores, barra de diálogo y unidades en campos |
@@ -56,12 +70,17 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 | [PanelPrincipal.cpp](../../PanelPrincipal.cpp) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |
 | [PanelPrincipal.h](../../PanelPrincipal.h) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |
 | [PantallaAyuda.h](../../PantallaAyuda.h) | [13-ayuda](13-ayuda.md) | Textos, temas, glosario, iconos y navegación interna |
+| [PantallaCodigo.cpp](../../PantallaCodigo.cpp) | [02-acceso-registro](02-acceso-registro.md) | Código del correo: campo, cuenta regresiva y reenvío |
+| [PantallaCodigo.h](../../PantallaCodigo.h) | [02-acceso-registro](02-acceso-registro.md) | Código del correo: campo, cuenta regresiva y reenvío |
 | [PantallaLogin.cpp](../../PantallaLogin.cpp) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
 | [PantallaLogin.h](../../PantallaLogin.h) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
 | [PantallaRegistro.cpp](../../PantallaRegistro.cpp) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
 | [PantallaRegistro.h](../../PantallaRegistro.h) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
+| [PantallaRestablecer.cpp](../../PantallaRestablecer.cpp) | [02-acceso-registro](02-acceso-registro.md) | «¿Olvidaste tu contraseña?» |
+| [PantallaRestablecer.h](../../PantallaRestablecer.h) | [02-acceso-registro](02-acceso-registro.md) | «¿Olvidaste tu contraseña?» |
 | [Perfil.cpp](../../Perfil.cpp) | [04-perfil-fotografia](04-perfil-fotografia.md) | Edición, persistencia, recorte y avatar |
 | [Presentacion.h](../../Presentacion.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
+| [pruebas/AccesoPruebas.h](../../pruebas/AccesoPruebas.h) | [16-pruebas](16-pruebas.md) | Correo simulado y acceso completo para las pruebas |
 | [pruebas/PruebasAcceso.cpp](../../pruebas/PruebasAcceso.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
 | [pruebas/PruebasActividad.cpp](../../pruebas/PruebasActividad.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
 | [pruebas/PruebasAdministradores.cpp](../../pruebas/PruebasAdministradores.cpp) | [16-pruebas](16-pruebas.md) | Casos, auxiliares, preparación y limpieza de esta suite |
@@ -88,6 +107,12 @@ Cada módulo desarrolla sus tipos, funciones, métodos, estados, validaciones y 
 | [Simulador.cpp](../../Simulador.cpp) | [05-simulador](05-simulador.md) | Tipos, validación, fórmula y persistencia de cuotas |
 | [Simulador.h](../../Simulador.h) | [05-simulador](05-simulador.md) | Tipos, validación, fórmula y persistencia de cuotas |
 | [TareaAcceso.h](../../TareaAcceso.h) | [01-arranque-conexion-compilacion](01-arranque-conexion-compilacion.md) | Arranque, configuración, tareas o construcción |
+| [Apariencia.h](../../Apariencia.h) y [Apariencia.cpp](../../Apariencia.cpp) | [19-apariencia](19-apariencia.md) | Temas, letras y preferencias de diseño |
+| [PantallaApariencia.h](../../PantallaApariencia.h) y [PantallaApariencia.cpp](../../PantallaApariencia.cpp) | [19-apariencia](19-apariencia.md) | Apartado «Apariencia» |
+| [VistaPrevia.h](../../VistaPrevia.h) | [19-apariencia](19-apariencia.md) | Pantalla en miniatura con el diseño elegido |
+| [SelectorIconos.h](../../SelectorIconos.h) y [SelectorIconos.cpp](../../SelectorIconos.cpp) | [19-apariencia](19-apariencia.md) | Grupo de botones con icono |
+| [IconosApariencia.h](../../IconosApariencia.h) | [19-apariencia](19-apariencia.md) | Dibujo de cada icono de «Apariencia» |
+| [DibujoFondo.h](../../DibujoFondo.h) y [DibujoFondo.cpp](../../DibujoFondo.cpp) | [19-apariencia](19-apariencia.md) | Fondos y sombras |
 | [Tema.h](../../Tema.h) | [14-componentes-visuales](14-componentes-visuales.md) | Control reutilizable: constructor, métodos y eventos |
 | [TerminosRegistro.h](../../TerminosRegistro.h) | [02-acceso-registro](02-acceso-registro.md) | Tipos, validaciones, autenticación y formulario |
 | [VentanaAcceso.cpp](../../VentanaAcceso.cpp) | [03-navegacion-paneles](03-navegacion-paneles.md) | Navegación y composición; Inicio también en 05 y perfil en 04 |

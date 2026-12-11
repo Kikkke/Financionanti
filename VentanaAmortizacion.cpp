@@ -25,7 +25,7 @@ QLabel *texto(const QString &s,const char *tipo="") {
 }
 }
 VentanaAmortizacion::VentanaAmortizacion(const Sesion &identidad,int id,QWidget *parent):DialogoGuardado(parent),sesion(identidad),simulacionId(id) {
-    setWindowTitle("Amortización");resize(1000,760);setMinimumSize(620,550);
+    setWindowTitle("Amortización");ajustarVentana(this,medida(1000),760);setMinimumSize(620,480);
     auto *raiz=new QVBoxLayout(this);raiz->setContentsMargins(0,0,0,0);
     auto *scroll=new QScrollArea;scroll->setWidgetResizable(true);scroll->setFrameShape(QFrame::NoFrame);raiz->addWidget(scroll);
     auto *fondo=new FondoAcceso;scroll->setWidget(fondo);auto *l=new QVBoxLayout(fondo);l->setContentsMargins(24,24,24,24);l->setSpacing(14);
@@ -39,25 +39,26 @@ VentanaAmortizacion::VentanaAmortizacion(const Sesion &identidad,int id,QWidget 
         c->addWidget(texto(titulos[i],"caption"));auto *valor=texto("—",i==0?"metricAccent":"metric");c->addWidget(valor);cifras.append(valor);metricas->addWidget(f);
     }
     tabla=new QTableWidget(0,6);tabla->setObjectName("detalleAmortizacion");tabla->setMouseTracking(true);
-    tabla->setStyleSheet("QTableWidget::item:hover { background: #33241f; }");tabla->setHorizontalHeaderLabels({"Pago","Saldo inicial","Mensualidad","Intereses","Abono a capital","Saldo final"});
-    tabla->verticalHeader()->hide();tabla->setEditTriggers(QAbstractItemView::NoEditTriggers);tabla->setAlternatingRowColors(true);tabla->setShowGrid(false);pulirTabla(tabla,{0,1,2,3,4,5});tabla->horizontalHeader()->setFixedHeight(44);
-    tabla->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);tabla->horizontalHeader()->setMinimumSectionSize(130);tabla->setMinimumHeight(260);
+    tabla->setHorizontalHeaderLabels({"Pago","Saldo inicial","Mensualidad","Intereses","Abono a capital","Saldo final"});
+    tabla->verticalHeader()->hide();tabla->setEditTriggers(QAbstractItemView::NoEditTriggers);tabla->setAlternatingRowColors(true);tabla->setShowGrid(false);pulirTabla(tabla,{0,1,2,3,4,5});altoTabla(tabla,30);
+    tabla->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);tabla->horizontalHeader()->setMinimumSectionSize(medida(150));tabla->setMinimumHeight(260);
     tabla->horizontalHeaderItem(3)->setToolTip("Interés guardado para ese periodo.");tabla->horizontalHeaderItem(4)->setToolTip("Parte del pago que reduce la deuda.");tabla->horizontalHeaderItem(5)->setToolTip("Deuda pendiente después del abono.");l->addWidget(tabla,1);
     nota=texto({},"caption");l->addWidget(nota);estado=texto({},"estadoAmortizacion");l->addWidget(estado);
-    auto *acciones=new QHBoxLayout;l->addLayout(acciones);auto *ayuda=new QPushButton("¿Cómo interpreto esta tabla?");acciones->addWidget(ayuda);acciones->addStretch();
+    auto *pie=new FilaAdaptable(560);l->addWidget(pie);auto *ayuda=new QPushButton("¿Cómo interpreto esta tabla?");pie->caja->addWidget(ayuda);
+    auto *acciones=new QHBoxLayout;pie->caja->addLayout(acciones);acciones->addStretch();
     actualizar=new QPushButton;usarIconoActualizar(actualizar);actualizar->setObjectName("actualizarAmortizacion");acciones->addWidget(actualizar);
     pdf=new QPushButton("Exportar PDF");pdf->setObjectName("primary");pdf->setEnabled(false);acciones->addWidget(pdf);
     auto *cerrar=new QPushButton("Cerrar");acciones->addWidget(cerrar);
     for(auto *b:{ayuda,actualizar,pdf,cerrar})b->setAutoDefault(false);
     connect(cerrar,&QPushButton::clicked,this,&QDialog::reject);connect(actualizar,&QPushButton::clicked,this,[this]{actualizarDatos();});
     connect(pdf,&QPushButton::clicked,this,[this]{exportar();});ocupableAlPulsar(pdf);
-    connect(ayuda,&QPushButton::clicked,this,[this]{QDialog d(this);d.resize(800,650);auto *l=new QVBoxLayout(&d);auto *a=new PantallaAyuda;l->addWidget(a);a->mostrarTablaAmortizacion();d.exec();});
+    connect(ayuda,&QPushButton::clicked,this,[this]{QDialog d(this);ajustarVentana(&d,medida(800),650);auto *l=new QVBoxLayout(&d);auto *a=new PantallaAyuda;l->addWidget(a);a->mostrarTablaAmortizacion();d.exec();});
     auto *revisar=new QTimer(this);revisar->setInterval(5000);
     connect(revisar,&QTimer::timeout,this,[this]{if(isVisible())actualizarDatos(true);});revisar->start();
     QTimer::singleShot(0,this,[this]{actualizarDatos();});
 }
 void VentanaAmortizacion::resizeEvent(QResizeEvent *e) {
-    DialogoGuardado::resizeEvent(e);if(metricas)metricas->setDirection(width()<780?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+    DialogoGuardado::resizeEvent(e);if(metricas)metricas->setDirection(width()<medida(780)?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
 }
 void VentanaAmortizacion::limpiar() {
     valido=false;pdf->setEnabled(false);titulo->setText("Amortización no disponible");condiciones->clear();fechas->clear();nota->clear();tabla->setRowCount(0);
@@ -91,7 +92,7 @@ void VentanaAmortizacion::mostrar(const DetalleAmortizacion &d) {
         QStringList fila;
         if(i==d.cuotas.size())fila={"Totales","—",MotorPrestamo::dinero(d.total),MotorPrestamo::dinero(d.intereses),MotorPrestamo::dinero(d.monto),"—"};
         else {const auto &r=d.cuotas[i];fila={QString::number(r.numero),MotorPrestamo::dinero(r.inicial),MotorPrestamo::dinero(r.pago),MotorPrestamo::dinero(r.interes),MotorPrestamo::dinero(r.capital),MotorPrestamo::dinero(r.final)};}
-        for(int c=0;c<6;++c){auto *item=new QTableWidgetItem(fila[c]);item->setTextAlignment(Qt::AlignRight|Qt::AlignVCenter);if(i==d.cuotas.size())item->setForeground(QColor("#ed916f"));tabla->setItem(i,c,item);}
+        for(int c=0;c<6;++c){auto *item=new QTableWidgetItem(fila[c]);item->setTextAlignment(Qt::AlignRight|Qt::AlignVCenter);if(i==d.cuotas.size())item->setForeground(colorTema("acento"));tabla->setItem(i,c,item);}
     }
     tabla->verticalScrollBar()->setValue(vertical);tabla->horizontalScrollBar()->setValue(horizontal);
     nota->setText("Último pago: $"+MotorPrestamo::dinero(d.cuotas.last().pago)+" MXN. Importes según las cuotas guardadas, sin comisiones, seguros ni impuestos.");pdf->setEnabled(true);

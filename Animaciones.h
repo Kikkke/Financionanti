@@ -1,4 +1,5 @@
 #pragma once
+#include "Apariencia.h"
 #include <QLabel>
 #include <QPointer>
 #include <QPushButton>
@@ -13,7 +14,7 @@ class QVariantAnimation;
 // Animaciones de la Entrega A. Son solo visuales: el dato cambia al instante (las pruebas lo leen
 // en seguida) y la animación lo acompaña. Duraciones cortas (150–250 ms; 420 ms las cifras).
 
-// Falso si Windows tiene apagados los «Efectos de animación» (Accesibilidad), si la variable
+// Falso si en «Apariencia» se eligieron reducidas, si Windows tiene apagados los «Efectos de animación» (Accesibilidad), si la variable
 // FINANCIONANTI_ANIMACIONES vale 0 o si corre un ejecutable de pruebas (Pruebas…). Con
 // FINANCIONANTI_ANIMACIONES=1 se fuerzan siempre.
 bool animacionesActivas();

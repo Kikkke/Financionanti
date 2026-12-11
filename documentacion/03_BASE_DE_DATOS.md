@@ -14,7 +14,9 @@ El usuario quiere SQL fácil de explicar: `CREATE DATABASE`, `USE`, `CREATE TABL
 
 No perseguir una etiqueta de tercera forma normal a costa de tablas inútiles. Conservar relaciones claras y evitar duplicación. Se retiraron `version_calculo`, `terminos` y `aceptacion_terminos`. No crear tablas de comparaciones, PDF, edad, mensualidades totales, perfiles por pantalla ni un catálogo de métodos que el sistema no ofrece.
 
-## 2. Las ocho tablas en lenguaje sencillo
+## 2. Las tablas en lenguaje sencillo
+
+Desde el 09/12/2026 son nueve: se añadió `codigo_verificacion` (ver el final).
 
 | Tabla | Para qué sirve | Relación principal |
 |---|---|---|
@@ -54,13 +56,13 @@ El diagrama permite mostrar los roles opcionales por separado; la exclusión ent
 - `foto_ruta` NULL usa el avatar de usuario existente. Una ruta futura apunta a almacenamiento gestionado por la aplicación, preferentemente relativa al directorio de datos; no al archivo original en Descargas. La imagen no se guarda como BLOB por ahora.
 - `creado_en` es creación de cuenta; `ultimo_acceso` es último login completado según política de sesión. Las semillas con NULL no han recibido una fecha inventada. Mostrar «Sin acceso».
 - `terminos_version` y `terminos_aceptados_en` guardan **la última aceptación explícita**. No existe historial de todas las versiones ni evidencia de comprensión. Las semillas ya incluyen aceptación inicial por declaración del propietario. El texto/versionado están en `TerminosRegistro.h`.
-- `administrador.folio` se genera una sola vez, longitud 13; no cambia al editar nombre/nacimiento. En el SQL actual está legible: no afirmar que está cifrado. La aplicación no debe exponerlo en consultas normales ni en logs. El flujo de revelación propio requiere autorización de otro administrador. Este mecanismo no protege frente a quien tiene acceso root al servidor local.
+- `administrador.folio` se genera una sola vez, longitud 13; no cambia al editar nombre/nacimiento. En el SQL actual está legible: no afirmar que está cifrado. La aplicación no debe exponerlo en consultas normales ni en logs. Para revelar el propio se pide un código enviado al correo. Este mecanismo no protege frente a quien tiene acceso root al servidor local.
 - `administrador.eliminado_en` NULL significa disponible; con fecha está dado de baja lógicamente. Conservar su usuario e IDs para apelaciones/actividad. Excluir de login y autorización.
 - `deshabilitacion.reactivada_en` NULL significa suspensión abierta. No más de una abierta por cliente. Una suspensión abierta prevalece sobre activo/inactivo. No se guarda un booleano separado que pueda contradecirla.
 - `simulacion.creada_en` no cambia al editar; `actualizada_en` sí. `eliminada_en` NULL aparece en consultas operativas; con fecha se conserva pero queda oculta. `moneda` será MXN; frecuencia mensual es fija y no requiere columna adicional.
 - `cuota.numero` empieza en 1 y termina en meses, sin huecos ni repetidos. No representa un cobro real efectuado; son pagos **proyectados**.
 - `apelacion.estado` usa los valores iniciales `PENDIENTE` y, para resoluciones futuras, `APROBADA`/`RECHAZADA`. No es un enum SQL: validar valores en C++. Al estar pendiente, respuesta/resuelta_en/resuelta_por son NULL. Rechazo requiere respuesta; aprobación registra responsable y fecha.
-- `actividad.antes/despues` pueden ser NULL según acción. Serializar datos permitidos como texto/JSON consistente; no passwords, hashes, sales ni folios. `autorizador_id` identifica al tercero cuando revela folio; no reemplaza al actor. No precargar acciones ficticias como sucesos reales.
+- `actividad.antes/despues` pueden ser NULL según acción. Serializar datos permitidos como texto/JSON consistente; no passwords, hashes, sales ni folios. `autorizador_id` identifica al tercero en las revelaciones anteriores al 10/12/2026; desde entonces queda NULL. No precargar acciones ficticias como sucesos reales.
 
 La nulabilidad y tamaño SQL no sustituyen reglas. Ejemplo: `simulacion.nombre VARCHAR(160)` admite más que el límite funcional de 50, y tasa tiene cuatro decimales mientras UI admite dos. El servicio aplica el contrato estricto del PDF corregido. No hace falta alterar SQL para añadir todas las validaciones solicitadas en C++.
 
@@ -201,7 +203,7 @@ Christian Jared conserva el prefijo histórico JAR; no cambiarlo a CHR al import
 | 11 | Diego Hernández Castro | diego.hernandez@example.com | 15/08/2000 | 15/01/2026 | 2 |
 | 12 | Valeria Ramírez Mendoza | valeria.ramirez@example.com | 01/01/2000 | NULL | 24 |
 
-Correos example.com son datos iniciales ficticios plausibles, no direcciones verificadas. No agregar un sistema de verificación por correo no solicitado. Los IDs 6–11 conservan dos préstamos individuales cada uno: Computadora 12,000 MXN/0 %/3 meses y Estudios 24,000 MXN/12 %/12 meses. No son dos registros compartidos entre todos.
+Correos example.com son datos iniciales ficticios plausibles, no direcciones verificadas. Desde el 09/12/2026 entrar requiere un código enviado al correo, así que estos siete clientes solo sirven de muestra (decisión del propietario). Los IDs 6–11 conservan dos préstamos individuales cada uno: Computadora 12,000 MXN/0 %/3 meses y Estudios 24,000 MXN/12 %/12 meses. No son dos registros compartidos entre todos.
 La cuenta Valeria recibe los 20 préstamos históricos y cuatro variantes adicionales del comparador. Esta asignación ya está en el SQL; el frontend antiguo no tenía un propietario persistido de esas listas. No replicar las 24 simulaciones a cada nuevo cliente.
 
 Los 12 password_hash contienen PBKDF2 con sales independientes. terminos_version es 1 y terminos_aceptados_en usa la fecha de alta de la semilla, por acuerdo del propietario de considerar aceptación previa. foto_ruta y los últimos accesos administrativos siguen NULL. Las claves administrativas fueron proporcionadas por el propietario; las de clientes fueron propuestas y aceptadas. No se incluyen claves legibles en este documento ni en el SQL.
@@ -232,7 +234,7 @@ Al retomar la revisión integral pendiente, contrastar la evidencia existente y 
 - Probar errores SQL y rollback, doble envío, borrado lógico, no acceso a registros ajenos, conservación de referencias tras baja de admin y vista de todas las acciones por todos los administradores.
 - Confirmar fotos/ediciones después de reiniciar; perfil y saludo deben pertenecer a la sesión real.
 - Corregir nombre incompatible de semilla y límites funcionales del código; retirar texto de demostración solo al sustituir sus datos/operaciones.
-- No modificar estructura para incluir reglas que pueden expresarse con las ocho tablas actuales sin una razón nueva.
+- No modificar estructura para incluir reglas que pueden expresarse con las tablas actuales sin una razón nueva.
 
 Los anexos A/B conservan la fotografía del SQL revisado en la consolidación del 25/11, anterior a la actualización de hashes, aceptación y nombre de semilla del 26/11. No son un instalador alternativo ni sustituyen `bd/Financionanti.sql`. Para instalar o consultar los INSERT actuales, usar ese archivo; el ejecutable no lee la documentación para trabajar.
 ## Anexo A. Inventario exacto de simulaciones
@@ -371,7 +373,7 @@ CREATE TABLE actividad_administrativa (
 
 ## Anexo C. Receta para comprobar los INSERT
 
-En una base de pruebas, contar las ocho tablas y contrastar la sección 7; verificar rol exclusivo y propietarios; para cada simulación recuperar cuotas ordenadas, comprobar número consecutivo 1..meses, capital/interés no negativos, suma capital=monto, saldo final=0 y total=monto+suma intereses. Comparar con anexo A. Estas comprobaciones pertenecen a pruebas/diagnóstico, no se añaden al instalador sencillo. No ejecutar el script histórico ni volver a insertar estos datos al iniciar sesión.
+En una base de pruebas, contar las nueve tablas y contrastar la sección 7; verificar rol exclusivo y propietarios; para cada simulación recuperar cuotas ordenadas, comprobar número consecutivo 1..meses, capital/interés no negativos, suma capital=monto, saldo final=0 y total=monto+suma intereses. Comparar con anexo A. Estas comprobaciones pertenecen a pruebas/diagnóstico, no se añaden al instalador sencillo. No ejecutar el script histórico ni volver a insertar estos datos al iniciar sesión.
 
 ## Conexión implementada — 25/11/2026
 Se añadió ConexionBD (Qt SQL, conexión nombrada con cierre al salir). main abre
@@ -403,7 +405,7 @@ Esto prueba conexión y lectura, no una auditoría completa del esquema ni escri
 Abrir bd/Financionanti.sql en Workbench y ejecutar el archivo completo sobre una
 instancia donde financionantimex no exista. El propietario acordó borrar primero
 su base anterior. El script no incluye DROP DATABASE ni UPDATE posteriores:
-CREATE DATABASE, USE, ocho tablas e INSERT con hashes/términos incluidos.
+CREATE DATABASE, USE, nueve tablas (ocho hasta el 09/12/2026) e INSERT con hashes/términos incluidos.
 Conservar los 36 préstamos y 619 cuotas originales. Ninguna reinstalación automática.
 
 Se instaló el archivo completo en una base MySQL separada, cambiando únicamente
@@ -477,7 +479,7 @@ El directorio Clientes ya no usa las seis cuentas locales de muestra. Solo los f
 
 ## Persistencia de administradores — 29/11/2026
 No cambia el esquema ni los INSERT de Financionanti.sql. El alta inserta usuario + administrador + actividad_administrativa en una sola transacción, sin crear una especialización cliente. Edición conserva folio, foto, fechas de creación/acceso y términos; baja solo marca administrador.eliminado_en y conserva todas las referencias. Listados, login, autorizaciones y revelaciones excluyen bajas y roles ambiguos.
-GET_LOCK compartido serializa las escrituras realizadas por estos servicios; correo y folio se verifican incluso contra cuentas dadas de baja. No sustituye restricciones frente a escrituras manuales desde Workbench. Auditoría y cambio se confirman o revierten juntos; REVELAR_FOLIO conserva autorizador_id, nunca el valor revelado.
+GET_LOCK compartido serializa las escrituras realizadas por estos servicios; correo y folio se verifican incluso contra cuentas dadas de baja. No sustituye restricciones frente a escrituras manuales desde Workbench. Auditoría y cambio se confirman o revierten juntos; REVELAR_FOLIO nunca guarda el valor revelado.
 PruebasAdministradores exige el nombre exacto financionantimex_pruebas_acceso_20261126 antes de crear cuentas sintéticas. Sus fallos de auditoría se fuerzan con un trigger temporal retirado al finalizar; la comprobación de último administrador restaura las bajas temporales de las otras cuentas mediante RAII, incluso si falla una aserción. La base principal no participa en estas pruebas.
 
 ## Persistencia de apelaciones — 29/11/2026
@@ -505,3 +507,39 @@ Tras la nueva autorización, se ejecutaron las suites de integración y persiste
 Se comprobaron operaciones transaccionales, rollback, permisos, concurrencia de apelaciones, acceso de las cuentas iniciales y consulta QMYSQL desde el ejecutable final de Qt Creator. La aserción de conteos exactos de instalación se excluyó de esta base reutilizada; no se presenta como una instalación nueva. Resultados completos en 02.
 
 Las dos correcciones finales son de presentación: conservar centavos de números JSON al mostrar actividad y ajustar textos largos en apelaciones. No requieren migración ni volver a ejecutar el script.
+
+## Códigos de verificación — 09/12/2026
+
+Tabla nueva `codigo_verificacion`, incluida en `Financionanti.sql`: correo, proceso (REGISTRO, INICIO_SESION, RESTABLECER, CAMBIO_CORREO o REVELAR_FOLIO), `codigo_hash`, intentos, creado_en, vence_en y usado_en. No referencia a `usuario` porque al registrarse la cuenta todavía no existe. `usado_en` marca los comprobados; uno anulado por un envío posterior queda vencido en `vence_en`.
+
+En una base ya instalada solo se ejecuta ese `CREATE TABLE`; no se reinstala ni se borran datos. En la base aislada la crea `PruebasVerificacion` con la definición del instalador.
+
+Cuenta que envía, en `conexion.local.ini` (privado, excluido de Git):
+
+```ini
+[correo]
+usuario=cuenta@gmail.com
+clave=contraseña de aplicación de Google
+```
+
+`servidor` y `puerto` son opcionales (`smtp.gmail.com` y 465).
+
+## Instalar en otra computadora — 11/12/2026
+
+1. Instalar MySQL Server y Qt 6.12 con MinGW.
+2. Descargar el proyecto de GitHub.
+3. Copiar la carpeta `runtime` de una computadora donde ya funcione. No está en GitHub; sin ella el programa compila, pero no se conecta a MySQL.
+4. Ejecutar `bd/Financionanti.sql` en Workbench. Si la base ya existía, solo crear la tabla `codigo_verificacion`.
+5. Crear `conexion.local.ini` junto a `CMakeLists.txt`, con los datos de esa computadora. No subirlo a GitHub:
+
+```ini
+[mysql]
+usuario=usuario de MySQL
+clave=contraseña de MySQL
+
+[correo]
+usuario=cuenta@gmail.com
+clave=contraseña de aplicación de Google
+```
+
+6. Abrir `CMakeLists.txt` en Qt Creator y ejecutar.

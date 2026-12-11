@@ -9,7 +9,7 @@ Separa textos educativos de la lógica matemática. Son funciones que devuelven 
 **`guiaPrestamos()`** devuelve seis entradas:
 
 1. Finalidad, funciones disponibles y límites del modelo.
-2. Recorrido de acceso, registro, cálculo, guardado, historial, comparación, ayuda y cierre.
+2. Recorrido de acceso, registro, cálculo, guardado, historial, comparación, apariencia, ayuda y cierre.
 3. Diferencia entre tasa e interés y conversión de tasa nominal anual a mensual.
 4. Ejemplo de préstamo, tres pagos y caso sin interés.
 5. Efecto de modificar monto, tasa y plazo; advertencia de que menor pago no implica menor costo.
@@ -58,7 +58,7 @@ Usa líneas, elipses, rectángulos y polígonos; el switch cambia el dibujo, no 
 
 ## RejillaTemas
 
-El constructor crea QGridLayout sin imponer un mínimo de ancho excesivo. `agregar` conserva el botón y lo distribuye. `distribuir` coloca tres columnas a partir de 870 de ancho o dos por debajo y ajusta los estiramientos. `resizeEvent` llama a la base y redistribuye. `minimumSizeHint` conserva la altura mínima de la rejilla con ancho sugerido cero.
+El constructor crea QGridLayout sin imponer un mínimo de ancho excesivo. `agregar` conserva el botón y lo distribuye. `distribuir` coloca tres columnas a partir de 870 de ancho, dos desde 506 y una por debajo, y ajusta los estiramientos. `resizeEvent` llama a la base y redistribuye. `minimumSizeHint` conserva la altura mínima de la rejilla con ancho sugerido cero.
 
 ## PantallaAyuda: constructor completo
 

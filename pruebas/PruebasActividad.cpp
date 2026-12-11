@@ -3,6 +3,7 @@
 #include "PanelAdministrador.h"
 #include "ConexionBD.h"
 #include "Tema.h"
+#include "AccesoPruebas.h"
 #include <QtTest>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -14,14 +15,14 @@
 class PruebasActividad:public QObject {
     Q_OBJECT
     ConexionBD conexion;QSqlDatabase bd;Sesion actor,otro,cliente;QVector<int> ids;QString marca=QUuid::createUuid().toString();int serie=0,sim=0;
-    Sesion cuenta(bool admin=false){DatosRegistro d{"Nombre Compartido","López","García","actividad"+QString::number(QDateTime::currentMSecsSinceEpoch())+QString::number(++serie)+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(1990,1,1),true,true};auto r=ServicioAcceso(bd).registrar(d);if(!r.correcto())return {};if(admin){QSqlQuery q(bd);if(!q.exec("DELETE FROM cliente WHERE usuario_id="+QString::number(r.sesion.usuarioId)))return {};q.prepare("INSERT INTO administrador(usuario_id,folio) VALUES(:id,'ACT010190AB01')");q.bindValue(":id",r.sesion.usuarioId);if(!q.exec())return {};r.sesion.rol=Rol::Administrador;}return r.sesion;}
+    Sesion cuenta(bool admin=false){DatosRegistro d{"Nombre Compartido","López","García","actividad"+QString::number(QDateTime::currentMSecsSinceEpoch())+QString::number(++serie)+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(1990,1,1),true,true};auto r=AccesoPruebas(bd).registrar(d);if(!r.correcto())return {};if(admin){QSqlQuery q(bd);if(!q.exec("DELETE FROM cliente WHERE usuario_id="+QString::number(r.sesion.usuarioId)))return {};q.prepare("INSERT INTO administrador(usuario_id,folio) VALUES(:id,'ACT010190AB01')");q.bindValue(":id",r.sesion.usuarioId);if(!q.exec())return {};r.sesion.rol=Rol::Administrador;}return r.sesion;}
     int evento(int actorId,QString accion,QString fecha,QString entidad="cliente",int objetivo=0,QString antes="{}",QString despues="{}"){
         QSqlQuery q(bd);q.prepare("INSERT INTO actividad_administrativa(administrador_id,autorizador_id,accion,entidad,entidad_id,descripcion,antes,despues,creada_en) VALUES(:actor,:autorizador,:accion,:entidad,:id,:descripcion,:antes,:despues,:fecha)");q.bindValue(":actor",actorId);q.bindValue(":autorizador",otro.usuarioId);q.bindValue(":accion",accion);q.bindValue(":entidad",entidad);q.bindValue(":id",objetivo?objetivo:cliente.usuarioId);q.bindValue(":descripcion",marca+" revisión literal %_ pendiente");q.bindValue(":antes",antes);q.bindValue(":despues",despues);q.bindValue(":fecha",fecha);if(!q.exec())return 0;return q.lastInsertId().toInt();
     }
     FiltroActividad filtro(){FiltroActividad f;f.buscar=marca;f.desde=QDate(2020,2,1);f.hasta=QDate(2020,2,2);return f;}
     QVariant dato(QString sql){QSqlQuery q(bd);if(!q.exec(sql)||!q.next())return {};return q.value(0);}
 private slots:
-    void initTestCase(){qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(temaOscuro());QString error;QVERIFY2(conexion.abrir(error),qPrintable(error));bd=conexion.base();QCOMPARE(bd.databaseName(),QString("financionantimex_pruebas_acceso_20261126"));actor=cuenta(true);otro=cuenta(true);cliente=cuenta();QVERIFY(actor.valida() && otro.valida() && cliente.valida());
+    void initTestCase(){qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(hojaEstilo());QString error;QVERIFY2(conexion.abrir(error),qPrintable(error));bd=conexion.base();QCOMPARE(bd.databaseName(),QString("financionantimex_pruebas_acceso_20261126"));actor=cuenta(true);otro=cuenta(true);cliente=cuenta();QVERIFY(actor.valida() && otro.valida() && cliente.valida());
         for(int i=0;i<18;++i){int id=evento(i%2?actor.usuarioId:otro.usuarioId,i%3==0?"APROBAR_APELACION":"EDITAR_CLIENTE",i==0?"2020-02-01 00:00:00":i==17?"2020-02-02 23:59:59":"2020-02-02 12:00:00");QVERIFY(id>0);ids.append(id);}QVERIFY(evento(actor.usuarioId,"EDITAR_CLIENTE","2020-02-03 00:00:00")>0);
         QSqlQuery q(bd);QVERIFY(q.exec("UPDATE administrador SET eliminado_en=NOW() WHERE usuario_id="+QString::number(otro.usuarioId)));
     }

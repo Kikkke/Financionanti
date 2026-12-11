@@ -1,5 +1,6 @@
 #pragma once
 #include "Acceso.h"
+#include "Presentacion.h"
 #include <QDialog>
 #include <QLabel>
 #include <QPushButton>
@@ -11,7 +12,7 @@
 inline bool mostrarTerminos(QWidget *padre) {
     QDialog dialogo(padre);
     dialogo.setWindowTitle("Términos y condiciones · FinancionantiMex");
-    dialogo.resize(680,620);
+    ajustarVentana(&dialogo,medida(680),620);
     auto *layout=new QVBoxLayout(&dialogo);
     layout->setContentsMargins(24,24,24,24);layout->setSpacing(12);
     auto *titulo=new QLabel("Términos y condiciones");titulo->setObjectName("title");layout->addWidget(titulo);
@@ -21,7 +22,7 @@ inline bool mostrarTerminos(QWidget *padre) {
     texto->setOpenExternalLinks(false);
     texto->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
     texto->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    texto->setStyleSheet("QTextBrowser { background:#1b1b20; color:#f4f4f5; border:1px solid #484248; border-radius:8px; padding:14px; }");
+    texto->setObjectName("textoTerminos");
     texto->setHtml(QString::fromUtf8(R"TERMINOS(
 <h2>FinancionantiMex</h2><p>Versión %1 · 17 de noviembre de 2026</p>
 <h3>1. Finalidad del sistema</h3>

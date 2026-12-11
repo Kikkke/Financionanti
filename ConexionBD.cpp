@@ -12,11 +12,15 @@ ConexionBD::~ConexionBD() {
     conexion = QSqlDatabase();
     QSqlDatabase::removeDatabase(nombre);
 }
-bool ConexionBD::abrir(QString &error) {
-    error.clear();
+QString ConexionBD::rutaConfiguracion() {
     QString ruta = qEnvironmentVariable("FINANCIONANTI_CONFIG");
     if (ruta.isEmpty()) ruta = QCoreApplication::applicationDirPath() + "/conexion.local.ini";
     if (qEnvironmentVariableIsEmpty("FINANCIONANTI_CONFIG") && !QFileInfo::exists(ruta)) ruta = QStringLiteral(CONFIG_LOCAL);
+    return ruta;
+}
+bool ConexionBD::abrir(QString &error) {
+    error.clear();
+    const QString ruta = rutaConfiguracion();
     if (!QFileInfo::exists(ruta)) {
         error = "Falta conexion.local.ini con la configuración local de MySQL.";
         return false;

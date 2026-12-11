@@ -16,11 +16,11 @@ El proyecto es académico de POO y el usuario quiere poder explicar el código a
 - Ahorro de uso: comenzar por 00 y la sección del área afectada; búsquedas acotadas, lecturas por bloques y verificaciones pertinentes. No releer repetidamente toda la historia o el PDF. Usar búsquedas locales antes de preguntar.
 - No crear otros chats ni delegar en agentes sin petición o instrucción aplicable. No enviar correos ni mensajes a las personas de los datos iniciales.
 
-### Plan, nivel de Astra y autorización
+### Plan, nivel recomendado y autorización
 
 1. Trabajar por módulos o etapas delimitadas, como lo vaya indicando el propietario. «Qué sigue» o «dame el plan» pide una propuesta; no autoriza codificar el siguiente módulo.
 2. Antes de una nueva implementación, confirmar lo comprendido y presentar un plan concreto: objetivo, cambios visibles, comportamiento, validaciones, impacto en datos, comprobaciones y criterio de terminación. Preguntar solo si falta una decisión que afecte realmente al trabajo.
-3. Indicar expresamente el nivel de pensamiento de **Astra** recomendado y una razón breve. Los nombres que el usuario tiene disponibles son **mínimo, medio, alto, muy alto, máximo y ultra**. No usar «extra alto». Es una recomendación para que el usuario lo seleccione, no afirmar que el asistente lo cambió.
+3. Con Claude: decir antes de cada fase el modelo y el esfuerzo con los nombres del menú, por ejemplo «Opus 5.5 · Alto». Con Codex: indicar expresamente el nivel de pensamiento de **Astra** recomendado y una razón breve. Los nombres que el usuario tiene disponibles son **mínimo, medio, alto, muy alto, máximo y ultra**. No usar «extra alto». Es una recomendación para que el usuario lo seleccione, no afirmar que el asistente lo cambió.
 4. Orientación del asistente: medio para documentación o ajustes acotados; alto para cambios funcionales localizados; muy alto para módulos con interfaz, validaciones, permisos, persistencia o varias pantallas. Máximo/ultra solo si la complejidad lo justifica y explicar por qué. En este chat se recomendó **muy alto** para los módulos integrados y la mejora visual reciente; no es necesario exigir el nivel máximo para todo.
 5. Esperar la aprobación cuando el usuario pida revisar el plan primero. «Apruebo», «luz verde», «codifícalo», «realízalo» o «continúa» dentro de un alcance ya aprobado permiten ejecutarlo sin otra ronda de permiso. Respetar exactamente ese plan; las correcciones posteriores del usuario lo ajustan.
 6. Después de la autorización, completar el trabajo acordado y los ajustes necesarios para hacerlo funcionar. No volver a responder únicamente con otro plan ni adelantar un módulo distinto. Un módulo puede requerir varias respuestas; no confundir la división del trabajo con una obligación de terminarlo en un solo mensaje.
@@ -77,7 +77,7 @@ Eliminar esos textos no significa borrar assets, el cascarón, código, SQL, PDF
 - Registro público solo de clientes. Login usa correo y contraseña; nombre y apellidos separados pertenecen al alta/perfil, no a nuevas credenciales de login.
 - Folio complementa credenciales y confirmaciones. Prefijo fijo tres letras + ddMMyy + dos letras + dos números; la comparación de unicidad usa todo el folio. No rotación de letras ni regeneración por cambiar datos.
 - Conservar literalmente los cinco folios iniciales, incluso JAR para Christian Jared. No corregir nombres a costa de invalidar folios conocidos.
-- Cada modificación administrativa se confirma con el folio de quien tiene la sesión activa. Para consultar fichas de administradores también. Para revelar su folio propio necesita el de un tercero distinto y vigente.
+- El folio de la sesión confirma los cambios en **otras** cuentas. Ver fichas y editar la cuenta propia no lo piden; cambiar la contraseña propia pide la actual. El folio propio se revela con un código por correo (decisión del 10/12/2026, que sustituye la autorización de otro administrador).
 - Nadie puede revelar el folio ajeno. Foto administrativa solo propia. Los demás datos del administrador pueden editarse conforme a permisos iguales; folio nunca editable. Contraseña editable con doble campo y ambos vacíos para conservar.
 - No eliminar al administrador en sesión ni al último disponible. Los clientes solo se deshabilitan/reactivan, no se eliminan sus cuentas.
 - Activo/inactivo depende de últimos seis meses calendario; deshabilitado es otra condición y bloquea acceso. No autoeliminar ni autosuspender por antigüedad.
@@ -455,3 +455,34 @@ Estado de continuación: revisión del alcance actual terminada. No iniciar otro
 - Respaldo previo en `build-revision-claude/antes-filtros-tabla/` (código y pruebas), ignorado por git.
 - Comprobado: 80 pruebas aprobadas y 0 fallos, normal y con animaciones; capturas en `build-revision-claude/filtros-tabla/`.
 - Pendiente para el propietario: recompilar en Qt Creator y probar los menús en su equipo.
+
+### Verificación por correo — 09/12/2026
+
+- El propietario pidió dejar el proyecto como está y añadir verificación por correo en registro, inicio de sesión y restablecimiento de contraseña; aprobó empezar la fase 1. Esfuerzo recomendado: Opus, xhigh. Plan en 00.
+- Esto sustituye la decisión del 04/12/2026 de retirar «¿Olvidaste tu contraseña?»: volverá en la fase 3, ahora funcional.
+- Los siete clientes iniciales con `@example.com` **se quedan así**: no importa que no puedan iniciar sesión, solo sirven para que la aplicación no se vea vacía. No proponer cambiarlos.
+- La contraseña de aplicación de Gmail la escribe el propietario en `conexion.local.ini`; no pedirla por el chat ni documentarla.
+- Sin internet nadie podrá iniciar sesión (a partir de la fase 2): tenerlo en cuenta para la exposición. Probar antes desde la red del lugar: algunas escuelas bloquean el puerto 465.
+- El propietario recibió el correo de prueba y aprobó la fase 2 («Sí, empieza la fase 2»). Nivel usado: Opus 5.5 · Extra. Pidió que siempre se diga modelo y esfuerzo antes de empezar cada fase, con los nombres de su menú.
+- Fase 2 hecha: código en registro y en cada inicio de sesión (detalle en 01 y 02). Pendiente para el propietario: recompilar en Qt Creator, probarla y aprobar la fase 3.
+- El propietario confirmó que el código por correo funciona al crear cuenta y al iniciar sesión.
+- **Temas de color (futuro, decisión del propietario):** más adelante la aplicación tendrá varios temas. El correo debe enviarse con la paleta del tema que esté usando el sistema. Hoy solo existe el cobre oscuro y sus colores están repartidos en `Tema.h` y otros archivos.
+- Antes de la fase 3 pidió que el correo del código tenga mucho más diseño; aprobó el plan (nivel recomendado: Opus 5.5 · Alto) y quedó hecho como fase 2.5.
+- Con los temas también deberán cambiar el logo, los PDF y la imagen del login; se planificará después (lista en 00).
+- Fase 3 aprobada («Sí, empieza la fase 3») y hecha con Opus 5.5 · Extra: «¿Olvidaste tu contraseña?». Aprobó la fase 4 («Sí, empieza la fase 4»), hecha: pruebas finales y documentación (resultados en 02).
+- Para otra computadora del equipo: crear la tabla `codigo_verificacion` (si su base es anterior) y escribir la sección `[correo]` en su propio `conexion.local.ini`, que no está en GitHub.
+- El cambio de correo no pedía código; si se escribía mal, la persona ya no podía entrar. El propietario aprobó corregirlo («Sí, agrégalo») y quedó hecho. El alta de administradores sigue sin pedirlo: otro administrador puede corregir ese correo.
+- Temas de color: pidió 30 ideas para escoger de 6 a 8 y al final eligió 14 (lista y colores en 00).
+- Tipografías: pidió 50 ideas y eligió 12 (lista en 00), con grosor personalizable y una aplicación que se adapte al tamaño de la ventana.
+- Plan de apariencia aprobado («Sí, incluye todo y empieza la fase 1»): cinco fases, con parada al terminar cada una. Incluye además tamaño de letra, menú solo con iconos, fondo liso, menos animaciones y esquinas. Fase 1 hecha; nivel recomendado: Opus 5.5 · Extra.
+- Fase 2 de apariencia aprobada («Sí, empieza la fase 2») y hecha; nivel recomendado: Opus 5.5 · Extra. Se guarda por computadora, no por cuenta.
+- Fase 3 de apariencia aprobada («Si») y hecha; nivel recomendado: Opus 5.5 · Extra. La ventana mínima baja de 920×700 a 760×520.
+- El propietario pidió que el folio se pida solo en acciones importantes sobre otras cuentas y que revelarlo use verificación por correo («es molesto que siempre te pida folio»). También: cambiar la apariencia desde el inicio de sesión, opciones con iconos, más letras y unos 10 temas claros y 10 oscuros más. De las ideas propuestas aceptó más fondos y estilos de tarjetas y botones; el color de acento libre se descartó porque una mala elección se vería fea.
+- El plan quedó en siete fases (lista en 00). Fase 4, el folio, aprobada («empieza la fase 4») y hecha con Opus 5.5 · Extra. Fase 5 recomendada: Opus 5.5 · Extra, mostrando primero temas, letras y fondos para que elija.
+- El propietario aprobó pedir la contraseña actual al cambiar el correo propio y avisar al anterior («Solo la seguridad»). El correo del código todavía usa siempre los colores del tema original; eso se queda para la fase 6.
+- Fase 5 en dos partes: primero una galería numerada para que el propietario elija y después programar lo elegido. La galería (parte 1) se entregó en `build-revision-claude/fase5/propuestas.html`, hecha con una copia del código; la aplicación no cambió.
+- Fase 5, parte 2, hecha con Opus 5.5 · Extra. El propietario eligió: temas oscuros 8, 9, 10, 11, 12 y 15; claros 18, 24, 27, 28, 29 y 30; letras 3, 4, 6, 9, 10, 11, 12, 14 y 20; los ocho fondos, los tres estilos de tarjeta y de botón, iconos A e inicio de sesión A. Pidió conservar lo anterior y agregar un tema claro y otro oscuro, coquetos, con rojo y morado. Fase 6 recomendada: Opus 5.5 · Alto.
+- Al propietario no le gustaron «Coqueto de noche» ni «Coqueto de día». El 11/12/2026 se le entregó otra galería, `build-revision-claude/fase5/mas-temas.html`, con 20 temas nuevos y 10 de morado con rojo. La aplicación no cambia hasta que elija.
+- De esa galería eligió los oscuros 5, 9, 10 y 22 y los claros 13, 16, 18 y 29. Se agregaron con Opus 5.5 · Alto y se quitaron los dos coquetos; quien tuviera uno guardado vuelve a «Cobre».
+- Fase 6 aprobada («Sí, empieza la fase 6») y hecha con Opus 5.5 · Alto: el logo, la imagen del inicio de sesión, el correo y el PDF siguen el tema. Con esto queda resuelto que el correo salía con los colores originales. Fase 7 recomendada: Opus 5.5 · Alto.
+- Fase 7 aprobada («Sí, empieza la fase 7») y hecha con Opus 5.5 · Alto: revisión final, pruebas y documentación. Las siete fases están terminadas.

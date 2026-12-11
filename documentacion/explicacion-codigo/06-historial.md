@@ -39,6 +39,7 @@ Los iconos y las celdas de acciones se construyen para abrir detalle o eliminar.
 | Método | Responsabilidad |
 |---|---|
 | Constructor | Crea búsqueda, actualización con icono, mensajes y tabla de cinco columnas; configura ordenación y conecta las acciones. |
+| `resizeEvent` | En ventanas angostas oculta las columnas de tasa y plazo. |
 | `limpiar` | Vacía registros, filas y mensajes asociados a datos anteriores. |
 | `recargar` | Recibe sesión; detecta cambio de cuenta, invalida resultados anteriores y, cuando corresponde, limpia la búsqueda. Inicia consulta si puede. |
 | `ejecutar` | Deshabilita controles, ejecuta listar/eliminar en trabajador con conexión propia y procesa el resultado. |
@@ -61,4 +62,4 @@ El panel solicita recargar al entrar a Historial y tras guardar una simulación.
 - **Resaltar lo nuevo:** `resaltarAlMostrar(id)` guarda la simulación recién guardada (la llama `PanelPrincipal` al emitirse `simulacionGuardada`). `aplicarResalte` actúa solo con la tabla cargada, sin consulta en curso y a la vista; `showEvent` lo intenta un ciclo después, porque al abrir Historial el panel pide recargar justo después de mostrarlo.
 - **Actualizar:** su icono gira mientras recarga (`girarIconoAlPulsar`, desde `usarIconoActualizar`).
 
-- **Fase 3:** el encabezado de la tabla mide 44 px (`setFixedHeight(44)`), igual que en Amortización y Comparador.
+- **Fase 3:** el encabezado de la tabla mide 44 px, igual que en Amortización y Comparador; `altoTabla` lo aumenta con letras más grandes.

@@ -26,12 +26,18 @@ inline DialogoPersona armarConfirmacion(QDialog &d, const QString &ventana, int 
                                         const QString &titulo, const QString &explicacion, int ancho = 520)
 {
     d.setWindowTitle(ventana);
-    d.setMinimumWidth(ancho);
+    d.setMinimumWidth(qMin(medida(ancho), d.screen()->availableSize().width() - 40));
     auto *raiz = new QVBoxLayout(&d);
     raiz->setContentsMargins(0,0,0,0);
     raiz->setSpacing(0);
+    // Si el contenido no cabe en la pantalla, se desplaza y los botones quedan siempre a la vista.
+    auto *scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFocusPolicy(Qt::NoFocus); // El cursor empieza en el folio.
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     auto *fondo = new FondoAcceso;
-    raiz->addWidget(fondo, 1);
+    scroll->setWidget(fondo);
+    raiz->addWidget(scroll, 1);
     auto *contenido = new QVBoxLayout(fondo);
     contenido->setContentsMargins(28,26,28,22);
     contenido->setSpacing(16);
@@ -105,28 +111,13 @@ inline QPushButton *botonesConfirmacion(QDialog &d, const DialogoPersona &partes
 // del pie: así el diálogo no crece (ni salta) cuando aparece «Verificando…» o un error.
 inline void ajustarConfirmacion(QDialog &d, int ancho = 520)
 {
-    // El primer elemento de la raíz es el fondo con el contenido (ver armarConfirmacion).
-    if (auto *item = d.layout()->itemAt(0); item && item->widget())
-        if (auto *contenido = qobject_cast<QVBoxLayout *>(item->widget()->layout())) contenido->addStretch();
-    d.layout()->activate();
-    const int alto = d.layout()->hasHeightForWidth() ? d.layout()->totalHeightForWidth(ancho) : d.sizeHint().height();
-    d.resize(ancho, qMax(alto, d.minimumSizeHint().height()) + 28);
-}
-
-// Solicita el folio de la sesión para una operación que valida el servicio. Devuelve vacío si se cancela.
-inline QString pedirFolio(QWidget *padre, const QString &titulo, const QString &explicacion)
-{
-    DialogoGuardado d(padre);
-    d.setObjectName("pedirFolio");
-    auto partes = armarConfirmacion(d, QStringLiteral("Confirmación administrativa"), 15, titulo, explicacion);
-    auto *campo = campoFolio(partes.contenido, "folioSolicitado");
-    auto *error = mensajeDialogo(partes, "errorFolioSolicitado");
-    auto *confirmar = botonesConfirmacion(d, partes, QStringLiteral("Confirmar"));
-    confirmarConEnter(campo, confirmar);
-    QObject::connect(confirmar, &QPushButton::clicked, &d, [&] {
-        if (campo->text().trimmed().isEmpty()) { error->setText(QStringLiteral("Ingresa tu folio para continuar.")); return; }
-        d.accept();
-    });
-    ajustarConfirmacion(d);
-    return d.exec() == QDialog::Accepted ? campo->text().trimmed() : QString();
+    ancho = qMax(medida(ancho), d.minimumWidth());
+    auto *scroll = d.findChild<QScrollArea *>();
+    auto *barra = d.findChild<QFrame *>("barraDialogo");
+    auto *contenido = static_cast<QVBoxLayout *>(scroll->widget()->layout());
+    contenido->addStretch();
+    for (auto *w : d.findChildren<QWidget *>()) w->ensurePolished(); // Con su letra definitiva.
+    contenido->activate();
+    const int alto = contenido->hasHeightForWidth() ? contenido->totalHeightForWidth(ancho) : contenido->sizeHint().height();
+    ajustarVentana(&d, ancho, alto + barra->sizeHint().height() + 28);
 }

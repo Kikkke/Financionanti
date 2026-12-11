@@ -144,13 +144,16 @@ public:
         marco = marcoIcono(icono, 56, 32);
         marco->setParent(this);
         ajustarMargenes();
+        QObject::connect(&Apariencia::actual(), &Apariencia::cambiada, this, [this] { if (!titulo.isEmpty()) setMensaje(titulo, detalle); });
     }
     // Título en claro y explicación en gris debajo, como los estados vacíos de las apps grandes.
     // El texto sigue empezando por el título, así quien lo lea (o una prueba) encuentra lo mismo.
-    void setMensaje(const QString &titulo, const QString &detalle = {})
+    void setMensaje(const QString &nuevoTitulo, const QString &nuevoDetalle = {})
     {
+        titulo = nuevoTitulo;
+        detalle = nuevoDetalle;
         setTextFormat(Qt::RichText);
-        QString html = QStringLiteral("<div style='font-size:16px;font-weight:600;color:#f4f4f5;'>%1</div>").arg(titulo.toHtmlEscaped());
+        QString html = Apariencia::actual().aplicar(QStringLiteral("<div style='font-size:16px;font-weight:600;color:{titulo};'>%1</div>")).arg(titulo.toHtmlEscaped());
         if (!detalle.isEmpty()) html += QStringLiteral("<div style='margin-top:6px;'>%1</div>").arg(detalle.toHtmlEscaped());
         setText(html);
     }
@@ -191,7 +194,17 @@ private:
     QFrame *marco = nullptr;
     QPushButton *boton = nullptr;
     bool conAccion = false;
+    QString titulo, detalle;
 };
+
+// Alto de los renglones y del encabezado de una tabla: crecen con la letra elegida.
+inline void altoTabla(QTableWidget *t, int renglon, int encabezado = 44)
+{
+    alCambiarApariencia(t, [t, renglon, encabezado] {
+        t->verticalHeader()->setDefaultSectionSize(medida(renglon));
+        t->horizontalHeader()->setFixedHeight(medida(encabezado));
+    });
+}
 
 // Tablas uniformes: sin rejilla, filas alternas y cada encabezado alineado como sus datos
 // (texto a la izquierda, importes a la derecha). El relleno de celdas y encabezados es el

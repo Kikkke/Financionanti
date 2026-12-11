@@ -40,6 +40,7 @@
 #include "AvatarUsuario.h"
 #include "FotoPerfil.h"
 #include "EstructuraPanel.h"
+#include "PantallaApariencia.h"
 
 // Panel administrativo conectado a MySQL.
 class PanelAdministrador : public QWidget {
@@ -48,14 +49,14 @@ public:
     PanelAdministrador(QSqlDatabase base, const Sesion &sesion, QWidget *parent=nullptr):QWidget(parent),bd(base),sesionActual(sesion) {
         setObjectName("dashboard");
         auto *raiz=new QHBoxLayout(this); raiz->setContentsMargins(0,0,0,0); raiz->setSpacing(0);
-        auto *lateral=new QFrame; lateral->setObjectName("sidebar"); lateral->setFixedWidth(206);
+        auto *lateral=new QFrame; lateral->setObjectName("sidebar");
         auto *menu=new QVBoxLayout(lateral); menu->setContentsMargins(16,24,16,20); menu->setSpacing(Espacio::s);
         // Misma barra que el cliente: marca con eslogan, apartados con icono y el usuario al pie.
         marcaLateral(menu,logoFinancionanti(56)); menu->addSpacing(Espacio::l);
         menu->addWidget(label("ADMINISTRACIÓN","eyebrow"));
         auto *navegacion=new QButtonGroup(this);
         navegacion->setExclusive(true);
-        const QStringList apartados={"Clientes","Administradores","Apelaciones","Actividad administrativa"};
+        const QStringList apartados={"Clientes","Administradores","Apelaciones","Actividad administrativa","Apariencia"};
         for(const auto &s:apartados) {
             auto *b=botonNavegacion(menu,s=="Actividad administrativa"?"Actividad":s,iconosApartados[apartados.indexOf(s)]);
             navegacion->addButton(b); b->setChecked(s==pagina);
@@ -66,7 +67,7 @@ public:
         const BloqueUsuario usuario=bloqueUsuario(menu,"Administrador");
         avatarLateral=usuario.avatar;saludoLateral=usuario.saludo;saludoLateral->setText("Bienvenido, Enrique");
         connect(usuario.salir,&QPushButton::clicked,this,[this](){sesionActual={};if(salir)salir();});
-        raiz->addWidget(lateral);
+        raiz->addWidget(new MenuLateral(lateral, this));
         // Barra superior equivalente a la del cliente: ruta del apartado y distintivo.
         auto *cuerpo=new QVBoxLayout;cuerpo->setSpacing(0);
         auto *barra=new QFrame;barra->setObjectName("topbar");auto *filaBarra=new QHBoxLayout(barra);filaBarra->setContentsMargins(28,12,28,12);
@@ -81,13 +82,17 @@ private:
     AvatarCliente *avatarLateral;QLabel *saludoLateral;
     QScrollArea *scroll; QLabel *ruta; QString pagina="Clientes";
     // Icono de cada apartado: el mismo en la barra lateral y en el encabezado de la página.
-    static constexpr int iconosApartados[4]={20,12,21,22};
+    static constexpr int iconosApartados[5]={20,12,21,22,25};
     static QLabel *label(const QString &s,const char *tipo="") {auto *l=new QLabel(s);l->setTextFormat(Qt::PlainText);l->setWordWrap(true);l->setObjectName(tipo);return l;}
     static QPushButton *button(const QString &s,QBoxLayout *l) {auto *b=new QPushButton(s);b->setCursor(Qt::PointingHandCursor);l->addWidget(b);return b;}
     static QVBoxLayout *card(QBoxLayout *l) {auto *f=new QFrame;f->setObjectName("card");auto *c=new QVBoxLayout(f);c->setContentsMargins(20,16,20,16);c->setSpacing(12);l->addWidget(f);return c;}
     void render() {
         avatarLateral->setFoto(QPixmap(sesionActual.fotoRuta));avatarLateral->setIniciales(sesionActual.nombre,sesionActual.paterno);saludoLateral->setText("Bienvenido, "+sesionActual.nombre);
         auto *viejo=scroll->takeWidget(); if(viejo)viejo->deleteLater();
+        if(pagina=="Apariencia") {
+            ruta->setText("Administración  /  Apariencia");
+            auto *apariencia=new PantallaApariencia;scroll->setWidget(apariencia);entradaSuave(apariencia);return;
+        }
         auto *f=new FondoAcceso; auto *l=columnaCentrada(f);scroll->setWidget(f);
         // Encabezado único (EstructuraPanel.h). Administradores arma el suyo para colocar sus acciones.
         const QStringList paginas={"Clientes","Administradores","Apelaciones","Actividad administrativa"};

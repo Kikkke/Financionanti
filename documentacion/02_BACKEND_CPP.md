@@ -45,8 +45,8 @@ Sesión mínima: usuarioId, rol, autenticación completada, modo operativo o res
 - Cliente: consultar, comparar, exportar y eliminar solo registros cuyo cliente_id coincida con usuarioId y eliminada_en sea NULL.
 - Administrador no eliminado: consultar clientes y gestionar sus simulaciones/cuentas; gestionar administradores; resolver apelaciones y ver toda la actividad.
 - Revalidar permisos/estado antes de escribir; una ventana abierta no autoriza para siempre.
-- Folio de sesión para operaciones administrativas modificadoras y consulta de fichas de administradores. Cancelar/folio inválido no produce cambios ni evento de éxito.
-- Revelar propio folio exige folio de un administrador distinto, no eliminado. El autorizador no puede usar esta operación para consultar folio ajeno. Si solo queda un administrador, rechazar con explicación; no crear bypass.
+- Folio de sesión para operaciones administrativas que modifican otra cuenta; ver fichas y editar la cuenta propia no lo piden. Cancelar/folio inválido no produce cambios ni evento de éxito.
+- Revelar el propio folio exige un código enviado al correo de la cuenta. No hay forma de revelar el de otra persona.
 - La foto administrativa se cambia solo por el propietario activo; la foto de un cliente solo por ese cliente.
 - Al salir, invalidar sesión y datos visibles de la cuenta anterior; no reutilizar modelos del usuario previo. Reabrir o volver atrás no recupera autorización.
 - Uso local significa una aplicación/BD en el equipo; no da protección contra quien controla Windows o accede como root. El folio es una comprobación adicional acordada, no autenticación multifactor independiente.
@@ -73,7 +73,7 @@ Fuentes técnicas: [Qt QPasswordDigestor](https://doc.qt.io/qt-6/qpassworddigest
 | Nombre(s)/apellidos | Letras Unicode y espacios; admitir acentos y ñ. Rechazar números, guiones y signos conforme RN-08. Recortar espacios externos y normalizar espacios internos; no convertir a ASCII el nombre visible. |
 | Longitudes | No sobrepasar SQL: nombres 120, cada apellido 80, correo 254. El PDF no fija mínimo 3 para nombres: no generalizar la validación temporal de EditarPerfil. |
 | Campos obligatorios | Nombre, apellido paterno y apellido materno son obligatorios por confirmación expresa del propietario. La regla se comparte entre alta y edición. |
-| Correo | Formato válido, sin espacios exteriores, no duplicado entre clientes y administradores. Política propuesta comparar sin distinguir mayúsculas, también al editar excluyendo el ID propio. Una regex no verifica propiedad o entrega; no agregar verificación por correo no solicitada. |
+| Correo | Formato válido, sin espacios exteriores, no duplicado entre clientes y administradores. Política propuesta comparar sin distinguir mayúsculas, también al editar excluyendo el ID propio. Una regex no verifica propiedad o entrega; desde el 09/12/2026 el registro comprueba el correo con un código (ver el final). |
 | Nacimiento | Fecha válida, no futura, al menos 18 años cumplidos usando fecha local; aplicar en alta y edición. Documentar y probar cumpleaños y 29 de febrero. No guardar edad. |
 | Contraseña | 8–15 caracteres, al menos mayúscula, minúscula, número y carácter especial (RN-10/RF-19). No recortar ni alterar. Confirmación exacta. Política implementada: símbolo no alfanumérico ni marca combinante; se rechazan espacios y caracteres no imprimibles. |
 | Edición sin clave | Ambos campos de clave vacíos conserva hash actual. Uno lleno o distintos → error. Nunca borrar el hash por dejar campos vacíos. |
@@ -162,14 +162,14 @@ Moderación: las condiciones de uso permiten revisar contenido ofensivo/ilícito
 ## 10. Administradores (RF-99–125)
 
 Listados excluyen eliminado_en no NULL; mostrar sesión propia y rol igual para todos. Buscar nombre/correo, IDs estables, sin folios en tarjetas.
-Consultar ficha propia o ajena pide folio activo, no el del objetivo. Muestra datos, contraseña protegida y folio reservado. Prohibir revelar otro folio mediante cambio de ID.
+Consultar ficha propia o ajena no pide folio. Muestra datos, contraseña protegida y folio reservado. Prohibir revelar otro folio mediante cambio de ID.
 Alta: nombre(s), dos apellidos, correo, nacimiento, clave y confirmación. Validadores comunes + autorización del actor. Transacción usuario + administrador + actividad. Generar folio solo una vez y entregarlo después de commit; copia seleccionable, no publicación general. Dar a conocer datos de acceso no significa guardar contraseña legible.
 Algoritmo folio: normalizar Nombre(s) a letras A–Z (quitar diacríticos, espacios para prefijo), tomar primeras tres; + fecha ddMMyy + dos letras A–Z aleatorias + dos dígitos 0–9, incluidos ceros iniciales. Longitud 13; patrón ^[A-Z]{3}[0-9]{6}[A-Z]{2}[0-9]{2}$. Verificar folio completo, reintentar sufijo con límite/error claro si no consigue uno. Un prefijo repetido NO es colisión. RN-37 corregida; no desplazar prefijos.
 Nombre normalizado de menos de tres letras no genera prefijo: el plan administrativo aprobado exige al menos tres letras A–Z únicamente al crear un administrador. Nunca rellenarlo inventando letras. No aplicar esta limitación a clientes ni a la edición de un administrador con folio ya asignado. La fecha ddMMyy corresponde al nacimiento.
-Edición propia o ajena: folio de la sesión para cambios. Mismas validaciones; confirmar nueva contraseña, ambos vacíos conserva. Folio nunca editable ni regenerado; foto exclusivamente propia. Registrar cambio de contraseña como hecho, SIN valores de clave/hash; folio tampoco va a auditoría.
+Edición ajena: folio de la sesión. Edición propia: sin folio, pero cambiar la contraseña pide la actual. Mismas validaciones; confirmar nueva contraseña, ambos vacíos conserva. Folio nunca editable ni regenerado; foto exclusivamente propia. Registrar cambio de contraseña como hecho, SIN valores de clave/hash; folio tampoco va a auditoría.
 Eliminación lógica: no eliminar a sí mismo ni al último administrador no eliminado. Revalidar conteo dentro de la operación, marcar eliminado_en y registrar evento. Conservar usuario y relaciones; no permitir nuevo login/revelación/autorización con administrador eliminado.
-Revelar propio folio: segundo administrador diferente y no eliminado autoriza con su folio. Actor=propietario activo, autorizador_id=tercero; registro sin ambos folios. No agregar un botón para ver folios de terceros. No guardar confirmación como permiso reutilizable para futuras acciones.
-Con un único admin superviviente no hay tercero para revelar: explicar que debe conservar su folio; no inventar recuperación por correo o excepción.
+Revelar propio folio: código enviado al correo guardado, de un solo uso. Actor=propietario activo; el registro no incluye el folio. No agregar un botón para ver folios de terceros. No guardar confirmación como permiso reutilizable para futuras acciones.
+Funciona también si queda un solo administrador (decisión del 10/12/2026; antes lo autorizaba otro administrador).
 
 ## 11. Apelaciones (RF-126–142)
 
@@ -381,7 +381,7 @@ Validación de esta entrega: PruebasComparador 7 passed, PruebasHistorial 6 pass
 Por indicación del propietario, se retira la revisión cada cinco segundos y las recargas al guardar o regresar al módulo. El catálogo se carga una vez por sesión al abrir el comparador; después solo se renueva con Actualizar. Las opciones se siguen comparando al seleccionarlas, con validación de acceso en cada consulta. Los resultados mostrados permanecen hasta una selección nueva o una actualización manual. Esta decisión sustituye las referencias anteriores a recargas automáticas del comparador.
 
 ## ServicioClientes — 28/11/2026
-listar, consultar, editarPerfil, deshabilitar, editarSimulacion y eliminarSimulacion usan conexiones del trabajador y transacciones. Se revalida el administrador no eliminado, rol exclusivo y folio de su sesión (salvo listado). Cliente objetivo se comprueba por ID y rol exclusivo. Los privilegios no se simulan creando una sesión de cliente: leerGuardada es un lector privado de ServicioAmortizacion que solo usa el servicio después de autorizar al administrador. Permite gestionar simulaciones de clientes suspendidos sin reactivarlos.
+listar, consultar, editarPerfil, deshabilitar, editarSimulacion y eliminarSimulacion usan conexiones del trabajador y transacciones. Se revalida el administrador no eliminado, rol exclusivo y folio de su sesión (salvo listar y consultar). Cliente objetivo se comprueba por ID y rol exclusivo. Los privilegios no se simulan creando una sesión de cliente: leerGuardada es un lector privado de ServicioAmortizacion que solo usa el servicio después de autorizar al administrador. Permite gestionar simulaciones de clientes suspendidos sin reactivarlos.
 Operaciones comparten GET_LOCK de registro/perfil para serializar validación de correos y escrituras locales. Se bloquean actor, cliente, suspensión y simulaciones/cuotas pertinentes. El folio no se conserva como autorización para acciones futuras. Perfil y simulaciones tienen una huella opaca del estado leído para rechazar ventanas obsoletas; no se expone el hash de contraseña al widget.
 Perfil normaliza nombres/correo, rechaza correo duplicado, cambios vacíos y nueva clave igual a la actual; PBKDF2 compartido. El administrador confirma con su folio, sin pedir la contraseña del cliente. No altera foto, último acceso, aceptación de términos ni rol. Estado: suspensión abierta prevalece; último acceso desde seis meses calendario inclusive significa Activo; NULL significa Inactivo / Sin acceso.
 Recálculo conserva simulacion.id, cliente_id y creada_en. Actualiza condiciones, sustituye cuotas completas, verifica integridad y audita antes/después en una transacción. Eliminación lógica conserva cuotas. Suspensión solo acepta Inactividad o Uso inapropiado y rechaza episodios duplicados. Actividad se confirma junto al cambio o todo se revierte. JSON incluye condiciones y cuotas para cambios de simulación; contraseñas solo como indicador de cambio, sin claves/hashes/folios. Consultas de fichas no generan eventos de modificación.
@@ -389,8 +389,8 @@ Recálculo conserva simulacion.id, cliente_id y creada_en. Actualiza condiciones
 Verificación de clientes: PruebasClientes 8 passed / 0 failed (incluidos inicio/cierre), historial 6/6, comparador 7/7 y amortización 7/7. Se verificaron persistencia desde otra conexión, permisos, validaciones, contraseña igual, protección de datos de auditoría, cuotas hasta 480, rechazo de ediciones obsoletas, rollback por fallos inyectados en cuota/actividad, suspensión, filtros y acciones reales de los cuatro diálogos. La base principal no se modificó durante las pruebas.
 
 ## ServicioAdministradores — 29/11/2026
-listar, consultar, crear, editar, eliminar y revelarPropio revalidan la sesión, rol exclusivo y baja lógica. Consultas protegidas y mutaciones exigen folio propio; revelarPropio no recibe ID objetivo y exige un autorizador distinto, vigente y unívoco. Se usa el mismo GET_LOCK de registro/perfil/clientes, transacciones y bloqueos de filas. El correo es único entre todas las cuentas, incluidas las bajas; el folio completo también se contrasta con administradores eliminados. Cien intentos de sufijo como máximo, sin modificar prefijos históricos.
-Edición verifica una huella del perfil y hash leídos al abrir la ficha; rechaza datos obsoletos, ausencia de cambios y reutilización de contraseña. Contraseñas con PBKDF2 compartido; foto y folio no se cambian desde el editor. ServicioAcceso::actualizarPerfil queda limitado a clientes para que ninguna ruta antigua omita la autorización administrativa. guardarFoto admite únicamente foto propia, revalida folio administrativo dentro de la transacción y conserva la compensación de archivos ante fallo SQL.
+listar, consultar, crear, editar, eliminar y revelarPropio revalidan la sesión, rol exclusivo y baja lógica. Los cambios en otras cuentas exigen folio propio; revelarPropio no recibe ID objetivo y exige el código del correo. Se usa el mismo GET_LOCK de registro/perfil/clientes, transacciones y bloqueos de filas. El correo es único entre todas las cuentas, incluidas las bajas; el folio completo también se contrasta con administradores eliminados. Cien intentos de sufijo como máximo, sin modificar prefijos históricos.
+Edición verifica una huella del perfil y hash leídos al abrir la ficha; rechaza datos obsoletos, ausencia de cambios y reutilización de contraseña. Contraseñas con PBKDF2 compartido; foto y folio no se cambian desde el editor. ServicioAcceso::actualizarPerfil queda limitado a clientes para que ninguna ruta antigua omita la autorización administrativa. guardarFoto admite únicamente foto propia y conserva la compensación de archivos ante fallo SQL.
 Alta, edición, baja y revelación confirman su evento en la misma transacción; si falla la actividad se revierte toda la operación. No se entregan folios antes del commit. Eventos guardan actor, entidad, antes/después y autorizador cuando procede, sin claves, hashes ni folios. Baja mantiene usuario e historial; cada operación posterior rechaza administradores eliminados. Las consultas normales no entregan credenciales. Nuevos administradores no reciben aceptación ficticia de términos: los campos permanecen NULL; se conserva la excepción de las doce semillas y la aceptación manual del registro público.
 
 Verificación del 29/11/2026: PruebasAdministradores 8 passed/0 failed; regresiones seleccionadas de PruebasAcceso (folioCancelacionYAccesoAdmin, perfilPersistente, editorPerfilYFotoAdmin) 5 passed/0 failed; PruebasClientes 8 passed/0 failed. Totales de QtTest incluyen inicialización y cierre. No se ejecutó la aserción de conteos de instalación de PruebasAcceso sobre la base reutilizada. Se cubrieron altas, edición, bajas, sesiones inválidas, cambios obsoletos, folios, foto, cancelación, error/reintento y rollback por fallo de auditoría. Folio propio se rechaza también ante duplicados introducidos fuera de la aplicación.
@@ -636,3 +636,124 @@ Solo interfaz; servicios y SQL sin cambios. Se conservan los `objectName` que us
 - `Tema.h`: estilos `QPushButton[encabezado="true"]` (activo claro, filtro cobre, foco de teclado) y `QMenu#menuEncabezado`.
 - Prueba nueva `PruebasClientes::interfazEncabezadosOrdenanYFiltran`.
 - Resultados: compilación sin errores; 10 suites, 80 aprobadas y 0 fallos (6 avisos conocidos), normal y con animaciones.
+
+## Verificación por correo, fase 1 — 09/12/2026
+
+- `Correo.h/.cpp`: interfaz `ServicioCorreo` y `CorreoSmtp`, que la hereda y envía por SMTP cifrado con `QSslSocket` (Gmail, puerto 465). Se comprueba el certificado y se valida el destinatario. Las pruebas usan otra clase hija que no envía nada.
+- `ServicioVerificacion.h/.cpp`: `enviar(correo, proceso)` y `comprobar(id, correo, proceso, codigo)`. Código de 6 dígitos del generador seguro del sistema, guardado con PBKDF2; vigencia de 10 minutos, un solo uso, 5 intentos, 60 s entre envíos y 5 por hora para cada correo y proceso. Un envío nuevo anula el anterior; si el correo falla, se borra el registro para reintentar. El envío ocurre sin transacción abierta.
+- Ambos esperan la red o calculan PBKDF2: deben usarse fuera del hilo gráfico.
+- `ConexionBD::rutaConfiguracion()` se separó de `abrir` para leer también el grupo `[correo]`.
+- `CalculadorPrestamos.exe --comprobar-correo` envía un mensaje de prueba de la cuenta configurada a sí misma.
+- `FINANCIONANTI_PROBAR_RED` habilita en `PruebasVerificacion` la conexión segura real con Gmail, sin iniciar sesión ni enviar.
+- Resultados: compilación sin avisos del compilador; `PruebasVerificacion` 12 aprobadas, y las diez suites anteriores 80 aprobadas, 0 fallos (sin `esquemaYSemillas`, como siempre). El propietario configuró su cuenta y recibió el correo de prueba.
+- Al compilar varias suites a la vez puede fallar la copia de `runtime` porque todas copian a la misma carpeta; con `-j 1` termina bien.
+
+## Verificación por correo, fase 2 — 09/12/2026
+
+El código es obligatorio en el servicio, no solo en la pantalla: ninguna función entrega una sesión ni crea una cuenta sin comprobarlo.
+
+| Paso | Registro | Inicio de sesión |
+|---|---|---|
+| 1. Revisa los datos y envía el código | `iniciarRegistro(datos)` | `iniciarIngreso(correo, clave, folio)` |
+| 2. Comprueba el código y termina | `registrar(datos, id, código)` | `ingresar(correo, clave, folio, id, código)` |
+
+- El paso 1 devuelve `requiereCodigo` y `codigo` (id y espera), nunca una sesión. En administradores devuelve antes `requiereFolio`; el correo se envía hasta que el folio es correcto.
+- El paso 2 vuelve a comprobar contraseña, folio y estado, porque pudieron cambiar mientras llegaba el correo. `ultimo_acceso` se actualiza aquí.
+- `ServicioAcceso` recibe el `ServicioCorreo`. `ejecutarAcceso` lo obtiene de `crearServicioCorreo` (Correo.h), que las pruebas cambian por uno simulado. Sin servicio de correo no se envía ni se acepta ningún código.
+- **Ajuste de los límites:** los códigos usados correctamente ya no cuentan para los 60 s ni para los 5 por hora, para que entrar y salir varias veces no bloquee a nadie. Si todavía no puede pedirse otro código pero el anterior sirve, se continúa con ese (`yaEnviado`). Anular un código ahora lo vence (`vence_en`); `usado_en` queda solo para los comprobados.
+- Si falta la tabla, el mensaje dice cuál es y dónde está su definición.
+- `pruebas/AccesoPruebas.h`: correo simulado y registro/ingreso completos para todas las suites.
+- Resultados: compilación sin avisos; `PruebasVerificacion` 11 aprobadas y 1 omitida (la conexión real, opcional); las otras diez suites 83 aprobadas y 0 fallos, sin `esquemaYSemillas`. Ninguna prueba envía correos. El recorrido con correo real lo prueba el propietario.
+
+## Diseño del correo, fase 2.5 — 09/12/2026
+
+- `PlantillaCorreo.h/.cpp`: `correoCodigo(destino, proceso, código, colores)` arma el mensaje en HTML (tablas y estilos en cada etiqueta, como exigen los programas de correo), con título y aviso según el proceso, más la versión de texto simple.
+- `MensajeCorreo` añade `html` y `logo`; si `html` está vacío se envía solo texto. `Correo.cpp` manda las dos versiones y el logo dentro del mensaje.
+- `dibujarEmblema` (MarcaFinancionanti.h) se separó de `iconoFinancionanti` para dibujar el logo fuera del hilo gráfico y con otros colores.
+- `--comprobar-correo` envía el diseño nuevo con el código de muestra 123456.
+- `PruebasVerificacion::disenoDelCorreo` comprueba el mensaje y deja vistas previas en `build-codex/correo-1.html` a `correo-3.html`.
+
+## Restablecer contraseña, fase 3 — 09/12/2026
+
+| Paso | Función | Qué hace |
+|---|---|---|
+| 1 | `iniciarRestablecer(correo)` | Envía el código si hay una cuenta con ese correo |
+| 2 | `comprobarRestablecer(correo, id, código)` | Revisa el código sin gastarlo |
+| 3 | `restablecer(correo, id, código, clave, confirmación)` | Vuelve a revisarlo, lo gasta y guarda la contraseña |
+
+- **No revela si el correo existe:** sin cuenta se responde igual, con los mismos límites, intentos y tiempo de espera, pero no se envía nada (`hayCuenta` falso en `ServicioVerificacion::enviar`). Límite conocido: si el correo no puede enviarse (sin internet), solo una cuenta real muestra ese error.
+- El código se gasta hasta guardar: equivocarse en la contraseña no obliga a pedir otro. Aplican las reglas de siempre y debe ser diferente de la actual.
+- No entrega sesión ni cambia `ultimo_acceso`: después se inicia sesión con código (y folio, si es administrador).
+- Clientes deshabilitados pueden cambiarla, pero siguen restringidos. Administradores dados de baja se tratan como correo sin cuenta.
+- El cambio no se registra en Actividad, porque ocurre sin una sesión administrativa.
+- Resultados: compilación sin avisos; `PruebasVerificacion` 12 aprobadas y 1 omitida (opcional); las otras diez suites 85 aprobadas y 0 fallos, sin `esquemaYSemillas`. Ninguna prueba envía correos.
+
+## Pruebas finales, fase 4 — 09/12/2026
+
+- Once suites: 98 aprobadas, 0 fallos y 0 omitidas, sin `esquemaYSemillas` (necesita una base recién instalada). Incluye la conexión segura real con Gmail, sin enviar nada. Compilación sin avisos.
+- `PruebasAcceso` (17) y `PruebasApelaciones` (9) también pasaron con animaciones; la primera, además, con mayor escala de pantalla.
+- `--comprobar-bd` correcto en la base aislada. Ni la contraseña de MySQL ni la del correo aparecen en los archivos que se suben a GitHub.
+- «Acerca de» ya explica el código y cómo recuperar la contraseña.
+- Límites: el correo real, Gmail en el celular y la red del lugar de la exposición los comprueba el propietario.
+
+## Código al cambiar el correo — 09/12/2026
+
+- Proceso nuevo `CambioCorreo`: el código llega al correo **nuevo**. Se exige en `ServicioAcceso::actualizarPerfil`, `ServicioClientes::editarPerfil` y `ServicioAdministradores::editar`, así que no puede saltarse desde la pantalla.
+- `iniciarCambioCorreo` rechaza, sin enviar nada, un correo inválido u ocupado, o un cliente que intente cambiar el de otra cuenta.
+- El código se revisa antes de guardar y se gasta (`marcarUsado`) en la misma transacción que el cambio: un folio, una contraseña o una auditoría fallida no lo desperdician.
+- No se pide en el alta de administradores ni cuando el correo no cambia.
+- `ServicioVerificacion` recibe ahora un puntero al servicio de correo: sin él, solo comprueba códigos.
+- Resultados: once suites, 103 aprobadas, 0 fallos y 0 omitidas, sin `esquemaYSemillas`; compilación sin avisos. `PruebasAcceso` y `PruebasApelaciones` también con animaciones.
+
+## Preferencias de apariencia — 10/12/2026
+
+- `Apariencia::cargar` y `guardar` usan `QSettings` con un archivo `.ini` de la persona: `AppData/Roaming/FinancionantiMex/apariencia.ini`. No toca MySQL ni `conexion.local.ini`.
+- `main.cpp` lo lee antes de crear las ventanas. Si falta, tiene valores desconocidos o una letra no está instalada, se usa el diseño original.
+- Cambiar el diseño tarda menos de un segundo: se vuelve a aplicar la hoja de estilo a todas las pantallas abiertas.
+- Resultados: once suites, 106 aprobadas, 0 fallos y 1 omitida (la conexión opcional con Gmail), sin `esquemaYSemillas`; compilación sin avisos.
+
+## Folio solo donde hace falta — 10/12/2026
+
+La tabla de reglas está en 01. Se aplican en el servicio; la ventana solo las acompaña.
+
+- `ServicioClientes::consultar(sesion, id)` y `ServicioAdministradores::consultar(sesion, id)` ya no reciben folio. Siguen exigiendo una sesión de administrador vigente.
+- `ServicioAdministradores::editar` pide folio solo si el ID es de otra cuenta. En la propia, cambiar la contraseña exige la actual (parámetro `actual`); escribir el folio no la sustituye.
+- `ServicioAcceso::guardarFoto` ya no recibe folio. Se quitaron `autorizarFolio` y `pedirFolio`, que quedaron sin uso.
+- **Revelar el folio:** proceso nuevo `RevelarFolio` (`REVELAR_FOLIO` en la tabla, sin cambiar el esquema).
+
+| Paso | Función | Qué hace |
+|---|---|---|
+| 1 | `ServicioAcceso::iniciarRevelarFolio(sesion)` | Envía el código al correo guardado en la base, no al de la sesión |
+| 2 | `ServicioAcceso::comprobarRevelarFolio(sesion, id, código)` | Lo revisa sin gastarlo |
+| 3 | `ServicioAdministradores::revelarPropio(sesion, código)` | Vuelve a revisarlo, lo gasta, registra la actividad y entrega el folio |
+
+- El código de otra cuenta o de otro proceso no sirve. Si la actividad no puede registrarse, el código no se gasta.
+- `autorizador_id` ya no se llena: los eventos anteriores lo conservan y se siguen mostrando.
+- El evento dice «Revelación del folio propio confirmada con un código enviado a su correo» y nunca incluye el folio.
+- **Sesión abierta sin vigilar:** cambiar el correo propio exige la contraseña actual, en clientes y administradores, al pedir el código (`iniciarCambioCorreo`) y al guardar. Así nadie puede quedarse con la cuenta ni ver el folio. Además se avisa al correo anterior (`avisoCambioCorreo`); si el aviso no puede enviarse, el cambio se conserva.
+- Resultados: once suites, 107 aprobadas, 0 fallos y 1 omitida (la conexión opcional con Gmail), sin `esquemaYSemillas`; compilación sin avisos. Ninguna prueba envía correos.
+
+## Personalizar, fase 5 — 10/12/2026
+
+- `Preferencias` cambia `cinta` por `fondo` (0 a 7) y agrega `tarjetas` y `botones` (0 a 2). Un número fuera de rango se ajusta al más cercano.
+- `cargar` todavía entiende la clave anterior: quien había quitado la cinta conserva el fondo liso.
+- Los estilos de tarjetas y botones son colores que calcula `Apariencia`; `Tema.h` los pide por nombre, por ejemplo `{principalFondo}`.
+- La base de datos no cambió.
+- Resultados: once suites, 108 aprobadas, 0 fallos y 1 omitida (la conexión opcional con Gmail), sin `esquemaYSemillas`; compilación sin avisos.
+
+## Logo y documentos, fase 6 — 11/12/2026
+
+- `correoCodigo` ya no recibe colores: los pide al tema con `colorTema`. Se quitó `ColoresCorreo`.
+- `Amortizacion.cpp`: `dibujarPdf` usa los colores `impreso`, `sobreImpreso`, `filaImpresa` y `tinta`, y la letra de `Apariencia::fuente`. La función interna `escribir` reduce un texto hasta que quepa en su zona. Siguen siendo 22 cuotas por página.
+- El correo y el PDF se preparan en otro hilo, así que `Apariencia` protege sus colores con un `QMutex`.
+- `IlustracionAcceso` une tres capas (círculo, ropa teñida y figura). Necesita `acceso-figura.png` y `acceso-acento.png`.
+- El único archivo con colores propios, además de `Apariencia.cpp`, es `AvatarUsuario.h`.
+- La base de datos no cambió.
+- Resultados: once suites, 108 aprobadas, 0 fallos y 1 omitida (la conexión opcional con Gmail), sin `esquemaYSemillas`; compilación sin avisos.
+
+## Revisión final, fase 7 — 11/12/2026
+
+- Se revisó el código nuevo: permisos, códigos de verificación, folio y envío de correo. No hizo falta corregir ninguna regla.
+- `CMakeLists.txt` crea la carpeta `runtime` si no existe. Antes, una copia recién descargada de GitHub no terminaba de compilar.
+- Resultados: once suites, 108 aprobadas, 0 fallos y 1 omitida (la conexión opcional con Gmail), sin `esquemaYSemillas`; compilación sin avisos. Una copia con solo los archivos que irían a GitHub también compiló.
+- Conocido y aceptado: el alta de administradores no pide código; sin internet nadie puede iniciar sesión.

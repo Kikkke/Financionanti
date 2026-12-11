@@ -21,6 +21,7 @@
 
 bool animacionesActivas()
 {
+    if (!Apariencia::actual().preferencias().animaciones) return false;
     static const bool activas = [] {
         const QByteArray forzar = qgetenv("FINANCIONANTI_ANIMACIONES");
         if (forzar == "0") return false;
@@ -98,7 +99,7 @@ public:
         setObjectName("giroOcupado");
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setFixedSize(16, 16);
-        color = QColor(b->property("rol").toString() == QLatin1String("principal") ? "#f6c9b6" : "#ed916f");
+        color = colorTema(b->property("rol").toString() == QLatin1String("principal") ? "acentoClaro" : "acento");
         b->installEventFilter(this);
         b->setProperty("ocupado", true);
         repulir(b);
@@ -219,10 +220,8 @@ protected:
     {
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
-        QColor relleno("#ed916f");
-        relleno.setAlphaF(0.20 * intensidad);
-        QColor borde("#ed916f");
-        borde.setAlphaF(0.75 * intensidad);
+        const QColor relleno = colorTema("acento", qRound(51 * intensidad));
+        const QColor borde = colorTema("acento", qRound(191 * intensidad));
         p.setPen(QPen(borde, 1.5));
         p.setBrush(relleno);
         p.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 8, 8);

@@ -6,7 +6,7 @@ Consolidación: 25/11/2026. Actualizado: 02/12/2026. Leer [00](00_SISTEMA_Y_REQU
 
 Aplicación de escritorio C++/Qt Widgets. Referencias principales: login, dashboard y tarjetas ya aprobados por el usuario. El antiguo DESIGN.md con referencia Raycast solo aportó bordes, ritmo y composición; nunca autorizó sustituir la paleta. La referencia de preguntas frecuentes de Samsung inspiró la cuadrícula de Acerca de, no el fondo blanco.
 
-Nombre: FinancionantiMex. Eslogan: «Una forma impresionanti de obtener un préstamo». Logo: bolsa/moneda con símbolo monetario y cuernos, reinterpretada del boceto del usuario; cobre y transparente. Está dibujado en `MarcaFinancionanti.h`, disponible como PNG en `assets/FinancionantiMex-logo.png`, y aparece en acceso, navegación, iconos de ventanas y PDF. No cambiar por un logo genérico.
+Nombre: FinancionantiMex. Eslogan: «Una forma impresionanti de obtener un préstamo». Logo: bolsa/moneda con símbolo monetario y cuernos, reinterpretada del boceto del usuario; del color del tema (cobre en el original) y transparente. Está dibujado en `MarcaFinancionanti.h`, disponible como PNG en `assets/FinancionantiMex-logo.png`, y aparece en acceso, navegación, iconos de ventanas y PDF. No cambiar por un logo genérico.
 
 La ilustración de acceso muestra a una persona con documento, monedas y calculadora, delante de un círculo gris cálido. Afuera es transparente. El usuario rechazó el contorno blanco grueso tipo pegatina: conservar trazos oscuros finos, círculo de fondo y detalles cobre. Login y registro comparten ilustración.
 
@@ -31,15 +31,17 @@ La ilustración de acceso muestra a una persona con documento, monedas y calcula
 | Deshabilitado | Fondo #242124, texto #AAA0A0 |
 
 Fuente Segoe UI; base 14 px, títulos 26–28 px, métricas 25–29 px, secundarios 12 px. Tarjetas con radio 16 px, campos/botones 8 px, tarjeta de acceso 20 px. Bordes finos, borde superior más claro, sin sombras grandes. Espaciado basado en 8 px: bloques 16–24, interiores 20–24, controles 8–12.
-`Tema.h` centraliza QSS; revisar también estilos locales en componentes antes de corregir un selector. Evitar cambios globales que arreglen un control y rompan login/calendario.
+Los colores y la letra se definen solo en `Apariencia.cpp` (los valores de la tabla son aproximados: casi todos se calculan a partir de ocho colores) y `Tema.h` reúne los estilos, que los piden por nombre: `{acento}`. No escribir colores en otros archivos; una prueba lo impide. Evitar cambios globales que arreglen un control y rompan login/calendario.
 
 ## 3. Fondo, imágenes y recursos
 
-`FondoAcceso.h` pinta la cinta y el halo cobre sobre negro. No sustituirlo por un rectángulo negro plano en Inicio, Historial, Comparador, Acerca de ni administración. Paneles y etiquetas exteriores deben dejar visible el fondo; usar superficies oscuras solo donde ayudan a leer datos.
+`FondoAcceso.h` pinta el fondo elegido en «Apariencia» (el original es la cinta con halo cobre sobre negro; los dibujos están en `DibujoFondo.cpp`). No sustituirlo por un rectángulo negro plano en Inicio, Historial, Comparador, Acerca de ni administración. Paneles y etiquetas exteriores deben dejar visible el fondo; usar superficies oscuras solo donde ayudan a leer datos.
 
 | Recurso | Uso y conservación |
 |---|---|
-| assets/acceso.png | Hero compartido login/registro; círculo cálido y persona, sin contorno blanco exterior |
+| assets/acceso.png | Imagen original del inicio de sesión. La aplicación usa sus dos capas, pero debe conservarse |
+| assets/acceso-figura.png | Capa de la persona, el papel, las monedas y la calculadora; no cambia de color |
+| assets/acceso-acento.png | Capa de la ropa y los detalles, en blanco; se tiñe con el color del tema |
 | assets/simulador.png | Calculadora/monedas, cabecera |
 | assets/historial.png | Carpeta/documentos/reloj |
 | assets/comparador.png | Balanza y dos documentos |
@@ -58,6 +60,8 @@ Carga de imágenes: assets junto al ejecutable, después carpeta fuente definida
 | main.cpp | QApplication, tema, estilo de selectores |
 | VentanaAcceso.cpp/.h | Composición de marca y formulario, contenedor de paneles |
 | PantallaLogin.cpp/.h | Correo, contraseña, ojo, navegación |
+| PantallaCodigo.cpp/.h | Código de 6 dígitos para terminar el registro, el inicio de sesión o el cambio de contraseña |
+| PantallaRestablecer.cpp/.h | «¿Olvidaste tu contraseña?»: correo y contraseña nueva |
 | PantallaRegistro.cpp/.h | Datos separados, scroll, aceptación y CasillaTerminos |
 | TerminosRegistro.h | Documento completo v1 de 17/11/2026 y diálogo de lectura |
 | PanelPrincipal.cpp/.h | Barra lateral cliente, Inicio y Mi cuenta, integración de módulos |
@@ -95,7 +99,7 @@ Carga de imágenes: assets junto al ejecutable, después carpeta fuente definida
 
 ### Acceso y registro
 
-Dos zonas: marca/ilustración izquierda y formulario derecha. Fondo compartido. Ventana de referencia 1180×820, mínimo actual 920×700. La tarjeta actual tiene máximo 470 px lógicos; respetar escalado Windows, no deducir medidas directamente de capturas a 125 %.
+Dos zonas: marca/ilustración izquierda y formulario derecha. Fondo compartido. Ventana de referencia 1180×820, mínimo actual 760×520 (antes 920×700, que no cabía en muchas laptops). La tarjeta actual tiene máximo 470 px lógicos; respetar escalado Windows, no deducir medidas directamente de capturas a 125 %.
 Login conserva correo y contraseña (no nombres/apellidos para autenticarse), ojo, iniciar sesión, crear cuenta y el detalle amistoso `:)` aprobado. Los atajos Demo fueron retirados: el formulario valida las credenciales reales y solicita folio solo después de verificar la contraseña administrativa.
 Registro: Nombre(s), Apellido paterno, Apellido materno, correo, nacimiento, contraseña y confirmación. Los apellidos están en **filas independientes nativas de QFormLayout**: la versión en dos columnas comprimió campos y encimó correo. No regresar a ella sin verificar su geometría.
 Scroll **solo dentro del registro** si falta altura; sin borde ni fondo adicional. No envolver login y registro completos con un scroll que agregue marcos grises o encoga el formulario. Ya se quitaron las leyendas «Empieza a explorar…» y «Acceso de demostración» del registro.
@@ -133,7 +137,7 @@ Ficha con identidad, fecha de nacimiento, último acceso, estado y número de si
 
 ### Administradores y ficha
 
-Tarjetas con avatar, nombre completo, correo y distintivo de sesión. Alta compacta; no grandes botones de eliminar ocupando toda la tarjeta. Consultar requiere folio propio. Foto editable únicamente en la ficha de la cuenta en sesión; no añadir controles de cámara en fichas ajenas. Folio oculto salvo flujo autorizado de revelar propio; contraseña nunca visible en ficha. Alta muestra folio recién generado para copiar. Mantener confirmación de contraseña en alta y edición.
+Tarjetas con avatar, nombre completo, correo y distintivo de sesión. Alta compacta; no grandes botones de eliminar ocupando toda la tarjeta. Consultar no pide folio. Foto editable únicamente en la ficha de la cuenta en sesión; no añadir controles de cámara en fichas ajenas. Folio oculto salvo flujo autorizado de revelar propio; contraseña nunca visible en ficha. Alta muestra folio recién generado para copiar. Mantener confirmación de contraseña en alta y edición.
 
 ### Apelaciones y actividad
 
@@ -143,7 +147,7 @@ Actividad: tres métricas (acciones filtradas, administradores distintos partici
 ### Editor de foto compartido
 
 Avatar circular por defecto; vista previa circular del recorte cuadrado. Seleccionar imagen, acercamiento 100–300 %, horizontal/vertical 0–100 con centro 50. Selección actual inicia zoom 120 % para facilitar movimiento. Deshabilitar desplazamiento solo si no existe margen real y explicar que se aumente zoom. Foto final actual 512×512; carga se reduce a 2048×2048, rechaza >12000 px por lado o decodificación inválida.
-Admite PNG/JPG/JPEG/WEBP/BMP según QImageReader disponible. Restablecer icono solo modifica vista previa; guardar confirma; cancelar descarta todo. Administrador confirma con su folio; cliente solo cambia su propia imagen. Mantener foto coherente en sidebar, perfil y listados después de guardar.
+Admite PNG/JPG/JPEG/WEBP/BMP según QImageReader disponible. Restablecer icono solo modifica vista previa; guardar confirma; cancelar descarta todo. Cada quien cambia solo su propia imagen. Mantener foto coherente en sidebar, perfil y listados después de guardar.
 
 ## 7. Comprobaciones visuales obligatorias
 
@@ -247,14 +251,14 @@ Ajuste solicitado: los selectores del comparador muestran únicamente el nombre,
 
 ## Directorio y ficha de clientes conectados — 28/11/2026
 GestionClientes.h/.cpp sustituye la rama temporal de Clientes de PanelAdministrador. Se conservan tarjetas, fondo, filtros y composición; se usa una columna en ancho reducido y dos en ancho amplio. Búsqueda por nombre/correo ignora acentos y mayúsculas. Fecha nula muestra Sin acceso; contador y filtros usan simulaciones no eliminadas. Actualizar conserva búsqueda/filtros y un fallo limpia las tarjetas obsoletas.
-Ficha: consulta por ID con folio, foto del propietario, nombres separados en edición, nacimiento, último acceso, estado/motivo y simulaciones persistidas. Cada acción pide una nueva autorización; cancelar no cambia datos. El editor de perfil comparte validaciones (nombres/apellidos hasta 40, ambos obligatorios, correo, mayoría de edad y contraseña); vacío en ambas contraseñas conserva la existente. Edición de simulación usa el motor y sus límites, muestra totales antes de confirmar y reemplaza cuotas al guardar. Guardado correcto cierra la ficha y recarga el directorio para evitar datos viejos. Formularios largos tienen scroll; durante escrituras no se permite cerrar el diálogo.
+Ficha: consulta por ID, sin folio; foto del propietario, nombres separados en edición, nacimiento, último acceso, estado/motivo y simulaciones persistidas. Cada cambio pide su propio folio; cancelar no cambia datos. El editor de perfil comparte validaciones (nombres/apellidos hasta 40, ambos obligatorios, correo, mayoría de edad y contraseña); vacío en ambas contraseñas conserva la existente. Edición de simulación usa el motor y sus límites, muestra totales antes de confirmar y reemplaza cuotas al guardar. Guardado correcto cierra la ficha y recarga el directorio para evitar datos viejos. Formularios largos tienen scroll; durante escrituras no se permite cerrar el diálogo.
 
 Revisión visual de clientes: capturas nativas a 1180×820 y 920×700, ficha, editor de perfil y editor de simulación. Controles accesibles mediante scroll. Artefactos e informes de prueba en build-codex (no versionados).
 
 ## Directorio de administradores conectado — 29/11/2026
 GestionAdministradores.h/.cpp sustituye el listado y formularios temporales de PanelAdministrador. Conserva fondo, tarjetas y navegación aprobados. Búsqueda por nombre/correo ignora acentos y mayúsculas; Actualizar conserva la búsqueda; fallar la carga retira tarjetas viejas y permite reintentar. Rejilla de dos columnas o una según ancho, formularios con scroll y controles bloqueados durante operaciones asíncronas.
-La ficha requiere folio de la sesión, muestra contraseña protegida y folio reservado. Alta y edición tienen nombres y apellidos separados (40 caracteres cada uno), nacimiento, correo y doble contraseña. En edición, ambas contraseñas vacías conservan la actual. Guardar vuelve a pedir folio; cancelar no registra actividad. No se muestra la cámara en fichas ajenas. Foto propia pide folio nuevamente al guardar; nombre y avatar de la barra lateral se actualizan al confirmar MySQL.
-El folio creado se entrega en un diálogo seleccionable después del alta, sin copiar automáticamente al portapapeles. Revelar mi folio solo aparece en la tarjeta propia y exige otro administrador. No hay revelación para terceros; con un único administrador se explica por qué no está disponible. Eliminar está deshabilitado para la sesión propia y el último administrador; el servicio revalida estas condiciones.
+La ficha se abre sin folio; muestra contraseña protegida y folio reservado. Alta y edición tienen nombres y apellidos separados (40 caracteres cada uno), nacimiento, correo y doble contraseña. En edición, ambas contraseñas vacías conservan la actual. Guardar los datos de otro administrador pide folio; los propios, no. Cancelar no registra actividad. No se muestra la cámara en fichas ajenas. Al guardar la foto propia, nombre y avatar de la barra lateral se actualizan al confirmar MySQL.
+El folio creado se entrega en un diálogo seleccionable después del alta, sin copiar automáticamente al portapapeles. Revelar mi folio solo aparece en la fila propia y pide un código enviado al correo. No hay revelación para terceros. Eliminar está deshabilitado para la sesión propia y el último administrador; el servicio revalida estas condiciones.
 
 Revisión visual nativa del 29/11/2026: directorio a 1180×820 y 920×700, ficha y editor con desplazamiento vertical. Capturas admins-normal.png, admins-reducido.png, admin-editor.png y admin-ficha.png en build-codex. Se comprobó actualización del saludo tras editar datos propios, ausencia de cámara ajena y recorrido completo de alta/edición/revelación/baja mediante QtTest.
 
@@ -395,7 +399,7 @@ El propietario pidió mejorar las fichas y los editores de cliente y administrad
 
 El propietario pidió mejorar Editar simulación, añadir el ojito al folio del login y unificar las confirmaciones con folio. Es la primera de cuatro fases acordadas (Fase 0 a Fase 3), una por entrega.
 
-**Decisión retirada.** El enlace y el aviso «¿Olvidaste tu contraseña?» se quitaron por completo, a petición del propietario. El login vuelve a ser el del commit anterior más el ojito del folio. No hay recuperación de contraseña en la app.
+**Decisión retirada.** El enlace y el aviso «¿Olvidaste tu contraseña?» se quitaron por completo, a petición del propietario. El login vuelve a ser el del commit anterior más el ojito del folio. No hay recuperación de contraseña en la app. (Volvió el 09/12/2026, ya funcional; ver el final.)
 
 **Editar simulación** (`editorSimulacionCliente`) usa `armarDialogoPersona`:
 - Encabezado «EDITANDO» con el nombre de la simulación y «Simulación de» el cliente.
@@ -619,3 +623,120 @@ Como en el Historial, la página de Clientes ya no tiene la fila de desplegables
 **Comprobación.** Capturas en `build-revision-claude/filtros-tabla/` al 100 %, 125 % y 150 %; menús en `build-codex/clientes-menu-*.png`.
 
 **Volver atrás.** Copiar los archivos de `build-revision-claude/antes-filtros-tabla/`.
+
+## Pantalla del código — 09/12/2026
+
+Tercera página de la tarjeta de acceso, con el mismo diseño que el login. La usan el registro y el inicio de sesión:
+- **«Revisa tu correo»:** dice para qué es el código y a qué correo se envió; un correo muy largo se recorta con «…».
+- **Campo:** centrado y grande; solo conserva números, así se puede pegar «123 456». Enter o «Verificar código» lo envían.
+- **Errores:** texto cobre y sacudida del campo, como en el login. Indica cuántos intentos quedan.
+- **«Reenviar código en 58 s»:** cuenta regresiva; al llegar a cero se habilita. Si la espera es larga se muestra en minutos.
+- **«Volver»:** al registro, con los datos conservados; al login, con el correo escrito y la contraseña vacía. Si el código sigue vigente, se reutiliza y se avisa.
+
+**Comprobación.** Capturas de `PruebasAcceso::pantallaCodigo` en `build-codex/codigo-*.png` a 1180 × 820 y 920 × 700, al 125 %.
+
+## ¿Olvidaste tu contraseña? — 09/12/2026
+
+Enlace a la derecha, bajo la contraseña del login. Recorrido dentro de la misma tarjeta:
+1. **Correo:** aparece escrito el que ya estuviera en el login.
+2. **Código:** la pantalla de siempre. Dice «Si este correo tiene una cuenta…» para no revelar si existe.
+3. **Contraseña nueva:** dos campos con ojito, aviso de coincidencia y reglas.
+4. **De vuelta al login:** con el correo escrito y el aviso verde «Tu contraseña se cambió. Ya puedes iniciar sesión.».
+
+**Comprobación.** Capturas de `PruebasAcceso::pantallaRestablecer` en `build-codex/restablecer-*.png` a 1180 × 820 y 920 × 700, al 125 %.
+
+## Confirmar el correo nuevo — 09/12/2026
+
+Al guardar con un correo distinto, en «Editar mi cuenta» o en los editores de clientes y administradores, se abre la ventana «Confirma el correo nuevo» con la misma pantalla del código.
+- **En administración:** primero el código y después el folio. El texto indica pedirle el código a la persona.
+- **«Volver»:** regresa al editor sin guardar nada.
+- Los tres editores avisan que cambiar el correo requiere un código.
+
+**Comprobación.** Capturas `build-codex/confirmar-correo.png` y `confirmar-correo-admin.png`.
+
+## Apariencia, fase 1 — 09/12/2026
+
+Los colores y la letra están ahora en un solo lugar. El aspecto es el mismo: 21 pantallas comparadas antes y después conservan su distribución, con diferencias de tono que no se notan a simple vista.
+- También se probó un tema claro inventado: todas las pantallas cambiaron al momento. Falta para las siguientes fases: la imagen de entrada, el círculo de iniciales y las flechas de los selectores, además del correo y el PDF.
+
+Resultados: once suites, 103 aprobadas, 0 fallos y 1 omitida (la conexión opcional con Gmail), sin `esquemaYSemillas`; compilación sin avisos.
+
+## Apariencia, fase 2 — 10/12/2026
+
+Nuevo apartado «Apariencia», el último del menú de clientes y administradores (icono de paleta).
+- **Opciones** (izquierda, con su propio desplazamiento): 15 temas en miniatura, separados en oscuros y claros; 12 letras, cada nombre escrito con la suya; y listas para tamaño, grosor, menú lateral, fondo, animaciones y esquinas.
+- **Vista previa** (derecha, siempre visible): una pantalla en miniatura. La aplicación no cambia hasta «Aplicar cambios». «Restaurar diseño original» se aplica enseguida.
+- **Se guarda** en la computadora y se ve desde el inicio de sesión. Es el mismo para todas las cuentas de esa computadora.
+- **Menú solo con iconos:** 88 px de ancho; el nombre aparece al pasar el puntero. El menú completo crece si una letra ancha lo necesita.
+- **Temas claros:** flechas oscuras en las listas, iniciales con fondo claro y barra de título de Windows clara.
+- El diseño original quedó idéntico: se compararon las capturas de antes y después, y solo cambia el apartado nuevo.
+
+Pendiente para la fase 4: imagen de entrada, correo y PDF.
+
+## Apariencia, fase 3 — 10/12/2026
+
+Todo cabe con cualquier letra, tamaño, grosor y ventana. El diseño original a 1180×820 se ve igual que antes.
+- **Ventana:** se puede reducir hasta 760×520 y nunca se abre más grande que la pantalla.
+- **Menú lateral:** si la ventana es angosta, queda solo con iconos; al agrandarla, regresan los textos. Si es baja, se desplaza.
+- **Acceso:** la ilustración se oculta si no cabe junto al formulario. Los formularios se desplazan.
+- **Filas que pasan a columna:** encabezados, formulario y resumen del simulador, cabecera de Mi cuenta, pie de la amortización y temas de la ayuda.
+- **Listas de clientes y administradores:** cada fila pasa a dos renglones cuando el nombre ya no cabe.
+- **Historial:** en ventanas angostas se ocultan la tasa y el plazo, que siguen en la tabla de amortización.
+- **Ventanas emergentes:** crecen con la letra sin salirse de la pantalla y sus botones quedan siempre a la vista. También los de «Tu foto de perfil».
+
+**Comprobación.** Una herramienta fuera del proyecto buscó textos, botones, tablas y ventanas cortadas en todas las pantallas. Se midieron las 12 letras en «Muy grande» y «Gruesa» a 1180×820 y 760×520; el diseño original, también a 920×700. Las ventanas emergentes se midieron con Segoe UI normal y muy grande.
+
+Resultados: once suites, 107 aprobadas, 0 fallos y 1 omitida (la conexión opcional con Gmail), sin `esquemaYSemillas`; compilación sin avisos.
+
+## Folio solo donde hace falta — 10/12/2026
+
+El propietario pidió que el folio no estorbe en acciones sencillas.
+
+| Acción del administrador | Qué pide |
+|---|---|
+| Ver fichas de clientes o administradores | Nada |
+| Cambiar sus datos o su foto | Nada; si cambia el correo, su contraseña actual y el código que llega al nuevo (igual en los clientes) |
+| Cambiar su contraseña | Su contraseña actual (campo nuevo en «Editar mi cuenta») |
+| Revelar su folio | Un código que llega a su correo |
+| Agregar, editar, deshabilitar o eliminar a otros, sus simulaciones, o resolver apelaciones | Su folio |
+| Iniciar sesión | Contraseña, folio y código, como antes |
+
+- «Revelar mi folio» envía el código y abre la misma pantalla de código del inicio de sesión; al comprobarlo aparece el folio. Funciona aunque haya un solo administrador.
+- Los errores al abrir una ficha se muestran encima de la lista.
+- La nota bajo la lista dice «Agregar, editar o eliminar a otro administrador se confirma con tu folio.».
+
+Resultados: ver 02.
+
+## Apariencia, fase 5: personalizar — 10/12/2026
+
+- **Tres pestañas:** «Temas» (35 miniaturas), «Letra» (21) y «Diseño». Cada una muestra solo sus opciones, para no desplazarse tanto. La vista previa sigue a la derecha.
+- **Iconos en lugar de listas:** cada opción es un botón con un dibujo y su nombre (`SelectorIconos`). Se acomodan en filas parejas según el ancho.
+- **Fondos:** cinta, liso, degradado, ondas, puntos, cuadrícula, círculos y luces. Usan los colores del tema.
+- **Tarjetas:** con borde, con sombra o planas. **Botones:** contorno, rellenos o suaves. Los rojos de eliminar no cambian.
+- **Inicio de sesión:** un botón con una paleta, arriba a la derecha de la tarjeta, abre las mismas opciones. Está en iniciar sesión, crear cuenta, código y recuperar contraseña.
+- El botón «Restaurar diseño original» ahora dice «Restaurar original».
+- El diseño inicial de la aplicación no cambió.
+
+**Comprobación.** Con una herramienta fuera del proyecto se abrieron todas las pantallas del cliente y el acceso con las 21 letras en «Muy grande» y «Gruesa», a 1180×820 y 760×520: nada se sale ni se corta. También se revisaron capturas con los temas coquetos y cada estilo de tarjeta y botón.
+
+## Apariencia, fase 6: logo y documentos — 11/12/2026
+
+- **Imagen del inicio de sesión:** la blusa, los aretes, el sello y una tecla toman el color del tema; el círculo de fondo también. Piel, cabello, papel y monedas no cambian. Cuando el acento es casi negro («Papel y tinta», «Banco clásico»), la ropa se aclara para que se vean sus líneas.
+- **Logo:** el icono de todas las ventanas y mensajes también sigue el tema.
+- **Correo:** fondo, tarjeta, textos, código y logo con los colores del tema. En los temas claros se marca como correo claro.
+- **PDF:** hoja blanca; logo, encabezado y filas con el color del tema, y la letra elegida. Si el acento es casi blanco («Blanco y negro», «Plata lunar»), se oscurece para que se note. El nombre de la simulación ocupa su propia línea y se reduce si es muy largo.
+
+**Comprobación.** Se revisaron capturas del inicio de sesión con los 35 temas, el correo con diez y el PDF con las 21 letras. No se envió ningún correo.
+
+## Revisión final, fase 7 — 11/12/2026
+
+- **Ayuda:** «Cómo usar el software» tiene la sección «Cambia la apariencia». También se corrigió una frase: en el monto, las comas se ponen solas.
+- Se recorrieron todas las pantallas de cliente y administrador con cuatro diseños distintos, entre ellos uno con letra muy grande y gruesa a 760×520. Nada se corta ni se sale.
+- En la base de pruebas, que tiene 688 apelaciones, esa lista tarda unos segundos en acomodarse. Con pocas es inmediato, así que no se cambió.
+
+### Vista previa de «Apariencia» — 11/12/2026
+
+- El propietario notó que, tras cambios bruscos, la vista previa no se leía bien. Con letra grande y poco alto, sus textos se aplastaban.
+- Ahora la vista previa se desplaza si no cabe y vuelve arriba al cambiar de tema o letra. Su ancho también se ajusta al aplicar otra letra, sin esperar a cambiar el tamaño de la ventana.
+- Muestra la diferencia entre las animaciones completas y las reducidas con «Ver animaciones», o al elegir una de las dos. El propietario pidió verlas en el recuadro principal, sin tener que deslizar: el botón está junto al título «Vista previa».
+- Comprobado: 48 cambios al azar en cuatro tamaños de ventana, sin textos cortados en la vista previa; `PruebasPresentacion`, 13 aprobadas y 0 fallos.

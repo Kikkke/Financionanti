@@ -1,8 +1,8 @@
 # Guía de TODO el código de FinancionantiMex
 
-Esta carpeta explica el código propio del proyecto, revisado durante el **30 de noviembre y 1 de diciembre de 2026**. Está pensada para estudiar, recorrer los archivos en Qt Creator y preparar la exposición. La explicación se organiza por responsabilidades, clases, funciones y bloques internos; no repite cada llave o cada instrucción de maquetación como si fuera una función distinta.
+Esta carpeta explica el código propio del proyecto, revisado por última vez el **11 de diciembre de 2026**. Está pensada para estudiar, recorrer los archivos en Qt Creator y preparar la exposición. La explicación se organiza por responsabilidades, clases, funciones y bloques internos; no repite cada llave o cada instrucción de maquetación como si fuera una función distinta.
 
-**No se modificó la aplicación para crear esta guía.** La exposición principal se actualizó el 2 de diciembre de 2026: utiliza las clases principales del diagrama en diez cabeceras independientes, con toda su lógica dentro de los `.h`, sin `.cpp` y sin Qt. El documento 18 conserva las evidencias de POO de la aplicación real, donde también existen declaraciones `friend`.
+La exposición principal se actualizó el 2 de diciembre de 2026: utiliza las clases principales del diagrama en diez cabeceras independientes, con toda su lógica dentro de los `.h`, sin `.cpp` y sin Qt. El documento 18 conserva las evidencias de POO de la aplicación real, donde también existen declaraciones `friend`.
 
 ## Orden recomendado
 
@@ -28,10 +28,11 @@ Esta carpeta explica el código propio del proyecto, revisado durante el **30 de
 | [16 · Pruebas](16-pruebas.md) | Para qué sirve cada caso automatizado y sus auxiliares. |
 | [17 · Mapa de archivos](17-mapa-de-archivos.md) | Correspondencia exhaustiva entre archivos propios y módulos. |
 | [18 · POO en la aplicación](18-poo-en-la-aplicacion.md) | Evidencias de los conceptos en los archivos originales y relación con Qt. |
+| [19 · Apariencia](19-apariencia.md) | Temas, letras, vista previa y menú solo con iconos. |
 
 ## Qué significa «todo» en esta carpeta
 
-Se cubren todos los `.h` y `.cpp` propios de la raíz, los diez archivos de pruebas, el script SQL, CMake y los recursos del programa. También se explican las funciones pequeñas, las estructuras de datos, las señales, los estados privados, las lambdas importantes, las consultas y las salidas por error. Los bloques repetidos de botones, tablas o cuotas se explican por su patrón y por la finalidad de sus datos.
+Se cubren todos los `.h` y `.cpp` propios de la raíz, los archivos de pruebas, el script SQL, CMake y los recursos del programa. También se explican las funciones pequeñas, las estructuras de datos, las señales, los estados privados, las lambdas importantes, las consultas y las salidas por error. Los bloques repetidos de botones, tablas o cuotas se explican por su patrón y por la finalidad de sus datos.
 
 Las carpetas de compilación, el código generado por Qt, las bibliotecas de terceros y los binarios de `runtime` son dependencias o productos de construcción: no son módulos escritos por nosotros. Las imágenes se describen como recursos. No se reproducen credenciales locales ni contraseñas de cuentas. Los cinco documentos anteriores de `documentacion` siguen siendo la documentación general; esta carpeta es el material de estudio del código.
 
@@ -42,7 +43,9 @@ flowchart TD
     A[main y configuración] --> B[VentanaAcceso]
     B --> C[Login y registro]
     C --> D[ServicioAcceso]
+    D --> M[Código por correo]
     D --> DB[(MySQL)]
+    B --> P[Apariencia]
     B --> E[PanelPrincipal]
     B --> F[PanelAdministrador]
     B --> G[Apelaciones de cuenta restringida]

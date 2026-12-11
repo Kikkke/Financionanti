@@ -4,7 +4,7 @@ Fuente: [bd/Financionanti.sql](../../bd/Financionanti.sql). Esta guía describe 
 
 ## Estructura del script
 
-Los comentarios iniciales indican instalación nueva y validaciones de negocio en C++. `CREATE DATABASE financionantimex` crea el esquema y `USE` lo selecciona. Se crean ocho tablas en orden compatible con sus referencias. Después se insertan cuentas, roles, una suspensión y simulaciones con sus cuotas.
+Los comentarios iniciales indican instalación nueva y validaciones de negocio en C++. `CREATE DATABASE financionantimex` crea el esquema y `USE` lo selecciona. Se crean nueve tablas en orden compatible con sus referencias. Después se insertan cuentas, roles, una suspensión y simulaciones con sus cuotas.
 
 Es un script para una instalación nueva, no una migración ni una operación idempotente: no incluye DROP automático ni IF NOT EXISTS. Ejecutarlo sobre una base ya creada puede dar errores de objetos existentes.
 
@@ -64,9 +64,13 @@ Contiene `usuario_id`, clave primaria y foránea hacia usuario. Es una relación
 
 ### actividad_administrativa
 
-`id` autoincremental; `administrador_id` referencia actor; `autorizador_id NULL` referencia al segundo administrador cuando corresponde; `accion VARCHAR(64)` identifica operación; `entidad VARCHAR(32)` indica tipo de objetivo; `entidad_id NULL` identifica ese objetivo; `descripcion TEXT` resume; `antes/despues TEXT NULL` contienen instantáneas JSON y `creada_en` marca fecha.
+`id` autoincremental; `administrador_id` referencia actor; `autorizador_id NULL` referencia al segundo administrador en eventos anteriores al 10/12/2026 (ya no se llena); `accion VARCHAR(64)` identifica operación; `entidad VARCHAR(32)` indica tipo de objetivo; `entidad_id NULL` identifica ese objetivo; `descripcion TEXT` resume; `antes/despues TEXT NULL` contienen instantáneas JSON y `creada_en` marca fecha.
 
 `entidad_id` es una referencia interpretada según `entidad`; no tiene una FK universal hacia todas las tablas. Los responsables sí cuentan con sus FK.
+
+### codigo_verificacion
+
+`id` autoincremental; `correo` y `proceso` indican a quién y para qué se envió; `codigo_hash` guarda el código protegido, nunca el número; `intentos` cuenta los errores; `creado_en`, `vence_en` y `usado_en NULL` controlan los límites, la vigencia y el uso único. No tiene FK porque al registrarse el usuario aún no existe.
 
 ## Relaciones principales
 

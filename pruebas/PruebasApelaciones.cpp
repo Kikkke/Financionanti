@@ -7,6 +7,7 @@
 #include "PanelPrincipal.h"
 #include "ConexionBD.h"
 #include "Tema.h"
+#include "AccesoPruebas.h"
 #include <QtTest>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -21,14 +22,14 @@
 class PruebasApelaciones:public QObject {
     Q_OBJECT
     ConexionBD conexion;QSqlDatabase bd;Sesion admin;QString folio="APE010190AB01";int serie=0;bool ventanaTarjeta=false;
-    Sesion cuenta(){DatosRegistro d{"Prueba Apelacion","López","García","apelacion"+QString::number(QDateTime::currentMSecsSinceEpoch())+QString::number(++serie)+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(1990,1,1),true,true};return ServicioAcceso(bd).registrar(d).sesion;}
+    Sesion cuenta(){DatosRegistro d{"Prueba Apelacion","López","García","apelacion"+QString::number(QDateTime::currentMSecsSinceEpoch())+QString::number(++serie)+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(1990,1,1),true,true};return AccesoPruebas(bd).registrar(d).sesion;}
     Sesion suspendida(){auto s=cuenta();if(!s.valida())return {};if(!ServicioClientes(bd).deshabilitar(admin,folio,s.usuarioId,"Uso inapropiado").correcto())return {};s.restringida=true;return s;}
     QVariant dato(const QString &sql){QSqlQuery q(bd);if(!q.exec(sql)||!q.next())return {};return q.value(0);}
     ApelacionGuardada pendiente(const Sesion &s){const auto r=ServicioApelaciones(bd).listar(s);for(auto a:r.registros)if(a.estado=="PENDIENTE")return a;return {};}
     ResultadoApelaciones enviar(const Sesion &s,const QString &t="Solicito revisar mi suspensión."){ServicioApelaciones servicio(bd);return servicio.enviar(s,servicio.listar(s).suspensionId,t);}
     bool eventFilter(QObject *o,QEvent *e) override {if(e->type()==QEvent::Show){auto *w=qobject_cast<QWidget*>(o);if(w && w->objectName()=="card" && w->isWindow())ventanaTarjeta=true;}return false;}
 private slots:
-    void initTestCase(){qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(temaOscuro());QString error;QVERIFY2(conexion.abrir(error),qPrintable(error));bd=conexion.base();QCOMPARE(bd.databaseName(),QString("financionantimex_pruebas_acceso_20261126"));admin=cuenta();QVERIFY(admin.valida());QSqlQuery q(bd);QVERIFY(q.exec("DELETE FROM cliente WHERE usuario_id="+QString::number(admin.usuarioId)));q.prepare("INSERT INTO administrador(usuario_id,folio) VALUES(:id,:folio)");q.bindValue(":id",admin.usuarioId);q.bindValue(":folio",folio);QVERIFY(q.exec());admin.rol=Rol::Administrador;}
+    void initTestCase(){qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(hojaEstilo());QString error;QVERIFY2(conexion.abrir(error),qPrintable(error));bd=conexion.base();QCOMPARE(bd.databaseName(),QString("financionantimex_pruebas_acceso_20261126"));admin=cuenta();QVERIFY(admin.valida());QSqlQuery q(bd);QVERIFY(q.exec("DELETE FROM cliente WHERE usuario_id="+QString::number(admin.usuarioId)));q.prepare("INSERT INTO administrador(usuario_id,folio) VALUES(:id,:folio)");q.bindValue(":id",admin.usuarioId);q.bindValue(":folio",folio);QVERIFY(q.exec());admin.rol=Rol::Administrador;}
     void envioValidacionesPermisos(){
         ServicioApelaciones s(bd);auto cliente=suspendida();QVERIFY(cliente.valida());const auto inicial=s.listar(cliente);QVERIFY(inicial.correcto());QVERIFY(inicial.suspensionId>0);QVERIFY(inicial.registros.isEmpty());
         QVERIFY(!s.listar({}).correcto());auto falso=cliente;falso.rol=Rol::Administrador;QVERIFY(!s.listar(falso).correcto());QVERIFY(!s.enviar(admin,inicial.suspensionId,"Solicitud").correcto());QVERIFY(!enviar(cliente," \n\t ").correcto());QVERIFY(!enviar(cliente,QString(2001,'a')).correcto());QVERIFY(!enviar(cliente,QString("Hola")+QChar(1)).correcto());QVERIFY(!s.enviar(cliente,inicial.suspensionId+1,"Solicitud").correcto());
@@ -39,7 +40,7 @@ private slots:
         ServicioApelaciones s(bd);auto cliente=suspendida();QVERIFY(cliente.valida());const auto antes=dato("SELECT ultimo_acceso FROM usuario WHERE id="+QString::number(cliente.usuarioId));QVERIFY(enviar(cliente).correcto());auto p=pendiente(cliente);
         QVERIFY(s.resolver(admin,folio,p.id,p.revision,false,"Necesitamos una explicación adicional.").correcto());auto r=s.listar(cliente);QVERIFY(r.suspensionId>0);QVERIFY(!r.pendiente);QCOMPARE(r.registros[0].estado,QString("RECHAZADA"));QVERIFY(r.registros[0].resueltaEn.isValid());QVERIFY(!r.registros[0].responsable.isEmpty());QVERIFY(!s.resolver(admin,folio,p.id,p.revision,true,"Aprobada").correcto());
         QVERIFY(enviar(cliente,"Información adicional para la revisión.").correcto());p=pendiente(cliente);QVERIFY(s.resolver(admin,folio,p.id,p.revision,true,"Tu cuenta está reactivada.").correcto());r=s.listar(cliente);QCOMPARE(r.suspensionId,0);QCOMPARE(r.registros.size(),2);QCOMPARE(r.registros[0].respuesta,QString("Tu cuenta está reactivada."));QCOMPARE(dato("SELECT ultimo_acceso FROM usuario WHERE id="+QString::number(cliente.usuarioId)),antes);QVERIFY(!enviar(cliente).correcto());
-        auto login=ServicioAcceso(bd).ingresar(cliente.correo,"Ejemplo#29A");QVERIFY(login.correcto());QVERIFY(!login.sesion.restringida);QCOMPARE(dato("SELECT COUNT(*) FROM actividad_administrativa WHERE entidad='apelacion' AND entidad_id="+QString::number(p.id)).toInt(),1);
+        auto login=AccesoPruebas(bd).ingresar(cliente.correo,"Ejemplo#29A");QVERIFY(login.correcto());QVERIFY(!login.sesion.restringida);QCOMPARE(dato("SELECT COUNT(*) FROM actividad_administrativa WHERE entidad='apelacion' AND entidad_id="+QString::number(p.id)).toInt(),1);
     }
     void obsoletasYEpisodios(){
         ServicioApelaciones s(bd);auto cliente=suspendida();QVERIFY(enviar(cliente).correcto());const auto p=pendiente(cliente);QSqlQuery q(bd);QVERIFY(q.exec("UPDATE apelacion SET mensaje='Texto corregido externamente' WHERE id="+QString::number(p.id)));QVERIFY(!s.resolver(admin,folio,p.id,p.revision,true,"Aprobada").correcto());const auto nueva=pendiente(cliente);
@@ -67,10 +68,10 @@ private slots:
     }
     void loginRestringidoYReingreso(){
         auto cliente=suspendida();QVERIFY(cliente.valida());VentanaAcceso w(bd);w.show();auto *login=w.findChild<PantallaLogin*>();QVERIFY(login);
-        auto entrar=[&]{login->findChild<QLineEdit*>("correoLogin")->setText(cliente.correo);login->findChild<QLineEdit*>("claveLogin")->setText("Ejemplo#29A");for(auto *b:login->findChildren<QPushButton*>())if(b->text()=="Iniciar sesión")b->click();};entrar();
+        auto entrar=[&]{login->findChild<QLineEdit*>("correoLogin")->setText(cliente.correo);login->findChild<QLineEdit*>("claveLogin")->setText("Ejemplo#29A");for(auto *b:login->findChildren<QPushButton*>())if(b->text()=="Iniciar sesión")b->click();};entrar();QVERIFY(completarCodigo(w,cliente.correo));
         QTRY_VERIFY_WITH_TIMEOUT(w.findChild<GestionApelaciones*>(),15000);auto *vista=w.findChild<GestionApelaciones*>();auto *enviarBoton=vista->findChild<QPushButton*>("enviarApelacion");QTRY_VERIFY_WITH_TIMEOUT(enviarBoton->isEnabled(),10000);
         for(auto *b:w.findChildren<QPushButton*>())QVERIFY(b->text()!="Inicio · Simulador");vista->findChild<QTextEdit*>("mensajeApelacion")->setPlainText("Solicito reactivar mi cuenta.");enviarBoton->click();QTRY_VERIFY_WITH_TIMEOUT(vista->isEnabled() && !enviarBoton->isEnabled(),10000);w.grab().save(QCoreApplication::applicationDirPath()+"/apelaciones-cliente-login.png");w.resize(920,700);QTest::qWait(100);w.grab().save(QCoreApplication::applicationDirPath()+"/apelaciones-cliente-reducido.png");
-        const auto p=pendiente(cliente);QVERIFY(ServicioApelaciones(bd).resolver(admin,folio,p.id,p.revision,true,"Aprobada").correcto());vista->recargar();QTRY_VERIFY_WITH_TIMEOUT(vista->isEnabled(),10000);QVERIFY(vista->findChild<QLabel*>("suspensionApelaciones")->text().contains("reactivada"));vista->findChild<QPushButton*>("salirApelaciones")->click();QTRY_VERIFY(login->isVisible());QVERIFY(login->findChild<QLineEdit*>("claveLogin")->text().isEmpty());entrar();QTRY_VERIFY_WITH_TIMEOUT(w.findChild<PanelPrincipal*>(),15000);
+        const auto p=pendiente(cliente);QVERIFY(ServicioApelaciones(bd).resolver(admin,folio,p.id,p.revision,true,"Aprobada").correcto());vista->recargar();QTRY_VERIFY_WITH_TIMEOUT(vista->isEnabled(),10000);QVERIFY(vista->findChild<QLabel*>("suspensionApelaciones")->text().contains("reactivada"));vista->findChild<QPushButton*>("salirApelaciones")->click();QTRY_VERIFY(login->isVisible());QVERIFY(login->findChild<QLineEdit*>("claveLogin")->text().isEmpty());entrar();QVERIFY(completarCodigo(w,cliente.correo));QTRY_VERIFY_WITH_TIMEOUT(w.findChild<PanelPrincipal*>(),15000);
     }
     void mensajesLargos(){
         auto cliente=suspendida();QVERIFY(cliente.valida());QVERIFY(enviar(cliente,QString(2000,'W')).correcto());

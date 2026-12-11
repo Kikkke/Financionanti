@@ -27,7 +27,7 @@
 // Icono de la barra lateral: el mismo dibujo vectorial en gris (normal) y en cobre (apartado
 // activo). Se pinta a 3× para que siga nítido con cualquier escala de Windows. El lienzo es un
 // poco más ancho que el dibujo (46 × 40) para dejar aire entre el icono y el texto.
-inline QIcon iconoNavegacion(int tipo)
+inline QIcon iconoNavegacion(int tipo, const Apariencia &apariencia = Apariencia::actual())
 {
     QIcon icono;
     const qreal escala = 3;
@@ -37,7 +37,7 @@ inline QIcon iconoNavegacion(int tipo)
         lienzo.fill(Qt::transparent);
         QPainter p(&lienzo);
         p.setRenderHint(QPainter::Antialiasing);
-        dibujarIcono(p, tipo, QColor(activo ? "#ed916f" : "#b9ada9"), 2.4);
+        dibujarIcono(p, tipo, apariencia.color(activo ? "acento" : "tenue"), 2.4);
         p.end();
         icono.addPixmap(lienzo, QIcon::Normal, activo ? QIcon::On : QIcon::Off);
     }
@@ -48,9 +48,10 @@ inline QIcon iconoNavegacion(int tipo)
 inline QPushButton *botonNavegacion(QBoxLayout *l, const QString &texto, int icono, bool marcable = true)
 {
     auto *b = new QPushButton(texto);
+    b->setAccessibleName(texto); // El menú solo con iconos esconde el texto, no el nombre.
     b->setCheckable(marcable);
     b->setCursor(Qt::PointingHandCursor);
-    b->setIcon(iconoNavegacion(icono));
+    alCambiarApariencia(b, [b, icono] { b->setIcon(iconoNavegacion(icono)); });
     b->setIconSize(QSize(23, 20));
     l->addWidget(b);
     return b;
@@ -85,7 +86,7 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(Qt::NoPen);
-        p.setBrush(QColor("#ed916f"));
+        p.setBrush(colorTema("acento"));
         p.drawRoundedRect(QRectF(rect()), 1.5, 1.5);
     }
 private:
@@ -105,6 +106,73 @@ private:
     }
     QButtonGroup *grupo;
     QPointer<QPropertyAnimation> animacion;
+};
+
+// Menú lateral. Muestra solo los iconos si así se eligió en «Apariencia» o si la ventana es angosta;
+// entonces el nombre de cada apartado aparece al pasar el puntero. Si la ventana es baja, se desplaza.
+class MenuLateral : public QScrollArea
+{
+public:
+    MenuLateral(QFrame *contenido, QWidget *panel) : contenido(contenido), panel(panel)
+    {
+        setWidget(contenido);
+        setWidgetResizable(true);
+        setFocusPolicy(Qt::NoFocus);
+        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+        // Al aparecer la barra de desplazamiento, se suma su ancho para que no tape los botones.
+        QObject::connect(verticalScrollBar(), &QScrollBar::rangeChanged, this, [this] { fijarAncho(); });
+        alCambiarApariencia(this, [this] { medir(); acomodar(); });
+        panel->installEventFilter(this);
+    }
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        if (o == panel && e->type() == QEvent::Resize) {
+            angosta = panel->width() - anchoCompleto < anchoMinimoPagina;
+            acomodar();
+        }
+        return QScrollArea::eventFilter(o, e);
+    }
+private:
+    static constexpr int anchoMinimoPagina = 640; // Lo que necesita la página para verse bien.
+
+    void mostrarTextos(bool completo)
+    {
+        conTextos = completo;
+        for (auto *l : contenido->findChildren<QLabel *>())
+            if (!l->text().isEmpty()) l->setVisible(completo);
+        for (auto *b : contenido->findChildren<QPushButton *>()) {
+            b->setText(completo ? b->accessibleName() : QString());
+            b->setToolTip(completo ? QString() : b->accessibleName());
+            b->setStyleSheet(completo ? QString() : QStringLiteral("text-align: center;"));
+        }
+    }
+    // Ancho del menú con textos: 206 o más, si la letra elegida lo necesita.
+    void medir()
+    {
+        mostrarTextos(true);
+        anchoCompleto = 206;
+        for (auto *l : contenido->findChildren<QLabel *>())
+            if (!l->text().isEmpty() && !l->wordWrap()) anchoCompleto = qMax(anchoCompleto, l->sizeHint().width() + 32);
+        for (auto *b : contenido->findChildren<QPushButton *>()) anchoCompleto = qMax(anchoCompleto, b->sizeHint().width() + 32);
+        if (panel->isVisible()) angosta = panel->width() - anchoCompleto < anchoMinimoPagina;
+    }
+    void acomodar()
+    {
+        const bool completo = Apariencia::actual().preferencias().menuCompleto && !angosta;
+        if (completo != conTextos) mostrarTextos(completo);
+        contenido->setFixedWidth(completo ? anchoCompleto : 88);
+        fijarAncho();
+    }
+    void fijarAncho()
+    {
+        const bool desplaza = verticalScrollBar()->maximum() > 0;
+        setFixedWidth(contenido->width() + (desplaza ? verticalScrollBar()->sizeHint().width() : 0));
+    }
+    QFrame *contenido;
+    QWidget *panel;
+    int anchoCompleto = 206;
+    bool angosta = false, conTextos = true;
 };
 
 // Logotipo, nombre y eslogan pequeño de la parte alta de la barra lateral.
@@ -182,16 +250,15 @@ inline QHBoxLayout *encabezadoPagina(QVBoxLayout *l, const QString &categoria, c
         eyebrow->setObjectName("eyebrow");
         titulos->addWidget(eyebrow);
     }
-    auto *filaTitulo = new QHBoxLayout;
-    filaTitulo->setSpacing(Espacio::l);
+    auto *filaTitulo = new FilaAdaptable(440, Espacio::l);
     auto *nombre = new QLabel(titulo);
     nombre->setObjectName("title");
     nombre->setWordWrap(true);
-    filaTitulo->addWidget(nombre, 1);
+    filaTitulo->caja->addWidget(nombre, 1);
     auto *acciones = new QHBoxLayout;
     acciones->setSpacing(Espacio::s);
-    filaTitulo->addLayout(acciones);
-    titulos->addLayout(filaTitulo);
+    filaTitulo->caja->addLayout(acciones);
+    titulos->addWidget(filaTitulo);
     auto *detalle = new QLabel(descripcion);
     detalle->setObjectName("muted");
     detalle->setWordWrap(true);
@@ -240,7 +307,7 @@ protected:
         QPainter p(this);
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(Qt::NoPen);
-        const QColor base("#252126");
+        const QColor base = colorTema("realceFuerte");
         QBrush relleno(base);
         if (referencia && brillo >= 0) {
             // Banda clara de 160 px que recorre la lista de izquierda a derecha.
@@ -248,7 +315,7 @@ protected:
             const qreal centro = -160 + brillo * (referencia->width() + 320) - x;
             QLinearGradient g(centro - 160, 0, centro + 160, 0);
             g.setColorAt(0, base);
-            g.setColorAt(0.5, QColor("#363036"));
+            g.setColorAt(0.5, colorTema("lineaFuerte"));
             g.setColorAt(1, base);
             relleno = QBrush(g);
         }
@@ -288,6 +355,7 @@ public:
         }
         cabecera = fila(titulos, "cabeceraLista");
         raiz->addWidget(cabecera);
+        QObject::connect(&Apariencia::actual(), &Apariencia::cambiada, this, [this] { adaptar(); });
     }
     // Sustituye el título de una columna por un control (por ejemplo, un encabezado que ordena
     // o filtra, como en Clientes). Conserva el ancho y la alineación de la columna.
@@ -301,7 +369,9 @@ public:
         else cl->addWidget(control, 1);
     }
     // Angosta: las columnas secundarias (y sus encabezados) están ocultas.
-    bool angosta() const { return width() < corte; }
+    bool angosta() const { return width() < medida(corte); }
+    // Puede estrecharse: si hace falta, cada fila se acomoda en dos renglones.
+    QSize minimumSizeHint() const override { return QSize(0, QFrame::minimumSizeHint().height()); }
     // Aviso al cruzar el corte, para que la página ajuste sus encabezados.
     std::function<void(bool)> alCambiarAncho;
     void agregarFila(const QList<QWidget *> &celdas)
@@ -370,33 +440,50 @@ private:
     {
         auto *f = new QFrame;
         f->setObjectName(nombre);
-        auto *h = new QHBoxLayout(f);
+        auto *h = new QBoxLayout(QBoxLayout::LeftToRight, f);
         // Filas compactas (unos 52 px): 8 px arriba y abajo; el encabezado conserva 12 px.
         const int vertical = qstrcmp(nombre, "filaLista") == 0 ? Espacio::s : Espacio::m;
         h->setContentsMargins(Espacio::l, vertical, Espacio::l, vertical);
         h->setSpacing(Espacio::l);
-        for (int i = 0; i < celdas.size() && i < columnas.size(); ++i) {
+        // La primera columna ocupa el espacio libre; las demás van juntas para poder bajar de renglón.
+        auto *resto = new QHBoxLayout;
+        resto->setSpacing(Espacio::l);
+        const int cuantas = qMin(celdas.size(), columnas.size());
+        for (int i = 0; i < cuantas; ++i) {
             const auto &c = columnas[i];
             auto *celda = new QWidget;
             celda->setObjectName("celdaLista");
             celda->setProperty("secundaria", c.secundaria);
+            celda->setProperty("vacia", qstrcmp(nombre, "cabeceraLista") == 0 && c.titulo.isEmpty() && c.ancho > 0);
             auto *cl = new QHBoxLayout(celda);
             cl->setContentsMargins(0, 0, 0, 0);
             if (c.ancho > 0) {
-                celda->setFixedWidth(c.ancho);
+                celda->setProperty("ancho", c.ancho);
+                celda->setFixedWidth(medida(c.ancho));
                 cl->addWidget(celdas[i], 0, c.alineacion | Qt::AlignVCenter);
             } else {
                 cl->addWidget(celdas[i], 1);
             }
-            h->addWidget(celda, c.ancho > 0 ? 0 : 1);
+            if (i == 0) { h->addWidget(celda, 1); h->addLayout(resto); continue; }
+            if (i == cuantas - 1) resto->addStretch(); // En dos renglones, la última queda a la derecha.
+            resto->addWidget(celda);
         }
         return f;
     }
     void adaptar()
     {
         const bool estrecha = angosta();
-        for (auto *celda : findChildren<QWidget *>("celdaLista"))
+        int ocupado = 2 * Espacio::l; // Márgenes y columnas de ancho fijo.
+        for (const auto &c : columnas)
+            if (c.ancho > 0 && !(estrecha && c.secundaria)) ocupado += medida(c.ancho) + Espacio::l;
+        const bool dosRenglones = width() - ocupado < medida(200);
+        for (auto *celda : findChildren<QWidget *>("celdaLista")) {
+            if (const int ancho = celda->property("ancho").toInt()) celda->setFixedWidth(medida(ancho));
             if (celda->property("secundaria").toBool()) celda->setVisible(!estrecha);
+            if (celda->property("vacia").toBool()) celda->setVisible(!dosRenglones);
+        }
+        for (auto *f : filas)
+            static_cast<QBoxLayout *>(f->layout())->setDirection(dosRenglones ? QBoxLayout::TopToBottom : QBoxLayout::LeftToRight);
         if (estrecha != ultimaAngosta) { ultimaAngosta = estrecha; if (alCambiarAncho) alCambiarAncho(estrecha); }
     }
     QList<ColumnaLista> columnas;

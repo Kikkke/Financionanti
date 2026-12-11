@@ -25,6 +25,7 @@ public:
         grid->setContentsMargins(0,0,0,0);
         grid->setSpacing(16);
         grid->setSizeConstraint(QLayout::SetNoConstraint);
+        connect(&Apariencia::actual(), &Apariencia::cambiada, this, [this] { distribuir(); });
     }
     QSize minimumSizeHint() const override { return QSize(0,grid->minimumSize().height()); }
     void agregar(QPushButton *b) { botones.append(b); distribuir(); }
@@ -33,8 +34,12 @@ protected:
 private:
     void distribuir()
     {
-        const int columnas = width() >= 870 ? 3 : 2;
-        for (int i=0;i<botones.size();++i) grid->addWidget(botones[i],i/columnas,i%columnas);
+        const int columnas = width() >= medida(870) ? 3 : width() >= medida(506) ? 2 : 1;
+        const int alto = columnas == 1 ? medida(150) : qMax(232, medida(190));
+        for (int i=0;i<botones.size();++i) {
+            botones[i]->setFixedHeight(alto);
+            grid->addWidget(botones[i],i/columnas,i%columnas);
+        }
         for (int i=0;i<3;++i) grid->setColumnStretch(i,i<columnas ? 1 : 0);
     }
     QGridLayout *grid;
@@ -60,7 +65,7 @@ protected:
     void resizeEvent(QResizeEvent *event) override
     {
         QWidget::resizeEvent(event);
-        if (lateral) lateral->setVisible(width() >= 1060);
+        if (lateral) lateral->setVisible(width() >= medida(1060));
     }
 private:
     QWidget *lateral;
@@ -111,7 +116,6 @@ public:
             b->setAccessibleDescription(resumenes[i]);
             b->setCursor(Qt::PointingHandCursor);
             b->setMinimumWidth(245);
-            b->setFixedHeight(232);
             b->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
             auto *box = new QVBoxLayout(b);
             box->setContentsMargins(20,20,20,18);
@@ -206,7 +210,7 @@ public:
                     fuente->setCursor(Qt::PointingHandCursor);
                     fuente->setAccessibleName(nombres[j]);
                     fuente->setToolTip(urls[j]);
-                    fuente->setFixedHeight(204);
+                    alCambiarApariencia(fuente, [fuente] { fuente->setFixedHeight(qMax(204, medida(170))); });
                     fuente->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
                     auto *l = new QVBoxLayout(fuente);
                     l->setContentsMargins(20,18,20,18);
@@ -229,10 +233,10 @@ public:
             }
 
             // Navegación entre temas al terminar la lectura.
-            auto *navegacion = new QHBoxLayout;
-            navegacion->setSpacing(16);
+            auto *filaTemas = new FilaAdaptable(560);
+            auto *navegacion = filaTemas->caja;
             lectura->addSpacing(8);
-            lectura->addLayout(navegacion);
+            lectura->addWidget(filaTemas);
             if (i>0) navegacion->addWidget(botonNavegacion(i-1,titulos[i-1],false),1); else navegacion->addStretch(1);
             if (i+1<titulos.size()) navegacion->addWidget(botonNavegacion(i+1,titulos[i+1],true),1); else navegacion->addStretch(1);
             lectura->addStretch();
@@ -258,7 +262,7 @@ private:
         n->setObjectName("navTema");
         n->setCursor(Qt::PointingHandCursor);
         n->setAccessibleName(QString(siguiente ? "Siguiente tema: " : "Tema anterior: ")+titulo);
-        n->setFixedHeight(80);
+        alCambiarApariencia(n, [n] { n->setFixedHeight(medida(80)); });
         n->setSizePolicy(QSizePolicy::Expanding,QSizePolicy::Fixed);
         auto *l = new QVBoxLayout(n);
         l->setContentsMargins(20,14,20,14);
@@ -278,7 +282,7 @@ private:
     static QList<QPair<QString,QString>> seccionesGuia(int tema,const QString &texto) {
         const QList<QStringList> titulos={
             {"Para qué sirve","Lo que puedes hacer","Alcance de la simulación"},
-            {"Acceso y registro","Configura tu simulación","Límites y guardado","Organiza tu historial","Compara tus opciones","Ayuda y cierre de sesión"},
+            {"Acceso y registro","Configura tu simulación","Límites y guardado","Organiza tu historial","Compara tus opciones","Cambia la apariencia","Ayuda y cierre de sesión"},
             {"Porcentaje y dinero","De tasa anual a mensual","Primer pago","Los intereses disminuyen","La clave: el saldo pendiente"},
             {"Condiciones del ejemplo","Mes 1","Mes 2","Mes 3","Resultado final","Caso sin intereses"},
             {"Monto","Tasa","Plazo","Compara dos plazos","Antes de decidir"},
@@ -303,7 +307,7 @@ private:
                 const auto corte=parte.lastIndexOf(" $");if(corte<0)return "<p style='"+estilo+"'>"+escaparTexto(texto)+"</p>";
                 QString nombre=parte.left(corte);nombre[0]=nombre[0].toUpper();const bool ultimo=k==partes.size()-1;
                 filas+=QString("<tr><td style='padding:7px 12px;color:%1'>%2</td><td align='right' style='padding:7px 12px;color:%3;font-weight:%4'>%5</td></tr>")
-                    .arg(QString(ultimo?"#ed916f":"#c9b9b0"),escaparTexto(nombre),QString(ultimo?"#ed916f":"#eee8e5"),QString(ultimo?"700":"600"),escaparTexto(parte.mid(corte+1)));}
+                    .arg(QString(ultimo?"{acento}":"{textoSuave}"),escaparTexto(nombre),QString(ultimo?"{acento}":"{texto}"),QString(ultimo?"700":"600"),escaparTexto(parte.mid(corte+1)));}
             return "<table width='100%' cellspacing='0' style='font-size:15px'>"+filas+"</table>";
         }
         return "<p style='"+estilo+"'>"+escaparTexto(texto)+"</p>";

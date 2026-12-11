@@ -31,7 +31,7 @@ QString dinero(qint64 v){return "$"+MotorPrestamo::dinero(v);}
 QString tasa(int v){return QLocale(QLocale::Spanish,QLocale::Mexico).toString(v/10000.0,'f',v%100?4:2)+" %";}
 QIcon icono(int tipo) {
     QPixmap pix(48,48);pix.fill(Qt::transparent);QPainter p(&pix);p.setRenderHint(QPainter::Antialiasing);
-    p.setPen(QPen(QColor("#ed916f"),2.5,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
+    p.setPen(QPen(colorTema("acento"),2.5,Qt::SolidLine,Qt::RoundCap,Qt::RoundJoin));
     if(tipo==0){p.drawEllipse(QRectF(9,9,22,22));p.drawLine(28,28,39,39);}
     else if(tipo==4){p.drawRoundedRect(QRectF(7,10,34,31),4,4);p.drawLine(7,20,41,20);p.drawLine(16,6,16,14);p.drawLine(32,6,32,14);}
     else if(tipo==3){p.drawRoundedRect(QRectF(6,12,36,27),4,4);p.drawRect(QRectF(28,20,14,11));p.drawPoint(33,25);}
@@ -50,7 +50,8 @@ ComparadorSimulaciones::ComparadorSimulaciones(QWidget *parent):QWidget(parent) 
         auto *s=new SelectorDesplegable;selectores[i]=s;s->setObjectName(i==0?"opcionA":"opcionB");
         s->setEditable(true);s->setInsertPolicy(QComboBox::NoInsert);s->setSizePolicy(QSizePolicy::Ignored,QSizePolicy::Fixed);
         s->setAccessibleName(i==0?"Simulación de la opción A":"Simulación de la opción B");titulo->setBuddy(s);
-        s->lineEdit()->addAction(icono(0),QLineEdit::LeadingPosition);s->lineEdit()->setPlaceholderText("Escribe un nombre…");
+        auto *lupa=s->lineEdit()->addAction(icono(0),QLineEdit::LeadingPosition);alCambiarApariencia(s,[lupa]{lupa->setIcon(icono(0));});
+        s->lineEdit()->setPlaceholderText("Escribe un nombre…");
         s->completer()->setCompletionMode(QCompleter::PopupCompletion);s->completer()->setFilterMode(Qt::MatchContains);s->completer()->setCaseSensitivity(Qt::CaseInsensitive);
         c->addWidget(s);c->addSpacing(8);c->addWidget(etiqueta("Primer pago","muted"));
         cuotas[i]=etiqueta("—","metricAccent");c->addWidget(cuotas[i]);detalles[i]=etiqueta("","caption");c->addWidget(detalles[i]);
@@ -61,16 +62,16 @@ ComparadorSimulaciones::ComparadorSimulaciones(QWidget *parent):QWidget(parent) 
     for(int i=0;i<4;++i) {
         auto *f=new QFrame;f->setObjectName("card");tarjetasResumen[i]=f;resumen->addWidget(f,0,i);
         auto *c=new QVBoxLayout(f);c->setContentsMargins(20,16,20,16);c->setSpacing(8);
-        auto *cabecera=new QHBoxLayout;auto *imagen=new QLabel;imagen->setPixmap(icono(i+1).pixmap(22,22));imagen->setFixedSize(24,24);
+        auto *cabecera=new QHBoxLayout;auto *imagen=new QLabel;alCambiarApariencia(imagen,[imagen,i]{imagen->setPixmap(icono(i+1).pixmap(22,22));});imagen->setFixedSize(24,24);
         cabecera->addWidget(imagen);cabecera->addWidget(etiqueta(titulos[i],"muted"),1);c->addLayout(cabecera);
         ganadores[i]=etiqueta("Pendiente","section");ganadores[i]->setObjectName("resultadoComparador"+QString::number(i));c->addWidget(ganadores[i]);
         diferencias[i]=etiqueta("","caption");c->addWidget(diferencias[i]);
     }
     raiz->addWidget(etiqueta("Comparación al detalle","section"));tabla=new QTableWidget(7,3);tabla->setObjectName("tablaComparador");
     tabla->setAccessibleName("Detalle de las dos simulaciones seleccionadas");tabla->setHorizontalHeaderLabels({"Concepto","Opción A","Opción B"});
-    tabla->verticalHeader()->hide();tabla->verticalHeader()->setDefaultSectionSize(42);tabla->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);tabla->horizontalHeader()->setMinimumSectionSize(180);
+    tabla->verticalHeader()->hide();tabla->horizontalHeader()->setSectionResizeMode(QHeaderView::Stretch);tabla->horizontalHeader()->setMinimumSectionSize(120);
     tabla->setEditTriggers(QAbstractItemView::NoEditTriggers);tabla->setSelectionMode(QAbstractItemView::NoSelection);tabla->setFocusPolicy(Qt::NoFocus);
-    tabla->setShowGrid(false);tabla->setAlternatingRowColors(true);tabla->setMinimumHeight(350);pulirTabla(tabla,{1,2});tabla->horizontalHeader()->setFixedHeight(44);
+    tabla->setShowGrid(false);tabla->setAlternatingRowColors(true);alCambiarApariencia(tabla,[this]{tabla->setMinimumHeight(medida(350));});pulirTabla(tabla,{1,2});altoTabla(tabla,42);
     const QStringList conceptos={"Monto solicitado","Tasa nominal anual","Plazo","Primer pago","Último pago","Intereses totales","Total por pagar"};
     for(int r=0;r<7;++r){tabla->setItem(r,0,new QTableWidgetItem(conceptos[r]));for(int c=1;c<3;++c){auto *item=new QTableWidgetItem("—");item->setTextAlignment(Qt::AlignRight|Qt::AlignVCenter);tabla->setItem(r,c,item);}}
     raiz->addWidget(tabla);raiz->addWidget(etiqueta("MXN · Importes de las cuotas guardadas. Sin comisiones, seguros ni impuestos. Los resultados son informativos; cada criterio se compara por separado.","caption"));
@@ -79,8 +80,8 @@ ComparadorSimulaciones::ComparadorSimulaciones(QWidget *parent):QWidget(parent) 
     limpiar({}); // Sin aviso: la instrucción ya está en «Elige dos simulaciones».
 }
 void ComparadorSimulaciones::resizeEvent(QResizeEvent *e) {
-    QWidget::resizeEvent(e);opciones->setDirection(width()<650?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
-    const int columnas=width()<650?1:width()<1000?2:4;
+    QWidget::resizeEvent(e);opciones->setDirection(width()<medida(580)?QBoxLayout::TopToBottom:QBoxLayout::LeftToRight);
+    const int columnas=width()<medida(580)?1:width()<medida(1000)?2:4;
     for(auto *tarjeta:tarjetasResumen)resumen->removeWidget(tarjeta);
     for(int c=0;c<4;++c)resumen->setColumnStretch(c,c<columnas?1:0);
     for(int i=0;i<4;++i)resumen->addWidget(tarjetasResumen[i],i/columnas,i%columnas);

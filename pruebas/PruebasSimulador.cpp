@@ -4,6 +4,7 @@
 #include "Tema.h"
 #include "SelectorDesplegable.h"
 #include "CampoMonto.h"
+#include "AccesoPruebas.h"
 #include <QtTest>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -30,11 +31,11 @@ class PruebasSimulador : public QObject {
     }
 private slots:
     void initTestCase() {
-        qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(temaOscuro());
+        qApp->setStyle(new EstiloSelectores);qApp->setStyleSheet(hojaEstilo());
         QString error;QVERIFY2(conexion.abrir(error),qPrintable(error));bd=conexion.base();
         QCOMPARE(bd.databaseName(),QString("financionantimex_pruebas_acceso_20261126"));
         DatosRegistro d{"Prueba","Motor","Prestamo","simulador"+QString::number(QDateTime::currentMSecsSinceEpoch())+"@example.com","Ejemplo#29A","Ejemplo#29A",QDate(2000,1,1),true,true};
-        auto r=ServicioAcceso(bd).registrar(d);QVERIFY2(r.correcto(),qPrintable(r.error));sesion=r.sesion;
+        auto r=AccesoPruebas(bd).registrar(d);QVERIFY2(r.correcto(),qPrintable(r.error));sesion=r.sesion;
     }
     void entradas() {
         const EntradaPrestamo base{"Estudios_2026","12000.00","12.00","12"};

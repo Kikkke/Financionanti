@@ -2,9 +2,13 @@
 
 Estos archivos evitan repetir controles y mantienen la apariencia común. Las funciones de presentación no sustituyen validaciones ni permisos del servicio.
 
-## Tema.h: temaOscuro
+## Apariencia
 
-[Tema.h](../../Tema.h) devuelve una cadena QSS global. `QStringLiteral` construye el texto de forma adecuada para QString y el literal crudo `R"(...)"` permite escribir varias líneas sin escapar comillas.
+Los colores, las letras y el apartado «Apariencia» se explican en [19 · Apariencia](19-apariencia.md).
+
+## Tema.h: hojaEstilo
+
+[Tema.h](../../Tema.h) devuelve una cadena QSS global, con los colores escritos por nombre entre llaves. `QStringLiteral` construye el texto de forma adecuada para QString y el literal crudo `R"(...)"` permite escribir varias líneas sin escapar comillas.
 
 | Grupo de reglas | Qué controla |
 |---|---|
@@ -45,19 +49,25 @@ Estos archivos evitan repetir controles y mantienen la apariencia común. Las fu
 
 ## FondoAcceso.h
 
-**`FondoAcceso`:** constructor delega al QWidget. `paintEvent` rellena fondo oscuro, escala coordenadas a 1180 × 820, dibuja halo radial y cinta con curvas Bézier y gradiente lineal. No necesita una imagen externa para ese fondo.
+**`FondoAcceso`:** constructor delega al QWidget. `paintEvent` rellena el color de fondo y llama a `dibujarFondo` ([DibujoFondo.cpp](../../DibujoFondo.cpp)), que pinta el elegido en «Apariencia»: cinta, ondas, puntos… No necesita imágenes. Si las tarjetas llevan sombra, `dibujarSombras` las pinta detrás de cada una.
 
-**`IlustracionAcceso`:** tiene constructor predeterminado para `acceso.png` y otro que acepta nombre de archivo. Ambos llaman a `preparar`: configura tamaño/política, carga primero desde assets junto al ejecutable y después desde ASSETS_DIR, y define descripción.
+**`IlustracionAcceso`:** la imagen del inicio de sesión, hecha de **tres capas**, como hojas transparentes encimadas:
+
+1. el círculo, que se dibuja con `drawEllipse`;
+2. la ropa y los detalles (`acceso-acento.png`): es una silueta que se pinta del color del tema;
+3. la figura (`acceso-figura.png`), que nunca cambia.
+
+`pintarImagen` las une y se repite cada vez que cambia el tema. Para teñir la silueta usa `CompositionMode_SourceIn`, que pinta solo donde ya había algo. `cargar` busca cada archivo junto al ejecutable y después en `ASSETS_DIR`.
 
 **`columnaCentrada(fondo, margen, ancho)`:** crea dentro de un fondo una fila con dos espaciadores y una columna de ancho máximo (`anchoMaximoContenido`, 1320 px por omisión) y devuelve su layout vertical. En monitores amplios el contenido queda centrado en vez de estirarse. La usan las páginas del cliente, Ayuda, el panel administrativo y, con 1100 px, la cuenta deshabilitada.
 
-Su `paintEvent` escala la imagen conservando proporción y considerando densidad de pantalla. Si no existe imagen, dibuja una composición alternativa de círculos, tarjeta, texto y gráfica. `imagen` permanece privada. Los dos constructores son sobrecarga; el repintado es una redefinición virtual.
+Su `paintEvent` escala la imagen conservando proporción y considerando densidad de pantalla. Si faltan los archivos, no dibuja nada. `imagen` permanece privada; el repintado es una redefinición virtual.
 
 ## MarcaFinancionanti.h
 
 `iconoFinancionanti` genera cuatro resoluciones (32, 64, 128 y 256). Sobre un lienzo lógico de 100 unidades dibuja cuernos, moneda, signo monetario y bolsa con QPainterPath, trazos y rellenos; agrega cada pixmap a un QIcon.
 
-`logoFinancionanti(lado)` produce una etiqueta del tamaño solicitado con ese icono escalado y nombre accesible. La ventana usa el icono y los laterales usan la etiqueta. El PNG de marca para PDF es un recurso distinto.
+`logoFinancionanti(lado)` produce una etiqueta del tamaño solicitado con ese icono escalado y nombre accesible. `main.cpp` pone el icono a todas las ventanas y los laterales usan la etiqueta. El correo y el PDF llaman a `dibujarEmblema`, la misma función, así que el logo es igual en todas partes.
 
 ## CampoContrasena.h
 
@@ -98,11 +108,16 @@ El filtro se instala en el campo de folio, no en todo el diálogo. Un Enter dent
 
 `usarRol(boton, rol)` asigna la propiedad `rol` («principal», «peligro» o «peligroLleno») que estiliza Tema.h y vuelve a pulir el estilo del botón. Se usa una propiedad y no el objectName porque las pruebas localizan los botones por su nombre. `filaAcciones(padre)` crea una fila con un espaciador inicial: los botones quedan a la derecha con su ancho natural.
 
-`RejillaAdaptable : QWidget` coloca widgets en 1, 2 o 3 columnas según su ancho real. Recibe dos cortes (por ejemplo, 560 y 860 px) y una separación.
+`RejillaAdaptable : QWidget` coloca widgets en 1, 2 o 3 columnas según su ancho real. Recibe dos cortes (por ejemplo, 560 y 860 px) y una separación. Los cortes crecen con la letra elegida.
 - `agregar(w, completo)` guarda el par (widget, ocupa fila completa) y redistribuye.
 - `resizeEvent` recalcula las columnas. Solo reacomoda cuando el número de columnas cambia: quita los widgets del `QGridLayout` y los vuelve a colocar.
 - Su `objectName` `rejillaAdaptable` la hace transparente en Tema.h; sin él heredaría el fondo negro de la regla global `QWidget`.
 - La usan las fichas y paneles de Mi cuenta, el glosario y las fuentes.
+
+Para que todo quepa en cualquier ventana hay tres piezas más:
+- **`FilaAdaptable(corte)`:** una fila que se vuelve columna cuando mide menos que el corte. Los elementos se agregan a su atributo `caja`.
+- **`columnaDesplazable(padre)`:** pone una barra de desplazamiento si el contenido no cabe. La usan los formularios de acceso.
+- **`ajustarVentana(ventana, ancho, alto)`:** da tamaño a una ventana sin pasarse de la pantalla.
 
 `Espacio` reúne la escala de separaciones (4, 8, 12, 16, 24 y 32 px) para que las piezas nuevas no inventen medidas. `tonoParaEstado(texto)` lee la primera palabra de una pastilla y devuelve su tono: ACTIVO, ACTIVA y APROBADA son `exito`; INACTIVO, INACTIVA y PENDIENTE, `aviso`; DESHABILITADA, DESHABILITADO y RECHAZADA, `peligro`; TU SESIÓN también es `exito` (verde, como una cuenta activa). `tonoDistintivo` aplica ese tono a una etiqueta ya visible y la vuelve a pulir. Los ayudantes `texto`/`etiqueta`/`textoPersona` ya lo asignan al crear cualquier `badge`.
 
@@ -116,11 +131,11 @@ El filtro se instala en el campo de folio, no en todo el diálogo. Un Enter dent
 
 ## controles.qrc y assets
 
-[controles.qrc](../../controles.qrc) incorpora cinco imágenes bajo el prefijo `/controles`: abajo, arriba, izquierda, derecha y aceptado. Las rutas `:/controles/...` se resuelven dentro de los recursos compilados.
+[controles.qrc](../../controles.qrc) incorpora diez imágenes bajo el prefijo `/controles`: abajo, arriba, izquierda, derecha y aceptado, cada una en versión para temas claros y oscuros. Las rutas `:/controles/...` se resuelven dentro de los recursos compilados.
 
-Cada `.xpm` es imagen expresada como texto: cabecera con ancho/alto/cantidad de colores/caracteres por píxel, tabla que asocia símbolos a colores y filas de píxeles. `None` significa transparencia; `aceptado.xpm` dibuja la marca de aceptación. Los cuatro restantes dibujan indicadores direccionales usados por QSS.
+Cada `.xpm` es imagen expresada como texto: cabecera con ancho/alto/cantidad de colores/caracteres por píxel, tabla que asocia símbolos a colores y filas de píxeles. `None` significa transparencia; `aceptado.xpm` y `aceptado-claro.xpm` dibujan la marca de aceptación. Los demás dibujan indicadores direccionales usados por QSS.
 
-`assets/acceso.png` es la ilustración del acceso. `simulador.png`, `historial.png` y `comparador.png` encabezaban las páginas del cliente hasta la Fase 2; hoy esas páginas usan iconos vectoriales en recuadro y los archivos solo se conservan. `acerca-de.png` es otro recurso disponible, aunque la pantalla de ayuda actual emplea iconos vectoriales. `FinancionantiMex-logo.png` se usa en PDF. `assets/referencias` conserva imágenes de referencia visual: no son algoritmos ni páginas que deban ejecutarse.
+`assets/acceso-figura.png` y `acceso-acento.png` son las dos capas de la ilustración del acceso; `acceso.png` es la original, que se conserva. `simulador.png`, `historial.png` y `comparador.png` encabezaban las páginas del cliente hasta la Fase 2; hoy esas páginas usan iconos vectoriales en recuadro y los archivos solo se conservan. `acerca-de.png` es otro recurso disponible, aunque la pantalla de ayuda actual emplea iconos vectoriales. `FinancionantiMex-logo.png` es una copia del logo en imagen; hoy el logo se dibuja con código. `assets/referencias` conserva imágenes de referencia visual: no son algoritmos ni páginas que deban ejecutarse.
 
 ## FichaPersona.h: fichas y editores de personas
 
@@ -147,12 +162,11 @@ Todas las confirmaciones administrativas comparten una misma forma:
 | Pieza | Qué hace |
 |---|---|
 | `Confirmacion`, `FilasResumen` | Datos de la confirmación: título, explicación, filas etiqueta/valor, icono y rol del botón (`principal` o `peligroLleno`). |
-| `armarConfirmacion` | Diálogo compacto sin desplazamiento: icono en recuadro, título (`nombreFicha`), explicación y la barra fija. |
+| `armarConfirmacion` | Diálogo compacto, que solo se desplaza si no cabe en la pantalla: icono en recuadro, título (`nombreFicha`), explicación y la barra fija. |
 | `resumenConfirmacion` | Tarjeta `panelCuenta` con etiqueta a la izquierda y valor (`valorResumen`) a la derecha. |
 | `campoFolio` | Campo de folio de 13 con ojito, etiqueta y la nota «no se guarda»; recibe el foco al abrir. |
 | `botonesConfirmacion` | Cancelar y el botón de confirmar con su rol y nombres para las pruebas. |
 | `ajustarConfirmacion` | Fija el ancho y calcula el alto con `totalHeightForWidth`, sin huecos. |
-| `pedirFolio` | Pide solo el folio y lo devuelve (vacío si se cancela). |
 
 [IconosVisuales.h](../../IconosVisuales.h) contiene `IconoTema` y `marcoIcono` (detalle en [13](13-ayuda.md)); se añadieron los iconos 16 (alerta), 17 (papelera), 18 (lápiz) y 19 (lupa, para búsquedas sin resultados).
 
@@ -166,6 +180,7 @@ Piezas de la Fase 1 que usan varias pantallas. Tienen nombres de objeto propios 
 | `MensajeVacio` | Hereda de `QLabel`, así las pruebas lo siguen encontrando por su nombre y leyendo su texto. Dibuja una tarjeta punteada con un icono arriba (`marcoIcono`). `setMensaje(titulo, detalle)` escribe un título claro y una explicación gris; `accion(texto)` añade un botón principal abajo y `mostrarAccion` lo muestra u oculta. Los márgenes internos reservan el espacio del icono y del botón. |
 | `FocoTeclado`, `activarFocoTeclado(app)` | Filtro de eventos instalado una vez en `main.cpp`. Cuando un botón o casilla recibe el foco por Tab, Mayús+Tab o un atajo, le pone la propiedad `focoTeclado` y vuelve a pulir su estilo; al perder el foco, o si llegó por un clic, la quita. Es el equivalente de `:focus-visible` en la web, que QSS no tiene. |
 | `pulirTabla(tabla, derecha, centro)` | Quita la rejilla, alterna filas y alinea cada encabezado como sus datos: columnas de importes a la derecha, las indicadas al centro y el resto a la izquierda. |
+| `altoTabla(tabla, renglon, encabezado)` | Alto de los renglones y del encabezado; crece con la letra elegida. |
 
 `AvatarCliente::setIniciales` (en [AvatarUsuario.h](../../AvatarUsuario.h)) completa el conjunto: sin foto, el avatar muestra las iniciales sobre uno de seis tonos cálidos elegido a partir de las letras del nombre, así la misma persona conserva su color en todas las pantallas.
 
@@ -181,7 +196,8 @@ Piezas que ordenan la estructura de los dos paneles. Son funciones libres y dos 
 | `BloqueUsuario`, `bloqueUsuario(menu, rol)` | Bloque al pie de la barra lateral: avatar de 40 px, saludo (`usuarioLateral`, «Bienvenido, …»), rol («Cliente» o «Administrador») y «Cerrar sesión» con icono. Devuelve los tres punteros que el panel necesita actualizar o conectar. |
 | `encabezadoPagina(layout, categoria, titulo, descripcion, icono)` | El encabezado único de las nueve páginas: categoría, título, descripción e icono en recuadro (`marcoIcono`). Devuelve la fila del título, donde la acción principal (hoy solo «+ Agregar administrador») queda a la derecha. Desde la Entrega A omite la categoría si repite el título (`categoriaRepetida`, que compara sin acentos ni mayúsculas). |
 | `TextoRecortado` | `QLabel` de una línea que termina en «…» si no cabe (`elidedText`); el texto completo queda en la descripción emergente. Redefine `minimumSizeHint` para poder encogerse (polimorfismo con métodos virtuales). |
-| `ColumnaLista`, `ListaFilas` | Lista en filas con encabezado, como una tabla, pero cada celda es un widget (avatar, pastilla, botones). Cada columna tiene título, ancho fijo (o 0 para ocupar el espacio libre), alineación y la marca `secundaria`: esas celdas se ocultan cuando la lista mide menos que su corte (820 px). `limpiar()` saca las filas del árbol al instante y las destruye después con `deleteLater`. `mostrarCarga()` llena la lista con seis filas «fantasma» (Entrega A). `ponerEncabezado(columna, control)` cambia el título de una columna por un control que ordena o filtra (Clientes); `angosta()` y `alCambiarAncho` informan si las columnas secundarias están ocultas. |
+| `ColumnaLista`, `ListaFilas` | Lista en filas con encabezado, como una tabla, pero cada celda es un widget (avatar, pastilla, botones). Cada columna tiene título, ancho fijo (o 0 para ocupar el espacio libre), alineación y la marca `secundaria`: esas celdas se ocultan cuando la lista mide menos que su corte (820 px). `limpiar()` saca las filas del árbol al instante y las destruye después con `deleteLater`. `mostrarCarga()` llena la lista con seis filas «fantasma» (Entrega A). `ponerEncabezado(columna, control)` cambia el título de una columna por un control que ordena o filtra (Clientes); `angosta()` y `alCambiarAncho` informan si las columnas secundarias están ocultas. Si a la primera columna le quedan menos de 200 px, cada fila pasa a dos renglones. |
+| `MenuLateral` | Contiene el menú. Lo deja solo con iconos si así se eligió o si la ventana es angosta, y lo desplaza si es baja. |
 | `celdaPersona`, `celdaTextos` | Celdas de uso común: avatar pequeño con nombre y correo; o un dato principal con su detalle en gris (alineables a la derecha para importes). |
 | `filasPorPagina`, `textoContador` | 25 registros por página. El contador dice «Mostrando 3 de 10 clientes» si todo cabe; si no, «Mostrando 26–50 de 80 clientes» y, con filtros, cuántos hay en total. |
 | `Paginacion`, `paginacion`, `actualizarPaginacion` | Pie con «Página N de M», «← Anterior» y «Siguiente →» (nombres `anteriorClientes`, `siguienteAdmins`, etc.). Se oculta si todo cabe en una página; `actualizarPaginacion` ajusta la página a un valor válido y devuelve el primer índice. |

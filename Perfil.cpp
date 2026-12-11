@@ -1,4 +1,5 @@
 #include "Acceso.h"
+#include "PlantillaCorreo.h"
 #include <QSqlQuery>
 #include <QVariant>
 #include <QDir>
@@ -20,8 +21,9 @@ struct OperacionPerfil {
     }
     ~OperacionPerfil() {
         if(abierta) bd.rollback();
-        if(bloqueo) {QSqlQuery q(bd);q.exec("DO RELEASE_LOCK(CONCAT(DATABASE(), ':registro'))");}
+        liberar();
     }
+    void liberar() {if(bloqueo) {QSqlQuery q(bd);q.exec("DO RELEASE_LOCK(CONCAT(DATABASE(), ':registro'))");bloqueo=false;}}
     bool commit() {if(!abierta || !bd.commit())return false;abierta=false;return true;}
 };
 // Revalida el rol y el estado; nunca toma un ID de un campo editable.
@@ -45,14 +47,16 @@ void retirarFoto(const QString &ruta) {
 }
 }
 
-ResultadoAcceso ServicioAcceso::actualizarPerfil(const Sesion &s,const DatosRegistro &d,const QString &actual) {
-    if(s.rol!=Rol::Cliente)return errorPerfil("Edita la cuenta administrativa desde Administradores y confirma con el folio de tu sesión.");
+ResultadoAcceso ServicioAcceso::actualizarPerfil(const Sesion &s,const DatosRegistro &d,const QString &actual,const CodigoCorreo &codigo) {
+    if(s.rol!=Rol::Cliente)return errorPerfil("Edita tu cuenta administrativa desde Administradores.");
     QString error=Validaciones::perfil(d);
     const bool cambiaClave=!d.clave.isEmpty() || !d.confirmacion.isEmpty();
     if(error.isEmpty() && cambiaClave) {
         error=Validaciones::clave(d.clave);
         if(error.isEmpty() && d.clave!=d.confirmacion)error="Las contraseñas no coinciden.";
     }
+    // El código del correo nuevo se revisa aquí y se gasta al guardar.
+    if(error.isEmpty() && codigo.id)error=comprobarCodigo(d.correo,ProcesoCodigo::CambioCorreo,codigo.id,codigo.codigo,false);
     if(!error.isEmpty())return errorPerfil(error);
     OperacionPerfil tx(bd);if(!tx.abierta)return errorPerfil(errorBD);
     QSqlQuery q(bd);if(!leerPropio(bd,s,q))return errorPerfil("No se pudo autorizar tu sesión. Vuelve a iniciar sesión.");
@@ -63,9 +67,10 @@ ResultadoAcceso ServicioAcceso::actualizarPerfil(const Sesion &s,const DatosRegi
     nueva.correo=d.correo.trimmed().toLower();nueva.nacimiento=d.nacimiento;nueva.fotoRuta=q.value(6).toString();
     QString hash=q.value(5).toString();
     const bool cambiaDatos=nueva.nombre!=q.value(0).toString() || nueva.paterno!=q.value(1).toString() || nueva.materno!=q.value(2).toString() || nueva.correo!=q.value(3).toString().trimmed().toLower() || nueva.nacimiento!=q.value(4).toDate();
+    const QString correoAnterior=q.value(3).toString().trimmed().toLower();const bool cambiaCorreo=nueva.correo!=correoAnterior;
     q.finish();
+    if((cambiaCorreo || cambiaClave) && !Claves::verificar(actual,hash))return errorPerfil("La contraseña actual no es correcta.");
     if(cambiaClave) {
-        if(!Claves::verificar(actual,hash))return errorPerfil("La contraseña actual no es correcta.");
         if(Claves::verificar(d.clave,hash))return errorPerfil("La nueva contraseña debe ser diferente de la actual.");
         hash=Claves::proteger(d.clave);if(hash.isEmpty())return errorPerfil(errorBD);
     }
@@ -74,18 +79,20 @@ ResultadoAcceso ServicioAcceso::actualizarPerfil(const Sesion &s,const DatosRegi
     q.bindValue(":correo",nueva.correo);q.bindValue(":id",s.usuarioId);
     if(!q.exec())return errorPerfil(errorBD);
     if(q.next())return errorPerfil("Ese correo ya está registrado en otra cuenta.");q.finish();
+    if(cambiaCorreo && !ServicioVerificacion(bd).marcarUsado(codigo.id))return errorPerfil("Confirma el correo nuevo con el código que llega a él.");
     q.prepare("UPDATE usuario SET nombre=:n,apellido_paterno=:p,apellido_materno=:m,correo=:c,nacimiento=:f,password_hash=:h WHERE id=:id");
     q.bindValue(":n",nueva.nombre);q.bindValue(":p",nueva.paterno);q.bindValue(":m",nueva.materno);q.bindValue(":c",nueva.correo);q.bindValue(":f",nueva.nacimiento);q.bindValue(":h",hash);q.bindValue(":id",s.usuarioId);
     if(!q.exec() || !auditar(bd,s,cambiaClave?"PERFIL_Y_CONTRASENA":"PERFIL") || !tx.commit())return errorPerfil(errorBD);
+    // El cambio ya está guardado: si el aviso no puede enviarse, no se deshace.
+    tx.liberar();if(cambiaCorreo && correos)correos->enviar(avisoCambioCorreo(correoAnterior));
     ResultadoAcceso r;r.sesion=nueva;return r;
 }
 
-ResultadoAcceso ServicioAcceso::guardarFoto(const Sesion &s,const QImage &foto,const QString &folio) {
+ResultadoAcceso ServicioAcceso::guardarFoto(const Sesion &s,const QImage &foto) {
     if(!foto.isNull() && foto.size()!=QSize(512,512))return errorPerfil("El recorte debe medir 512 × 512 píxeles.");
     OperacionPerfil tx(bd);if(!tx.abierta)return errorPerfil(errorBD);
     QSqlQuery q(bd);if(!leerPropio(bd,s,q))return errorPerfil("No se pudo autorizar tu sesión.");
     const QString anterior=q.value(6).toString();q.finish();
-    if(s.rol==Rol::Administrador && !autorizarFolio(s,folio))return errorPerfil("Ingresa el folio del administrador de tu sesión para cambiar tu foto.");
     if((foto.isNull() && anterior.isEmpty()) || (!foto.isNull() && !anterior.isEmpty() && foto.convertToFormat(QImage::Format_ARGB32)==QImage(anterior).convertToFormat(QImage::Format_ARGB32)))return errorPerfil("No hay cambios en la foto para guardar.");
     QString ruta;
     if(!foto.isNull()) {

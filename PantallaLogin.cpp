@@ -14,7 +14,7 @@
 
 PantallaLogin::PantallaLogin(QWidget *parent) : QWidget(parent)
 {
-    auto *layout = new QVBoxLayout(this);
+    auto *layout = columnaDesplazable(this);
     layout->setSpacing(14);
     layout->addStretch();
     auto *titulo = new QLabel(tr("Bienvenido de nuevo"), this);
@@ -38,6 +38,10 @@ PantallaLogin::PantallaLogin(QWidget *parent) : QWidget(parent)
     formulario->addRow(tr("&Correo electrónico"), correo);
     formulario->addRow(tr("C&ontraseña"), contrasena);
     layout->addLayout(formulario);
+    auto *olvido = new QPushButton(tr("¿Olvidaste tu contraseña?"), this);
+    olvido->setObjectName("link");
+    layout->addWidget(olvido, 0, Qt::AlignRight);
+    connect(olvido, &QPushButton::clicked, this, [=]() { emit olvidoSolicitado(correo->text().trimmed()); });
 
     correo->setObjectName("correoLogin");
     contrasena->setObjectName("claveLogin");
@@ -53,7 +57,18 @@ PantallaLogin::PantallaLogin(QWidget *parent) : QWidget(parent)
         const QString email=correo->text(), clave=contrasena->text();
         if(email.trimmed().isEmpty() || clave.isEmpty()) { error->setText("Introduce tu correo y contraseña."); sacudir(email.trimmed().isEmpty()?static_cast<QWidget*>(correo):contrasena); return; }
         error->setText("Verificando credenciales…");
-        ejecutarAcceso(this,[email,clave](ServicioAcceso &servicio){return servicio.ingresar(email,clave);},
+        // Paso final, con o sin folio: pasar a la pantalla del código o mostrar el error.
+        auto pedirCodigo=[=](const ResultadoAcceso &r,const QString &folio) {
+            contrasena->clear();
+            if(!r.requiereCodigo) { error->setText(r.error); sacudir(contrasena); return; }
+            error->clear();
+            PeticionCodigo peticion;
+            peticion.correo=email.trimmed(); peticion.explicacion="Para iniciar sesión, escribe el código de 6 dígitos que enviamos a:"; peticion.codigo=r.codigo;
+            peticion.reenviar=[=](ServicioAcceso &servicio){return servicio.iniciarIngreso(email,clave,folio);};
+            peticion.confirmar=[=](ServicioAcceso &servicio,int id,const QString &codigo){return servicio.ingresar(email,clave,folio,id,codigo);};
+            emit codigoSolicitado(peticion);
+        };
+        ejecutarAcceso(this,[email,clave](ServicioAcceso &servicio){return servicio.iniciarIngreso(email,clave);},
             [=](ResultadoAcceso r) {
                 if(r.requiereFolio) {
                     // Mismo ojito que la contraseña para revisar el folio antes de confirmarlo.
@@ -71,18 +86,12 @@ PantallaLogin::PantallaLogin(QWidget *parent) : QWidget(parent)
                     const QString folio=pedir.textValue();
                     if(!ok || folio.trimmed().isEmpty()) { contrasena->clear(); error->clear(); return; }
                     error->setText("Validando acceso administrativo…");
-                    ejecutarAcceso(this,[email,clave,folio](ServicioAcceso &servicio){return servicio.ingresar(email,clave,folio);},
-                        [=](ResultadoAcceso resultado) {
-                            contrasena->clear();
-                            if(!resultado.correcto()) { error->setText(resultado.error); sacudir(contrasena); return; }
-                            limpiar(); emit accesoCompletado(resultado.sesion);
-                        });
+                    ejecutarAcceso(this,[email,clave,folio](ServicioAcceso &servicio){return servicio.iniciarIngreso(email,clave,folio);},
+                        [=](ResultadoAcceso resultado) { pedirCodigo(resultado,folio); });
                     // El círculo se retira solo cuando la pantalla vuelve a habilitarse.
                     marcarOcupado(iniciarSesion,true);
                 } else {
-                    contrasena->clear();
-                    if(!r.correcto()) { error->setText(r.error); sacudir(contrasena); return; }
-                    limpiar(); emit accesoCompletado(r.sesion);
+                    pedirCodigo(r,{});
                 }
             });
         marcarOcupado(iniciarSesion,true);
@@ -91,6 +100,9 @@ PantallaLogin::PantallaLogin(QWidget *parent) : QWidget(parent)
     connect(contrasena,&QLineEdit::returnPressed,this,enviar);
     connect(correo,&QLineEdit::returnPressed,this,enviar);
     layout->addWidget(iniciarSesion);
+    // Con Tab, de la contraseña se llega primero al botón principal.
+    setTabOrder(contrasena, iniciarSesion);
+    setTabOrder(iniciarSesion, olvido);
 
     layout->addWidget(new QLabel(tr("¿No tienes una cuenta?"), this));
     auto *crearCuenta = new QPushButton(tr("Crear cuenta"), this);
@@ -105,4 +117,11 @@ PantallaLogin::PantallaLogin(QWidget *parent) : QWidget(parent)
         for(auto *accion:contrasena->actions()) if(accion->isCheckable()) accion->setChecked(false);
     };
     layout->addStretch();
+}
+
+void PantallaLogin::escribirCorreo(const QString &correo)
+{
+    findChild<QLineEdit *>("correoLogin")->setText(correo);
+    // El cursor queda en lo que falta por escribir.
+    findChild<QLineEdit *>(correo.isEmpty() ? "correoLogin" : "claveLogin")->setFocus();
 }

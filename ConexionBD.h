@@ -10,6 +10,8 @@ public:
     ConexionBD(const ConexionBD &) = delete;
     ConexionBD &operator=(const ConexionBD &) = delete;
     bool abrir(QString &error);
+    // Archivo local con los grupos [mysql] y [correo].
+    static QString rutaConfiguracion();
     QSqlDatabase base() const { return conexion; }
 private:
     QString nombre;

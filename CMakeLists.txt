@@ -19,6 +19,12 @@ add_executable(CalculadorPrestamos WIN32
     TareaAcceso.h
     ConexionBD.h
     ConexionBD.cpp
+    Correo.h
+    Correo.cpp
+    PlantillaCorreo.h
+    PlantillaCorreo.cpp
+    ServicioVerificacion.h
+    ServicioVerificacion.cpp
     main.cpp
     VentanaAcceso.h
     VentanaAcceso.cpp
@@ -26,6 +32,10 @@ add_executable(CalculadorPrestamos WIN32
     PantallaLogin.cpp
     PantallaRegistro.h
     PantallaRegistro.cpp
+    PantallaCodigo.h
+    PantallaCodigo.cpp
+    PantallaRestablecer.h
+    PantallaRestablecer.cpp
     PanelPrincipal.h
     PanelAdministrador.h
     Presentacion.h
@@ -47,16 +57,27 @@ add_executable(CalculadorPrestamos WIN32
     ServicioClientes.h
     ServicioClientes.cpp
     PanelPrincipal.cpp
+    Apariencia.h
+    Apariencia.cpp
     Tema.h
+    PantallaApariencia.h
+    PantallaApariencia.cpp
+    VistaPrevia.h
+    IconosApariencia.h
+    SelectorIconos.h
+    SelectorIconos.cpp
     MarcaFinancionanti.h
     CampoNacimiento.h
     CampoContrasena.h
     FondoAcceso.h
+    DibujoFondo.h
+    DibujoFondo.cpp
     ContenidoAyuda.h
     PantallaAyuda.h
     IconosVisuales.h
     FichaPersona.h
     DialogoConfirmacion.h
+    ConfirmarCorreo.h
     ComponentesVisuales.h
     EstructuraPanel.h
     Animaciones.h
@@ -83,6 +104,8 @@ endif()
 
 
 target_compile_definitions(CalculadorPrestamos PRIVATE CONFIG_LOCAL="${CMAKE_CURRENT_SOURCE_DIR}/conexion.local.ini")
+# Bibliotecas de MySQL; no se suben a GitHub. Si falta la carpeta, se crea vacía para poder compilar.
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/runtime")
 add_custom_command(TARGET CalculadorPrestamos POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:CalculadorPrestamos>")
 
@@ -191,4 +214,15 @@ if(PROBAR_ACCESO)
         Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
     add_custom_command(TARGET PruebasPresentacion POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasPresentacion>")
+    add_executable(PruebasVerificacion pruebas/PruebasVerificacion.cpp ${FUENTES_APP})
+    target_include_directories(PruebasVerificacion PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_definitions(PruebasVerificacion PRIVATE
+        ASSETS_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets"
+        CONFIG_LOCAL="${CMAKE_CURRENT_SOURCE_DIR}/conexion.local.ini"
+        PROYECTO_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_link_libraries(PruebasVerificacion PRIVATE Qt${QT_VERSION_MAJOR}::Test
+        Qt${QT_VERSION_MAJOR}::Widgets Qt${QT_VERSION_MAJOR}::Sql
+        Qt${QT_VERSION_MAJOR}::Network Qt${QT_VERSION_MAJOR}::Concurrent)
+    add_custom_command(TARGET PruebasVerificacion POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_CURRENT_SOURCE_DIR}/runtime" "$<TARGET_FILE_DIR:PruebasVerificacion>")
 endif()

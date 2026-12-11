@@ -19,7 +19,7 @@ MySQL conserva el perfil y la ruta de fotografía; el archivo de imagen está en
 
 ## ServicioAcceso::actualizarPerfil
 
-Este flujo corresponde a clientes; los administradores editan su cuenta desde su módulo y autorizan con folio.
+Este flujo corresponde a clientes; los administradores editan su cuenta desde su módulo ([10](10-gestion-administradores.md)).
 
 1. Valida datos personales. Si alguno de los campos de nueva clave/confirmación está lleno, valida la contraseña y su coincidencia.
 2. Abre `OperacionPerfil` y llama a `leerPropio`.
@@ -27,10 +27,21 @@ Este flujo corresponde a clientes; los administradores editan su cuenta desde su
 4. Compara los datos normalizados con los guardados; así los espacios o mayúsculas del correo no se convierten artificialmente en un cambio.
 5. Si cambia contraseña, exige la actual correcta y rechaza que la nueva verifique contra el mismo hash. Después deriva el nuevo hash.
 6. Si no cambió ni perfil ni clave devuelve «No hay cambios para guardar».
-7. Busca correos de otras cuentas, actualiza `usuario`, ejecuta la auditoría que corresponda y confirma.
+7. Busca correos de otras cuentas. Si el correo cambió, exige el código que llegó al nuevo y lo marca como usado. Actualiza `usuario`, ejecuta la auditoría que corresponda y confirma.
 8. Devuelve la sesión actualizada únicamente al terminar correctamente.
 
-No se exige contraseña actual para una modificación exclusiva de los datos personales en este flujo. Los campos vacíos de **nueva contraseña** significan conservarla; los apellidos siguen siendo obligatorios.
+Cambiar el correo o la contraseña exige la contraseña actual; los demás datos, no. Si cambió el correo, se avisa al anterior. Los campos vacíos de **nueva contraseña** significan conservarla; los apellidos siguen siendo obligatorios.
+
+## ConfirmarCorreo.h: pedirCodigo y confirmarCorreoNuevo
+
+`pedirCodigo` muestra `PantallaCodigo` dentro de una ventana y devuelve el código comprobado, o uno con ID 0 si se pulsa «Volver». La usan `confirmarCorreoNuevo` y «Revelar mi folio».
+
+`confirmarCorreoNuevo` la usan este editor y los de clientes y administradores. Recibe el correo anterior, el nuevo y una función `continuar`:
+
+1. Si son iguales, llama a `continuar` con un código vacío.
+2. Si no, `iniciarCambioCorreo` revisa la contraseña actual (si la cuenta es propia) y que el correo esté libre, y le envía un código.
+3. Llama a `pedirCodigo` y `comprobarCambioCorreo` revisa el código sin gastarlo.
+4. Llama a `continuar` con el código; el servicio vuelve a revisarlo al guardar, por lo que no se puede saltar desde la pantalla.
 
 ## editarPerfil: formulario y callbacks
 
@@ -47,13 +58,13 @@ Construye un `DialogoGuardado` y lo arma con `armarDialogoPersona` (ver [14](14-
 
 Limita nombres y apellidos a 40 caracteres y el correo a 254; reutiliza el calendario y los controles de contraseña. El error se crea con `mensajeDialogo` (nombre `passwordHint`) en la barra fija, justo encima de los botones.
 
-La lambda de Guardar toma los controles, valida y ejecuta el callback de autorización. Con sesión usa `ejecutarAcceso` y `actualizarPerfil`; solo después del éxito escribe la nueva sesión y las referencias de datos y acepta el diálogo. El error mantiene el formulario abierto.
+La lambda de Guardar toma los controles, valida y ejecuta el callback de autorización. Con sesión llama primero a `confirmarCorreoNuevo`: si el correo cambió, envía el código y lo pide. Después usa `ejecutarAcceso` y `actualizarPerfil`; solo después del éxito escribe la nueva sesión y las referencias de datos y acepta el diálogo. El error mantiene el formulario abierto.
 
 La rama sin sesión actualiza solamente las referencias locales. Es una posibilidad del helper, no el recorrido persistente de Mi cuenta: `PanelPrincipal` sí pasa `&sesionActual`.
 
 ## FotoPerfil.h: cada función
 
-**`botonFoto`:** fabrica el botón de cámara de 34 × 34, pinta su icono cobre claro (`#f4c3ad`, sobre el contorno principal) con QPainter y asigna tooltip/nombre accesible.
+**`botonFoto`:** fabrica el botón de cámara de 34 × 34, pinta su icono en el acento claro del tema con QPainter y asigna tooltip/nombre accesible.
 
 **`avatarEditable`:** crea un grupo con el avatar y superpone la cámara en su esquina. Cambia el padre de ambos para que pertenezcan al grupo.
 
@@ -65,12 +76,12 @@ La rama sin sesión actualiza solamente las referencias locales. Es una posibili
 - La lambda `actualizar` desactiva ajustes si no hay foto; calcula el lado del recorte con el zoom; permite desplazamiento solo si hay espacio; obtiene coordenadas proporcionales y escala el cuadrado final a 512 × 512.
 - Seleccionar abre el explorador para PNG/JPG/JPEG/WEBP/BMP. Rechaza archivos de más de 10 MiB y dimensiones declaradas mayores de 12000 por lado. `QImageReader` aplica orientación automática e intenta decodificar; una imagen ilegible produce error. Reduce la imagen de trabajo hasta 2048 × 2048 conservando proporción.
 - Restablecer vacía `original`; eso representa volver al avatar predeterminado.
-- Guardar llama a la autorización. Para administrador exige además el callback que obtiene su folio. Con sesión pasa un `QImage` al servicio mediante una tarea; con éxito actualiza sesión y foto. La rama sin sesión solo cambia la imagen local.
+- Guardar llama a la autorización. Con sesión pasa un `QImage` al servicio mediante una tarea; con éxito actualiza sesión y foto. La rama sin sesión solo cambia la imagen local.
 - Cancelar no sustituye la foto persistida.
 
 ## ServicioAcceso::guardarFoto
 
-Acepta imagen vacía para retirar la foto o un recorte exactamente 512 × 512. Abre transacción, revalida el propietario y, para administrador, exige su folio. Rechaza retirar una foto que ya falta o guardar el mismo contenido de imagen.
+Acepta imagen vacía para retirar la foto o un recorte exactamente 512 × 512. Abre transacción, revalida el propietario y no pide folio. Rechaza retirar una foto que ya falta o guardar el mismo contenido de imagen.
 
 Para una foto nueva crea la carpeta, genera `perfil-UUID.png` y escribe con `QSaveFile`. Luego actualiza `foto_ruta` y registra auditoría si procede. Si MySQL no confirma, retira el archivo nuevo; si confirma, retira la foto anterior.
 

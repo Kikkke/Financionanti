@@ -81,6 +81,16 @@ CREATE TABLE actividad_administrativa (
  FOREIGN KEY(administrador_id) REFERENCES administrador(usuario_id),
  FOREIGN KEY(autorizador_id) REFERENCES administrador(usuario_id)
 );
+CREATE TABLE codigo_verificacion (
+ id INT PRIMARY KEY AUTO_INCREMENT,
+ correo VARCHAR(254),
+ proceso VARCHAR(20),
+ codigo_hash VARCHAR(255),
+ intentos INT,
+ creado_en DATETIME,
+ vence_en DATETIME,
+ usado_en DATETIME NULL
+);
 -- Contraseñas iniciales protegidas con PBKDF2-HMAC-SHA-256 (600000 iteraciones).
 -- La última aceptación se guarda en usuario. El texto de términos está en la aplicación.
 -- Por acuerdo del propietario, las 12 cuentas iniciales ya aceptaron la versión 1.

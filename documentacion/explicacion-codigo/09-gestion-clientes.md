@@ -15,7 +15,7 @@ Una revisión es una huella del contenido consultado. Se devuelve a la pantalla 
 | Método | Acción solicitada al ejecutor |
 |---|---|
 | `listar` | LISTAR; consulta general sin pedir folio otra vez. |
-| `consultar` | CONSULTAR; ficha y simulaciones con folio. |
+| `consultar` | CONSULTAR; ficha y simulaciones, sin folio. |
 | `editarPerfil` | EDITAR_CLIENTE; datos nuevos y revisión esperada. |
 | `deshabilitar` | DESHABILITAR_CLIENTE; cliente y motivo. |
 | `editarSimulacion` | EDITAR_SIMULACION; cliente, simulación, revisión y condiciones. |
@@ -25,7 +25,7 @@ Todos delegan a `ejecutar`, privado, y comparten la conexión privada `bd`.
 
 ## Auxiliares del servicio
 
-`Operacion` adquiere el bloqueo nombrado compartido con registro/perfil y abre transacción; su destructor revierte y libera. `autorizar` exige administrador vigente y exclusivo, no restringido, y folio cuando la acción lo requiere.
+`Operacion` adquiere el bloqueo nombrado compartido con registro/perfil y abre transacción; su destructor revierte y libera. `autorizar` exige administrador vigente y exclusivo, no restringido, y folio en toda acción distinta de LISTAR y CONSULTAR.
 
 `json` serializa objetos compactos; `huella` obtiene SHA-256; `perfil` construye la instantánea de datos personales; `prestamo` construye la instantánea de condiciones, totales y todas las cuotas. La revisión del cliente incluye también su hash de contraseña para detectar un cambio, pero ese hash **no se escribe en la instantánea visible**.
 
@@ -39,7 +39,7 @@ Todos delegan a `ejecutar`, privado, y comparten la conexión privada `bd`.
 
 **CONSULTAR:** reúne IDs de simulaciones vigentes y llama a `ServicioAmortizacion::leerGuardada(sim,id)`. La amistad permite esa lectura privada porque este recorrido ya autorizó al administrador. Añade huellas de cada simulación y entrega ficha y detalles íntegros.
 
-**EDITAR_CLIENTE:** valida perfil y cambio opcional de clave; compara revisión; normaliza; rechaza misma contraseña o ausencia de cambios; comprueba correo contra todas las otras cuentas; actualiza usuario y añade `contrasena_modificada` a la instantánea.
+**EDITAR_CLIENTE:** valida perfil y cambio opcional de clave; compara revisión; normaliza; rechaza misma contraseña o ausencia de cambios; comprueba correo contra todas las otras cuentas; si cambió, exige su código ([ConfirmarCorreo.h](../../ConfirmarCorreo.h)); actualiza usuario y añade `contrasena_modificada` a la instantánea.
 
 **DESHABILITAR_CLIENTE:** solo acepta Inactividad o Uso inapropiado; rechaza suspensión ya abierta; registra una nueva deshabilitación y el cambio de estado. No altera el último acceso.
 
@@ -55,7 +55,7 @@ Toda modificación termina con auditoría y commit. Si falla el evento, también
 
 `ejecutar` es el adaptador asíncrono de `ResultadoClientes`: deshabilita, abre conexión en trabajador y vuelve al callback de interfaz.
 
-`conFolio` construye el diálogo de autorización para **una operación**. Recibe una `Confirmacion` (título, explicación, filas de resumen, icono y rol del botón) y la arma con [DialogoConfirmacion.h](../../DialogoConfirmacion.h): icono, título, resumen, campo de folio de 13 con ojito y Enter, y la barra fija con el error. Normaliza el código, ejecuta y devuelve si se aceptó. Si se pide una salida, copia el resultado a esa referencia. No guarda el folio en la ficha para futuras acciones. Deshabilitar y eliminar usan el rol `peligroLleno` (rojo relleno); el texto del botón sigue siendo «Confirmar».
+`conFolio` construye el diálogo de autorización para **una operación**. Recibe una `Confirmacion` (título, explicación, filas de resumen, icono y rol del botón) y la arma con [DialogoConfirmacion.h](../../DialogoConfirmacion.h): icono, título, resumen, campo de folio de 13 con ojito y Enter, y la barra fija con el error. Normaliza el código, ejecuta y devuelve si se aceptó. No guarda el folio en la ficha para futuras acciones. Deshabilitar y eliminar usan el rol `peligroLleno` (rojo relleno); el texto del botón sigue siendo «Confirmar».
 
 `editarCliente` usa `armarDialogoPersona` de [FichaPersona.h](../../FichaPersona.h):
 - Encabezado «EDITANDO» con el avatar del cliente.
@@ -82,7 +82,7 @@ La clase conserva sesión, error de consulta, registros, `orden` (índices que p
 - **`ordenar`:** combina nombre/correo, estado y presencia de simulaciones. Ordena por nombre, acceso o cantidad, con ID para desempates.
 - **`pintar`:** limpia la lista y construye **solo las filas de la página visible**; cada «Ver información →» lleva su `clienteId`. Actualiza el contador («Mostrando 3 de 10 clientes» o, con varias páginas, «Mostrando 26–50 de 80 clientes»). `estadoClientes` queda para «Consultando…» y errores, y se oculta vacía para no dejar hueco. También escribe la fila «Filtros: …» (búsqueda, estado y simulaciones elegidos). Sin coincidencias, la lista **conserva su encabezado** (así el filtro se cambia ahí mismo) y debajo aparece `vacioClientes` (un `MensajeVacio` con lupa); la lista solo se oculta si no hay ningún cliente o hubo error. `cargado` evita mostrar el estado vacío antes de la primera consulta. Al cerrar la ficha tras un cambio, un aviso breve confirma qué se hizo (datos, deshabilitación, simulación editada o eliminada).
 - Ya no hay `resizeEvent`: la `ListaFilas` decide sola qué columnas caben.
-- **`abrirFicha`:** primero autoriza consulta; después muestra perfil y simulaciones, edición, suspensión por motivo y eliminación. Cada cambio solicita nuevamente su propia autorización y revisión. Si se modifica, cierra la ficha y recarga. La ficha (compacta desde la Fase 2) se arma con `armarDialogoPersona`:
+- **`abrirFicha` y `mostrarFicha`:** la primera consulta en segundo plano, sin folio; si falla, muestra el error sobre la lista. La segunda muestra perfil y simulaciones, edición, suspensión por motivo y eliminación. Cada cambio solicita nuevamente su propia autorización y revisión. Si se modifica, cierra la ficha y recarga. La ficha (compacta desde la Fase 2) se arma con `armarDialogoPersona`:
   - encabezado con avatar de 80 px, estado, nombre y correo;
   - aviso «CUENTA DESHABILITADA» si corresponde;
   - una sola tarjeta «Datos de la cuenta» (`datosCompactos`) con pares etiqueta/valor: correo, nombre(s), fecha de nacimiento, apellido paterno, apellido materno (cada apellido por separado), último acceso y simulaciones guardadas;

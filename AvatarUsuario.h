@@ -49,7 +49,7 @@ protected:
     // Dibuja el avatar con la foto indicada; sin foto, iniciales o la silueta.
     void dibujar(QPainter &p,const QPixmap &imagen) const {
         if(!imagen.isNull()){
-            // Foto recortada en círculo, sin borde cobre (mismo diámetro que el círculo de iniciales).
+            // Foto recortada en círculo, sin borde de color (mismo diámetro que el círculo de iniciales).
             QRectF r=QRectF(rect()).adjusted(2,2,-2,-2);QPainterPath recorte;recorte.addEllipse(r);
             p.setClipPath(recorte);p.drawPixmap(r.toRect(),imagen,imagen.rect());
             p.setClipping(false);return;
@@ -58,16 +58,21 @@ protected:
             // Fondo, borde y letra de la misma familia cálida que la paleta cobre.
             static const char *fondos[]={"#3b251d","#3a2f1c","#3d2229","#33263a","#3a2a22","#2f2a26"};
             static const char *letras[]={"#f2a48a","#efc583","#f2a3b3","#d2b1e6","#e8b394","#dcc8b8"};
+            // En los temas claros es al revés: fondo claro y letra oscura.
+            static const char *fondosClaros[]={"#f9dfd5","#f6e8cb","#f9dde4","#ebe1f6","#f4e2d6","#ece6df"};
+            static const char *letrasOscuras[]={"#8f3b1f","#735010","#8e2f4a","#5f3a86","#7d4a26","#5a4a3c"};
+            const bool claro=Apariencia::actual().temaClaro();
+            const QColor fondo(claro?fondosClaros[tono]:fondos[tono]),letra(claro?letrasOscuras[tono]:letras[tono]);
             QRectF r=QRectF(rect()).adjusted(2,2,-2,-2);
-            p.setPen(QPen(QColor(letras[tono]).darker(170),1.5));p.setBrush(QColor(fondos[tono]));p.drawEllipse(r);
+            p.setPen(QPen(claro?letra.lighter(200):letra.darker(170),1.5));p.setBrush(fondo);p.drawEllipse(r);
             QFont f=font();f.setPixelSize(qMax(10,int(r.height()*0.36)));f.setWeight(QFont::DemiBold);f.setLetterSpacing(QFont::PercentageSpacing,104);p.setFont(f);
-            p.setPen(QColor(letras[tono]));p.drawText(r,Qt::AlignCenter,iniciales);return;
+            p.setPen(letra);p.drawText(r,Qt::AlignCenter,iniciales);return;
         }
         p.scale(width()/100.0,height()/100.0);
-        const QColor cobre("#ed916f");
-        p.setPen(QPen(cobre,2.8)); p.setBrush(Qt::NoBrush);
+        const QColor acento=colorTema("acento");
+        p.setPen(QPen(acento,2.8)); p.setBrush(Qt::NoBrush);
         p.drawEllipse(QRectF(4,4,92,92));
-        p.setPen(Qt::NoPen); p.setBrush(cobre);
+        p.setPen(Qt::NoPen); p.setBrush(acento);
         p.drawEllipse(QRectF(33,23,34,34));
         QPainterPath cuerpo;
         cuerpo.moveTo(22,79); cuerpo.cubicTo(29,51,71,51,78,79);

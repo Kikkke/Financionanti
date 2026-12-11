@@ -15,11 +15,18 @@ Una **clase** define datos y operaciones; un **objeto** es una instancia concret
 | Concepto | Archivo y símbolo real | Qué señalar |
 |---|---|---|
 | Encapsulamiento | [Amortizacion.h](../../Amortizacion.h), `ServicioAmortizacion` | Operaciones públicas y conexión/lecturas privadas. |
+| Encapsulamiento | [Apariencia.h](../../Apariencia.h), `Apariencia` | Los colores son privados: todos los piden por su nombre y solo `usar` puede cambiarlos. |
+| Dos objetos de la misma clase | [VistaPrevia.h](../../VistaPrevia.h), `muestra` | La vista previa tiene su propia `Apariencia`; cambiarla no altera la de la aplicación. |
+| Herencia propia | [PantallaApariencia.h](../../PantallaApariencia.h), `: public FondoAcceso` | QWidget → FondoAcceso → PantallaApariencia: obtiene el fondo sin repetir código. |
+| Herencia y polimorfismo | [Presentacion.h](../../Presentacion.h), `FilaAdaptable::resizeEvent` | Qt avisa que cambió el tamaño y nuestra clase decide si se acomoda en fila o en columna. |
+| Herencia y polimorfismo | [SelectorIconos.cpp](../../SelectorIconos.cpp), `BotonIcono::paintEvent` | Es un botón de Qt que redefine cómo se dibuja: icono arriba y nombre abajo. |
+| Sobrecarga de operador | [Apariencia.h](../../Apariencia.h), `Preferencias::operator==` | Compara dos diseños para saber si hay cambios sin aplicar. |
 | Encapsulamiento visual | [AvatarUsuario.h](../../AvatarUsuario.h), `foto` y `setFoto` | El exterior cambia foto mediante una operación que también solicita repintado. |
 | Herencia | [AvatarUsuario.h](../../AvatarUsuario.h), `: public QWidget` | El avatar especializa un widget de Qt. |
 | Herencia en varios niveles | [TareaAcceso.h](../../TareaAcceso.h), [VentanaAmortizacion.h](../../VentanaAmortizacion.h) | QDialog → DialogoGuardado → VentanaAmortizacion. |
 | Polimorfismo dinámico | [CampoNacimiento.h](../../CampoNacimiento.h), `paintCell(... ) const override` | Qt invoca el comportamiento específico de nuestro calendario. |
 | Otro polimorfismo dinámico | [HistorialSimulaciones.cpp](../../HistorialSimulaciones.cpp), `CeldaHistorial::operator<` | La tabla utiliza nuestra comparación numérica al ordenar. |
+| **Clase abstracta, herencia y polimorfismo propios** | [Correo.h](../../Correo.h), `ServicioCorreo` y `CorreoSmtp` | `enviar` es virtual pura; cada clase hija la resuelve a su manera. |
 | Sobrecarga | [Simulador.h](../../Simulador.h), dos `calcular` | El compilador elige por el tipo del argumento. |
 | Amistad `friend` | [Amortizacion.h](../../Amortizacion.h), líneas 29–30 de esta revisión | Dos clases reciben acceso al interior del servicio. |
 | Uso real de la amistad | [ServicioComparador.cpp](../../ServicioComparador.cpp), `servicio.leer` | El comparador llama a un método privado. |
@@ -77,6 +84,8 @@ La relación `class AvatarCliente : public QWidget` significa que nuestro avatar
 
 ```mermaid
 classDiagram
+    ServicioCorreo <|-- CorreoSmtp
+    ServicioCorreo <|-- CorreoSimulado
     QWidget <|-- AvatarCliente
     QWidget <|-- FondoAcceso
     QWidget <|-- PanelPrincipal
@@ -106,6 +115,22 @@ Un panel **es un** QWidget: herencia. Un panel **contiene** botones, layouts y u
 ## 5. Polimorfismo dinámico: la misma operación, comportamiento específico
 
 Una función virtual permite que la operación utilizada a través de una interfaz base dependa del tipo real del objeto. En Qt lo aprovechamos mediante redefiniciones con `override`.
+
+### ServicioCorreo::enviar (ejemplo propio, sin Qt)
+
+```cpp
+class ServicioCorreo {
+public:
+    virtual ~ServicioCorreo() = default;
+    virtual QString enviar(const MensajeCorreo &mensaje) = 0;
+};
+class CorreoSmtp : public ServicioCorreo { /* envía de verdad, por internet */ };
+class CorreoSimulado : public ServicioCorreo { /* en las pruebas: solo guarda el mensaje */ };
+```
+
+`ServicioCorreo` es **abstracta**: el `= 0` hace que no se puedan crear objetos de ella y obliga a cada hija a escribir `enviar`. `ServicioVerificacion` guarda un puntero `ServicioCorreo *correos` y llama a `correos->enviar(...)` sin saber cuál recibió; en ejecución se usa la del objeto real.
+
+> El servicio que manda los códigos no sabe si el correo sale por internet o si es una prueba. Le pide «envía» y cada clase lo hace a su manera. Eso es polimorfismo.
 
 ### AvatarCliente::paintEvent
 
@@ -195,7 +220,7 @@ En [ServicioClientes.cpp](../../ServicioClientes.cpp) se utiliza:
 auto d=ServicioAmortizacion(bd).leerGuardada(sim,id);
 ```
 
-Ese recorrido primero autoriza al administrador con su folio y determina el cliente. `leerGuardada` verifica simulación, propietario e integridad sin exigir que el administrador finja tener rol cliente. También se utiliza en edición/eliminación de simulaciones.
+Ese recorrido primero comprueba al administrador (con su folio, si va a cambiar algo) y determina el cliente. `leerGuardada` verifica simulación, propietario e integridad sin exigir que el administrador finja tener rol cliente. También se utiliza en edición/eliminación de simulaciones.
 
 ### Qué ganamos y qué compromiso implica
 
@@ -248,7 +273,7 @@ Puedes cerrar así:
 | ¿Es lo mismo override que sobrecarga? | No. Override redefine una virtual heredada; las sobrecargas calcular se distinguen por sus parámetros. |
 | ¿Se necesita escribir virtual y override juntos? | No; la virtualidad procede de la base. Override ayuda a detectar firmas incorrectas. |
 | ¿Todos los atributos son privados? | No. Los servicios encapsulan estado interno; estructuras de transporte y algunos miembros de interfaz son públicos. |
-| ¿Cliente hereda de Usuario en C++? | No existe esa jerarquía en el código actual. La herencia demostrable está principalmente en componentes Qt. |
+| ¿Cliente hereda de Usuario en C++? | No existe esa jerarquía en el código actual. La herencia demostrable está en `ServicioCorreo` → `CorreoSmtp`, que es propia, y en los componentes derivados de Qt. |
 | ¿QString y QVector son clases nuestras? | No, pertenecen a Qt; nuestros tipos las utilizan. |
 | ¿Por qué dinero entero? | Para conservar centavos en cuotas y sumas; la cuota teórica usa cálculo de precisión ampliada y luego se redondea. |
 | ¿friend elimina las validaciones? | No. Comparador revalida cliente; gestión de clientes autoriza al administrador y después consulta el registro del propietario indicado. |
